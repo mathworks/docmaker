@@ -32,6 +32,41 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tCmarkMexRejectsTooManyOutputs
 
+
+        function tCmarkMexPreservesEmojiInsideFence( testCase )
+
+            markdown = strjoin( [ ...
+                "```matlab"; ...
+                "```not-a-closer"; ...
+                ":smile:"; ...
+                "```" ], newline() );
+            html = string( docmaker.cmarkmd2html( markdown ) );
+
+            testCase.verifyTrue( contains( html, ":smile:" ) )
+
+        end % tCmarkMexPreservesEmojiInsideFence
+
+        function tCmarkMexPreservesEmojiInsideMultilineCodeSpan( testCase )
+
+            markdown = strjoin( [ ...
+                "`code span starts"; ...
+                ":smile:"; ...
+                "code span ends`" ], newline() );
+            html = string( docmaker.cmarkmd2html( markdown ) );
+
+            testCase.verifyTrue( contains( html, ":smile:" ) )
+
+        end % tCmarkMexPreservesEmojiInsideMultilineCodeSpan
+
+        function tCmarkMexPreservesEmojiInsideLinkDestination( testCase )
+
+            html = string( docmaker.cmarkmd2html( ...
+                "[link](path_(part):smile:)" ) );
+
+            testCase.verifyTrue( contains( html, ":smile:" ) )
+
+        end % tCmarkMexPreservesEmojiInsideLinkDestination
+
         function tHostnameAcceptsDnsNames( testCase )
 
             hosts = [ ...

@@ -50,6 +50,27 @@ static int is_fence_line(const char *line, size_t length,
     return 1;
 }
 
+static int is_closing_fence_line(const char *line, size_t length,
+    char fence_character, size_t fence_length)
+{
+    char line_fence_character;
+    size_t line_fence_length;
+    size_t index;
+
+    if (!is_fence_line(line, length, &line_fence_character,
+            &line_fence_length) ||
+            line_fence_character != fence_character ||
+            line_fence_length < fence_length) {
+        return 0;
+    }
+
+    index = line_indent(line, length) + line_fence_length;
+    while (index < length && line[index] == ' ') {
+        ++index;
+    }
+    return index == length;
+}
+
 static int append_bytes(char **output, size_t *length, size_t *capacity,
     const char *bytes, size_t count)
 {
@@ -73,28 +94,28 @@ static int append_bytes(char **output, size_t *length, size_t *capacity,
 }
 
 static int append_expanded_line(const char *line, size_t length,
-    char **output, size_t *output_length, size_t *output_capacity)
+    char **output, size_t *output_length, size_t *output_capacity,
+    size_t *code_span_length)
 {
     size_t index = 0;
 
     while (index < length) {
         size_t start;
         size_t alias_length;
+        size_t run_start;
+        int code_span_closed;
         const char *replacement;
 
-        if (line[index] == '`') {
-            start = index++;
-            while (index < length && line[index] == '`') {
-                ++index;
-            }
-            alias_length = index - start;
+        if (*code_span_length != 0) {
+            start = index;
             while (index < length) {
                 if (line[index] == '`') {
-                    size_t closing_start = index++;
+                    run_start = index++;
                     while (index < length && line[index] == '`') {
                         ++index;
                     }
-                    if (index - closing_start == alias_length) {
+                    if (index - run_start == *code_span_length) {
+                        *code_span_length = 0;
                         break;
                     }
                 } else {
@@ -104,6 +125,43 @@ static int append_expanded_line(const char *line, size_t length,
             if (!append_bytes(output, output_length, output_capacity,
                     line + start, index - start)) {
                 return 0;
+            }
+            if (*code_span_length != 0) {
+                return 1;
+            }
+            continue;
+        }
+
+        if (line[index] == '`') {
+            start = index++;
+            while (index < length && line[index] == '`') {
+                ++index;
+            }
+            alias_length = index - start;
+            code_span_closed = 0;
+            while (index < length) {
+                if (line[index] == '`') {
+                    run_start = index++;
+                    while (index < length && line[index] == '`') {
+                        ++index;
+                    }
+                    if (index - run_start == alias_length) {
+                        code_span_closed = 1;
+                        break;
+                    }
+                } else {
+                    ++index;
+                }
+            }
+            if (!code_span_closed) {
+                *code_span_length = alias_length;
+            }
+            if (!append_bytes(output, output_length, output_capacity,
+                    line + start, index - start)) {
+                return 0;
+            }
+            if (!code_span_closed) {
+                return 1;
             }
             continue;
         }
@@ -125,13 +183,42 @@ static int append_expanded_line(const char *line, size_t length,
 
         if (line[index] == ']' && index + 1 < length &&
                 line[index + 1] == '(') {
+            size_t parentheses = 1;
+            int angle_destination;
+
             start = index;
             index += 2;
-            while (index < length && line[index] != ')') {
-                ++index;
-            }
-            if (index < length) {
-                ++index;
+            angle_destination = index < length && line[index] == '<';
+            while (index < length && parentheses != 0) {
+                if (line[index] == '\\' && index + 1 < length) {
+                    index += 2;
+                    continue;
+                }
+                if (angle_destination) {
+                    if (line[index] == '>') {
+                        angle_destination = 0;
+                    }
+                    ++index;
+                    continue;
+                }
+                if (parentheses == 1 &&
+                        (line[index] == ' ' || line[index] == '\t')) {
+                    while (index < length && line[index] != ')') {
+                        ++index;
+                    }
+                    if (index < length) {
+                        ++index;
+                    }
+                    parentheses = 0;
+                } else if (line[index] == '(') {
+                    ++parentheses;
+                    ++index;
+                } else if (line[index] == ')') {
+                    --parentheses;
+                    ++index;
+                } else {
+                    ++index;
+                }
             }
             if (!append_bytes(output, output_length, output_capacity,
                     line + start, index - start)) {
@@ -178,6 +265,7 @@ char *cmark_gfm_expand_emojis(const char *markdown, size_t length,
     size_t output_length = 0;
     size_t output_capacity = length + 1;
     size_t line_start = 0;
+    size_t code_span_length = 0;
     char fence_character = '\0';
     size_t fence_length = 0;
 
@@ -210,9 +298,8 @@ char *cmark_gfm_expand_emojis(const char *markdown, size_t length,
             &line_fence_character, &line_fence_length);
 
         if (fence_active) {
-            if (line_is_fence &&
-                    line_fence_character == fence_character &&
-                    line_fence_length >= fence_length) {
+            if (is_closing_fence_line(markdown + line_start, content_length,
+                    fence_character, fence_length)) {
                 if (!append_bytes(&output, &output_length, &output_capacity,
                         markdown + line_start, content_length)) {
                     free(output);
@@ -225,6 +312,7 @@ char *cmark_gfm_expand_emojis(const char *markdown, size_t length,
                 return NULL;
             }
         } else if (line_is_fence) {
+            code_span_length = 0;
             fence_character = line_fence_character;
             fence_length = line_fence_length;
             if (!append_bytes(&output, &output_length, &output_capacity,
@@ -236,6 +324,7 @@ char *cmark_gfm_expand_emojis(const char *markdown, size_t length,
                 (content_length >= 4 &&
                     markdown[line_start] == ' ' && markdown[line_start + 1] == ' ' &&
                     markdown[line_start + 2] == ' ' && markdown[line_start + 3] == ' ')) {
+            code_span_length = 0;
             if (!append_bytes(&output, &output_length, &output_capacity,
                     markdown + line_start, content_length)) {
                 free(output);
@@ -243,7 +332,8 @@ char *cmark_gfm_expand_emojis(const char *markdown, size_t length,
             }
         } else {
             if (!append_expanded_line(markdown + line_start, content_length,
-                    &output, &output_length, &output_capacity)) {
+                    &output, &output_length, &output_capacity,
+                    &code_span_length)) {
                 free(output);
                 return NULL;
             }
