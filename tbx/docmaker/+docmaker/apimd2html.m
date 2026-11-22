@@ -131,7 +131,7 @@ if isstruct( body ) && isfield( body, messageField )
     body = body.(messageField);
 end
 try
-    message = strjoin( string( body(:) ), " " );
+    message = strjoin( string( body ), " " );
 catch
     message = "<unreadable response body>";
 end
