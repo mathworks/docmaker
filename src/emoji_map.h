@@ -1,5 +1,5 @@
 /*
- * Project-owned interface for the generated emoji lookup table.
+ * Interface to the generated alias-to-Unicode lookup table used by emoji.c.
  * buildfile.m generates its implementation in build/cmark-gfm/emoji_map.c
  * from ext/gemoji/db/emoji.json.
  *

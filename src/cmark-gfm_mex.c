@@ -15,8 +15,7 @@
 
 #include "cmark-gfm.h"
 #include "cmark-gfm-core-extensions.h"
-
-void cmark_gfm_emoji_extension_ensure_registered(void);
+#include "emoji.h"
 
 static int is_scalar_text(const mxArray *value)
 {
