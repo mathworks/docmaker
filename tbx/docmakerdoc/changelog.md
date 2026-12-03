@@ -4,8 +4,7 @@
 
 * Added support for local Markdown conversion using [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji)
 * Added `Converter` option to `docconvert`, `docindex`, and `DocMakerTask`: `cmark` (local, default), `github` (GitHub Markdown API), or `gitlab` (GitLab Markdown API)
-* Specify GitHub Markdown API settings using environment variables or MATLAB Secrets: `DOCMAKER_GITHUB_HOSTNAME` and `DOCMAKER_GITHUB_TOKEN`
-* Specify GitLab Markdown API settings using environment variables or MATLAB Secrets: `DOCMAKER_GITLAB_HOSTNAME` and `DOCMAKER_GITLAB_TOKEN`
+* Unified environment variable and MATLAB Secret names for Markdown API settings: `DOCMAKER_GITHUB_HOSTNAME` and `DOCMAKER_GITHUB_TOKEN` for GitHub, `DOCMAKER_GITLAB_HOSTNAME` and `DOCMAKER_GITLAB_TOKEN` for GitLab
 
 ## Version 0.8.0
 
