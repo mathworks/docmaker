@@ -95,14 +95,103 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tCmarkMexPreservesEmojiInsideMultilineCodeSpan
 
+        function tCmarkMexPreservesEmojiInsideIndentedCode( testCase )
+
+            html = string( docmaker.cmarkmd2html( "    :smile:" ) );
+
+            testCase.verifyTrue( contains( html, ":smile:" ) )
+            testCase.verifyFalse( contains( html, "😄" ) )
+
+        end % tCmarkMexPreservesEmojiInsideIndentedCode
+
+        function tCmarkMexPreservesEmojiInTildeFenceInBlockquote( testCase )
+
+            markdown = strjoin( [ ...
+                "> ~~~matlab"; ...
+                "> :smile:"; ...
+                "> ~~~" ], newline() );
+            html = string( docmaker.cmarkmd2html( markdown ) );
+
+            testCase.verifyTrue( contains( html, ":smile:" ) )
+            testCase.verifyFalse( contains( html, "😄" ) )
+
+        end % tCmarkMexPreservesEmojiInTildeFenceInBlockquote
+
+        function tCmarkMexPreservesEmojiInTildeFenceInList( testCase )
+
+            markdown = strjoin( [ ...
+                "- ~~~matlab"; ...
+                "  :smile:"; ...
+                "  ~~~" ], newline() );
+            html = string( docmaker.cmarkmd2html( markdown ) );
+
+            testCase.verifyTrue( contains( html, ":smile:" ) )
+            testCase.verifyFalse( contains( html, "😄" ) )
+
+        end % tCmarkMexPreservesEmojiInTildeFenceInList
+
+        function tCmarkMexPreservesEscapedEmojiShortcode( testCase )
+
+            markdown = string( char( 92 ) ) + ":smile:";
+            html = string( docmaker.cmarkmd2html( markdown ) );
+
+            testCase.verifyTrue( contains( html, ":smile:" ) )
+            testCase.verifyFalse( contains( html, "😄" ) )
+
+        end % tCmarkMexPreservesEscapedEmojiShortcode
+
+        function tCmarkMexPreservesUnknownEmojiShortcode( testCase )
+
+            html = string( docmaker.cmarkmd2html( ":not_a_real_emoji:" ) );
+
+            testCase.verifyTrue( contains( html, ":not_a_real_emoji:" ) )
+
+        end % tCmarkMexPreservesUnknownEmojiShortcode
+
+        function tCmarkMexExpandsEmojiInsideHtmlText( testCase )
+
+            markdown = "<span title="":smile:"">:smile:</span>";
+            html = string( docmaker.cmarkmd2html( markdown ) );
+
+            testCase.verifyTrue( contains( html, "😄" ) )
+
+        end % tCmarkMexExpandsEmojiInsideHtmlText
+
         function tCmarkMexPreservesEmojiInsideLinkDestination( testCase )
 
             html = string( docmaker.cmarkmd2html( ...
-                "[link](path_(part):smile:)" ) );
+                "[link :smile:](path_(part):smile:)" ) );
 
             testCase.verifyTrue( contains( html, ":smile:" ) )
+            testCase.verifyTrue( contains( html, "😄" ) )
 
         end % tCmarkMexPreservesEmojiInsideLinkDestination
+
+        function tCmarkMexPreservesEmojiInReferenceDestination( testCase )
+
+            markdown = strjoin( [ ...
+                "[link :smile:][id]"; ...
+                ""; ...
+                "[id]: https://example.com/:smile:" ], newline() );
+            html = string( docmaker.cmarkmd2html( markdown ) );
+
+            testCase.verifyTrue( contains( ...
+                html, 'href="https://example.com/:smile:"' ) )
+            testCase.verifyTrue( contains( html, "😄" ) )
+
+        end % tCmarkMexPreservesEmojiInReferenceDestination
+
+        function tCmarkMexPreservesEmojiInBareUrl( testCase )
+
+            html = string( docmaker.cmarkmd2html( ...
+                "https://example.com/:smile:" ) );
+
+            testCase.verifyTrue( contains( ...
+                html, 'href="https://example.com/:smile"' ) )
+            testCase.verifyTrue( contains( html, ":smile" ) )
+            testCase.verifyFalse( contains( html, "😄" ) )
+
+        end % tCmarkMexPreservesEmojiInBareUrl
 
         function tHostnameAcceptsDnsNames( testCase )
 
