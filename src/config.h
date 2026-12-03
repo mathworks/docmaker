@@ -6,6 +6,7 @@
  *
  * Copyright 2026 The MathWorks, Inc.
  */
+
 #ifndef CMARK_CONFIG_H
 #define CMARK_CONFIG_H
 #define HAVE_STDBOOL_H 1

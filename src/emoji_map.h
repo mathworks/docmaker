@@ -5,6 +5,7 @@
  *
  * Copyright 2026 The MathWorks, Inc.
  */
+
 #ifndef CMARK_GFM_EMOJI_MAP_H
 #define CMARK_GFM_EMOJI_MAP_H
 #include <stddef.h>

@@ -5,6 +5,7 @@
  *
  * Copyright 2026 The MathWorks, Inc.
  */
+
 #ifndef CMARK_GFM_EXPORT_H
 #define CMARK_GFM_EXPORT_H
 #define CMARK_GFM_EXPORT
