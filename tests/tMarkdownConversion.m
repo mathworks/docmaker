@@ -168,6 +168,18 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 string( github.hostname.default ), "api.github.com" )
             testCase.verifyEqual( ...
                 string( gitlab.hostname.default ), "gitlab.com" )
+            testCase.verifyEqual( ...
+                string( github.hostname.from ), "DOCMAKER_GITHUB_HOSTNAME" )
+            testCase.verifyEqual( ...
+                string( gitlab.hostname.from ), "DOCMAKER_GITLAB_HOSTNAME" )
+            testCase.verifyEqual( ...
+                string( github.authentication.from ), "DOCMAKER_GITHUB_TOKEN" )
+            testCase.verifyEqual( ...
+                string( gitlab.authentication.from ), "DOCMAKER_GITLAB_TOKEN" )
+            testCase.verifyFalse( isfield( github.hostname, "name" ) )
+            testCase.verifyFalse( isfield( github.authentication, "name" ) )
+            testCase.verifyFalse( isfield( gitlab.hostname, "name" ) )
+            testCase.verifyFalse( isfield( gitlab.authentication, "name" ) )
             testCase.verifyFalse( isfield( github.authentication, "required" ) )
             testCase.verifyFalse( isfield( gitlab.authentication, "required" ) )
             testCase.verifyEqual( string( github.response.successStatus ), "OK" )

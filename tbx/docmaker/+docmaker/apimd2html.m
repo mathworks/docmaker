@@ -23,7 +23,7 @@ config = jsondecode( fileread( configFile ) );
 
 % Resolve and validate the hostname
 hostnameConfig = config.hostname;
-hostnameName = hostnameConfig.name;
+hostnameName = hostnameConfig.from;
 if ~isempty( getenv( hostnameName ) )
     hostname = getenv( hostnameName );
 elseif hasSecrets() && isSecret( hostnameName )
@@ -37,7 +37,7 @@ assert( docmaker.ishostname( hostname ), ...
 
 % Resolve authentication settings
 authConfig = config.authentication;
-tokenName = authConfig.name;
+tokenName = authConfig.from;
 if ~isempty( getenv( tokenName ) )
     token = getenv( tokenName );
 elseif hasSecrets() && isSecret( tokenName )

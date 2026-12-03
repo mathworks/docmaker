@@ -2,7 +2,7 @@
   "name": "GitLab",
   "hostname": {
     "default": "gitlab.com",
-    "name": "DOCMAKER_GITLAB_HOSTNAME"
+    "from": "DOCMAKER_GITLAB_HOSTNAME"
   },
   "request": {
     "method": "POST",
@@ -12,7 +12,7 @@
     "accept": "application/json"
   },
   "authentication": {
-    "name": "DOCMAKER_GITLAB_TOKEN",
+    "from": "DOCMAKER_GITLAB_TOKEN",
     "header": "PRIVATE-TOKEN",
     "prefix": ""
   },
