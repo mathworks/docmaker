@@ -40,12 +40,6 @@ It appears to use regular expressions on the final HTML. Is that the best approa
 
 Ultimately, math handling might be better implemented as a cmark extension. GitLab documents how it treats math in Markdown, which could provide a specification. Compare that with observed GitHub behavior.
 
-### Remove the release note for `githubmd2html`
-
-The changelog says: “Removed `docmaker.githubmd2html` and `docmaker.gitlabmd2html`; use `docmaker.apimd2html(md,service)` for HTML or the existing Converter options for document conversion.” These functions are internal. Should that note be removed from the changelog?
-
-Environment variable changes may still warrant documentation, such as `DOCMAKER_GITHUB_HOSTNAME`.
-
 ## DONE
 
 ### Emoji shortcodes after fenced code blocks handle LF and CRLF
@@ -59,3 +53,7 @@ Git's tracked files were mixed LF and CRLF; `core.autocrlf=true` caused CRLF wor
 ### JSON lookup fields use `from`
 
 The GitHub and GitLab configs now use `hostname.from` and `authentication.from` for the environment-variable or secrets-vault lookup identifiers. `apimd2html` reads the new fields; environment-first lookup, secrets fallback, and defaults are unchanged. The top-level `name` remains the service display label. Config tests verify the new identifiers and absence of the old nested fields.
+
+### Changelog documents public API host settings
+
+Replaced the Version 0.9.0 note about internal Markdown API helpers with separate GitHub and GitLab entries. They document `DOCMAKER_GITHUB_HOSTNAME` and `DOCMAKER_GITHUB_TOKEN` for the GitHub API, and `DOCMAKER_GITLAB_HOSTNAME` and `DOCMAKER_GITLAB_TOKEN` for the GitLab API, as environment variables or MATLAB Secrets. The conversion guide remains the detailed reference.
