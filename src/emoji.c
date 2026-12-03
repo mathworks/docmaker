@@ -285,6 +285,7 @@ char *cmark_gfm_expand_emojis(const char *markdown, size_t length,
     while (line_start < length || (length == 0 && line_start == 0)) {
         size_t line_end = line_start;
         size_t content_length;
+        int has_crlf;
         int line_is_fence;
         char line_fence_character = '\0';
         size_t line_fence_length = 0;
@@ -294,6 +295,11 @@ char *cmark_gfm_expand_emojis(const char *markdown, size_t length,
             ++line_end;
         }
         content_length = line_end - line_start;
+        has_crlf = line_end < length && content_length > 0 &&
+            markdown[line_start + content_length - 1] == '\r';
+        if (has_crlf) {
+            --content_length;
+        }
         line_is_fence = is_fence_line(markdown + line_start, content_length,
             &line_fence_character, &line_fence_length);
 
@@ -340,6 +346,11 @@ char *cmark_gfm_expand_emojis(const char *markdown, size_t length,
         }
 
         if (line_end < length) {
+            if (has_crlf && !append_bytes(&output, &output_length,
+                    &output_capacity, "\r", 1)) {
+                free(output);
+                return NULL;
+            }
             if (!append_bytes(&output, &output_length, &output_capacity,
                     "\n", 1)) {
                 free(output);

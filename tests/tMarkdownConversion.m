@@ -46,6 +46,43 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tCmarkMexPreservesEmojiInsideFence
 
+        function tCmarkMexExpandsEmojiAfterFenceWithLfAndCrLf( testCase )
+
+            lineEndings = { newline(), char( [13 10] ) };
+            for ii = 1:numel( lineEndings )
+                markdown = strjoin( [ ...
+                    "```matlab"; ...
+                    ":smile:"; ...
+                    "```"; ...
+                    ":smile:" ], lineEndings{ii} );
+                html = string( docmaker.cmarkmd2html( markdown ) );
+
+                testCase.verifyEqual( count( html, ":smile:" ), 1, ...
+                    "The shortcode inside the code block must stay literal." )
+                testCase.verifyTrue( contains( html, "😄" ), ...
+                    "The shortcode after the code block must be expanded." )
+            end
+
+        end % tCmarkMexExpandsEmojiAfterFenceWithLfAndCrLf
+
+        function tCmarkMexExpandsEmojiInTableWithLfAndCrLf( testCase )
+
+            lineEndings = { newline(), char( [13 10] ) };
+            for ii = 1:numel( lineEndings )
+                markdown = strjoin( [ ...
+                    "| emoji |"; ...
+                    "| --- |"; ...
+                    "| :smile: |" ], lineEndings{ii} );
+                html = string( docmaker.cmarkmd2html( markdown ) );
+
+                testCase.verifyTrue( contains( html, "😄" ), ...
+                    "The shortcode in the table must be expanded." )
+                testCase.verifyFalse( contains( html, ":smile:" ), ...
+                    "The table must not contain an unexpanded shortcode." )
+            end
+
+        end % tCmarkMexExpandsEmojiInTableWithLfAndCrLf
+
         function tCmarkMexPreservesEmojiInsideMultilineCodeSpan( testCase )
 
             markdown = strjoin( [ ...
