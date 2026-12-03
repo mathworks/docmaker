@@ -16,8 +16,7 @@
 #include "cmark-gfm.h"
 #include "cmark-gfm-core-extensions.h"
 
-char *cmark_gfm_expand_emojis(const char *markdown, size_t length,
-    size_t *expanded_length);
+void cmark_gfm_emoji_extension_ensure_registered(void);
 
 static int is_scalar_text(const mxArray *value)
 {
@@ -50,16 +49,14 @@ static char *input_as_utf8(const mxArray *input, mxArray **temporary_char)
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char *markdown;
-    char *expanded_markdown;
     char *html;
     mxArray *html_char;
     mxArray *temporary_char;
-    size_t expanded_length;
     cmark_parser *parser;
     cmark_node *document;
     cmark_syntax_extension *extension;
     static const char *extension_names[] = {
-        "table", "strikethrough", "autolink", "tasklist"
+        "table", "strikethrough", "autolink", "tasklist", "emoji"
     };
     size_t i;
     int input_is_string;
@@ -91,21 +88,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             "Unable to convert the Markdown input to UTF-8.");
     }
 
-    expanded_markdown = cmark_gfm_expand_emojis(markdown, strlen(markdown),
-        &expanded_length);
-    mxFree(markdown);
     if (temporary_char != NULL) {
         mxDestroyArray(temporary_char);
     }
-    if (expanded_markdown == NULL) {
-        mexErrMsgIdAndTxt("docmaker:OperationFailed",
-            "Unable to expand Markdown emoji shortcodes.");
-    }
 
     cmark_gfm_core_extensions_ensure_registered();
+    cmark_gfm_emoji_extension_ensure_registered();
     parser = cmark_parser_new(CMARK_OPT_DEFAULT);
     if (parser == NULL) {
-        free(expanded_markdown);
+        mxFree(markdown);
         mexErrMsgIdAndTxt("docmaker:OperationFailed",
             "Unable to allocate a cmark-gfm parser.");
     }
@@ -114,15 +105,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         extension = cmark_find_syntax_extension(extension_names[i]);
         if (extension == NULL || !cmark_parser_attach_syntax_extension(parser, extension)) {
             cmark_parser_free(parser);
-            free(expanded_markdown);
+            mxFree(markdown);
             mexErrMsgIdAndTxt("docmaker:Unavailable",
                 "Unable to enable the requested cmark-gfm extension.");
         }
     }
 
-    cmark_parser_feed(parser, expanded_markdown, expanded_length);
+    cmark_parser_feed(parser, markdown, strlen(markdown));
     document = cmark_parser_finish(parser);
-    free(expanded_markdown);
+    mxFree(markdown);
 
     if (document == NULL) {
         cmark_parser_free(parser);
