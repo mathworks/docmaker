@@ -79,6 +79,41 @@ classdef tdocconvert < tDocMaker
                 "The MathJax configuration must precede the bundle." )
 
         end % tMathJaxScriptsLoadOnceForNestedPages
+
+        function tRestoresInlineLaTeXEmphasis( testCase )
+
+            markdownFile = fullfile( testCase.Folder, "InlineLaTeX.md" );
+            writelines( "$\dot{m}_{th} + \dot{m}_{out}$", markdownFile )
+
+            output = docconvert( markdownFile, ...
+                "Root", testCase.Folder, "Interpreter", "latex" );
+            html = fileread( output );
+
+            testCase.verifyTrue( contains( html, ...
+                "<p>$\dot{m}_{th} + \dot{m}_{out}$</p>" ), ...
+                "docconvert did not restore underscores in inline LaTeX." )
+
+        end % tRestoresInlineLaTeXEmphasis
+
+        function tPreservesEscapedDollarSigns( testCase )
+
+            markdownFile = fullfile( testCase.Folder, "EscapedDollar.md" );
+            writelines( [ ...
+                "Escaped: \$literal\$"; ...
+                ""; ...
+                "Code span: `\$literal\$`" ], markdownFile )
+
+            output = docconvert( markdownFile, ...
+                "Root", testCase.Folder, "Interpreter", "latex" );
+            html = fileread( output );
+
+            testCase.verifyTrue( contains( html, "Escaped: \$literal\$" ), ...
+                "An escaped dollar pair was changed during conversion." )
+            testCase.verifyTrue( contains( html, ...
+                "<code>\$literal\$</code>" ), ...
+                "An escaped dollar pair in code was changed during conversion." )
+
+        end % tPreservesEscapedDollarSigns
         
     end % methods ( Test )
 

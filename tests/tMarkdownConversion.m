@@ -421,6 +421,24 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tNormalizesGitLabHtml
 
+        function tRestoresGitLabMathForLaTeX( testCase )
+
+            html = ...
+                "<p>Inline <span class=""js-render-math"" " + ...
+                "data-math-style=""inline"">x_i</span> and display " + ...
+                "<span class=""js-render-math"" " + ...
+                "data-math-style=""display"">\frac{a_i}{b_j}</span></p>";
+            doc = docmaker.html2xml( html );
+            docmaker.gitlabfixxml( doc, "Interpreter", "latex" )
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            testCase.verifyEqual( string( paragraph.TextContent ), ...
+                "Inline $x_i$ and display $$\frac{a_i}{b_j}$$" )
+            testCase.verifyEqual( ...
+                doc.getElementsByTagName( "span" ).getLength(), 0 )
+
+        end % tRestoresGitLabMathForLaTeX
+
         function tConvertsImageMarkdownFixture( testCase )
 
             testsFolder = fileparts( mfilename( "fullpath" ) );
