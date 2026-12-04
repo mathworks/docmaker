@@ -5,13 +5,14 @@ window.MathJax = {
     tex: {
         inlineMath: [['$', '$']],
         displayMath: [['$$', '$$']]
+    },
+    // Disable semantic enrichment and its dependent speech and braille
+    // features; DocMaker does not bundle the required SRE worker assets.
+    options: {
+        menuOptions: {
+            settings: {
+                enrich: false
+            }
+        }
     }
 };
-
-// Dynamically load MathJax
-(function () {
-    const script = document.createElement('script');    
-    script.src = "tex-mml-chtml.js";
-    script.async = true;
-    document.head.appendChild(script);
-})();

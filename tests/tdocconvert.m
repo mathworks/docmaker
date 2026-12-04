@@ -48,6 +48,37 @@ classdef tdocconvert < tDocMaker
                 "docconvert did not preserve non-math content." )
 
         end % tLaTeXConversionProducesCorrectHTMLFile
+
+        function tMathJaxScriptsLoadOnceForNestedPages( testCase )
+
+            nestedFolder = fullfile( testCase.Folder, "guide" );
+            mkdir( nestedFolder )
+            markdownFile = fullfile( nestedFolder, "chapter.md" );
+            copyfile( testCase.ExampleLaTeXFile, markdownFile )
+
+            output = docconvert( markdownFile, ...
+                "Root", testCase.Folder, "Interpreter", "latex" );
+            html = fileread( output );
+
+            configFile = fullfile( testCase.Folder, ...
+                "resources", "mathjax-config.js" );
+            config = fileread( configFile );
+            testCase.verifyFalse( contains( config, "tex-mml-chtml.js" ), ...
+                "The MathJax configuration should not load the bundle." )
+
+            configPath = "../resources/mathjax-config.js";
+            bundlePath = "../resources/tex-mml-chtml.js";
+            testCase.verifyEqual( count( html, configPath ), 1, ...
+                "The MathJax configuration should be included once." )
+            testCase.verifyEqual( count( html, bundlePath ), 1, ...
+                "The MathJax bundle should be included once." )
+
+            configIndex = strfind( html, configPath );
+            bundleIndex = strfind( html, bundlePath );
+            testCase.verifyLessThan( configIndex, bundleIndex, ...
+                "The MathJax configuration must precede the bundle." )
+
+        end % tMathJaxScriptsLoadOnceForNestedPages
         
     end % methods ( Test )
 
