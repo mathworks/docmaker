@@ -1,0 +1,225 @@
+classdef tprepost < matlab.unittest.TestCase
+    %tprepost Tests for converter preprocessing and postprocessing.
+    %
+    %   Copyright 2026 The MathWorks, Inc.
+
+    methods ( Test )
+
+        function tGithubpreChoosesCollisionFreeToken( testCase )
+
+            markdown = "DOCMAKER_ESCAPED_DOLLAR and \$5";
+            [actual, s] = docmaker.githubpre( markdown );
+
+            testCase.verifyEqual( ...
+                s.escapedDollarToken, "DOCMAKER_ESCAPED_DOLLARX" )
+            testCase.verifyEqual( actual, ...
+                "DOCMAKER_ESCAPED_DOLLAR and " + ...
+                s.escapedDollarToken + "5" )
+
+        end % tGithubpreChoosesCollisionFreeToken
+
+        function tGithubpreReturnsEmptyTokenWithoutEscapedDollars( testCase )
+
+            markdown = "literal $5";
+            [actual, s] = docmaker.githubpre( markdown );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEqual( s.escapedDollarToken, "" )
+
+        end % tGithubpreReturnsEmptyTokenWithoutEscapedDollars
+
+        function tCmarkpreMatchesGithubpre( testCase )
+
+            markdown = "price \$5 and $x$";
+            [expected, expectedState] = docmaker.githubpre( markdown );
+            [actual, actualState] = docmaker.cmarkpre( markdown );
+
+            testCase.verifyEqual( actual, expected )
+            testCase.verifyEqual( actualState, expectedState )
+
+        end % tCmarkpreMatchesGithubpre
+
+        function tGitlabpreLeavesMarkdownUnchanged( testCase )
+
+            markdown = "price \$5 and $x$";
+            [actual, s] = docmaker.gitlabpre( markdown );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEmpty( fieldnames( s ) )
+
+        end % tGitlabpreLeavesMarkdownUnchanged
+
+        function tGithubpostRestoresDollarForNone( testCase )
+
+            doc = testCase.parseTestXml( "<p>TOKEN</p>" );
+            s = struct( "escapedDollarToken", "TOKEN" );
+            docmaker.githubpost( doc, s );
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            testCase.verifyEqual( string( paragraph.TextContent ), "$" )
+
+        end % tGithubpostRestoresDollarForNone
+
+        function tGithubpostRestoresEscapedDollarForLatex( testCase )
+
+            doc = testCase.parseTestXml( "<p>TOKEN</p>" );
+            s = struct( "escapedDollarToken", "TOKEN" );
+            docmaker.githubpost( doc, s, "Interpreter", "latex" )
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            testCase.verifyEqual( string( paragraph.TextContent ), "\$" )
+
+        end % tGithubpostRestoresEscapedDollarForLatex
+
+        function tGithubpostRestoresEmphasisOnlyInsideMath( testCase )
+
+            html = ...
+                "<p>$x<em>i</em>$ outside <em>bold</em></p>";
+            doc = testCase.parseTestXml( html );
+            s = struct( "escapedDollarToken", "" );
+            docmaker.githubpost( doc, s, "Interpreter", "latex" )
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            emphasis = paragraph.getElementsByTagName( "em" );
+            testCase.verifyEqual( ...
+                string( paragraph.TextContent ), "$x_i_$ outside bold" )
+            testCase.verifyEqual( emphasis.getLength(), 1 )
+            testCase.verifyEqual( ...
+                string( emphasis.item( 0 ).TextContent ), "bold" )
+
+        end % tGithubpostRestoresEmphasisOnlyInsideMath
+
+        function tGithubpostNormalizesMatlabCodeBlocks( testCase )
+
+            html = ...
+                "<div class=""highlight highlight-source-matlab"">" + ...
+                "<pre><code>x = 1&#10;</code></pre></div>" + ...
+                "<pre lang=""matlab""><code>y = 2&#10;</code></pre>" + ...
+                "<pre lang=""python""><code>z = 3&#10;</code></pre>";
+            doc = testCase.parseTestXml( html );
+            s = struct( "escapedDollarToken", "" );
+            docmaker.githubpost( doc, s )
+
+            pres = doc.getElementsByTagName( "pre" );
+            codes = doc.getElementsByTagName( "code" );
+            testCase.verifyEqual( ...
+                string( pres.item( 0 ).TextContent ), "x = 1" )
+            testCase.verifyTrue( docmaker.hasclass( ...
+                pres.item( 0 ).getParentNode(), "highlight-source-matlab" ) )
+            testCase.verifyEqual( ...
+                string( codes.item( 1 ).TextContent ), "y = 2" )
+            testCase.verifyTrue( docmaker.hasclass( ...
+                pres.item( 1 ).getParentNode(), "highlight-source-matlab" ) )
+            testCase.verifyTrue( endsWith( ...
+                string( codes.item( 2 ).TextContent ), newline() ) )
+            testCase.verifyFalse( docmaker.hasclass( ...
+                pres.item( 2 ).getParentNode(), "highlight-source-matlab" ) )
+
+        end % tGithubpostNormalizesMatlabCodeBlocks
+
+        function tCmarkpostNormalizesCmarkCodeAndRestoresToken( testCase )
+
+            html = ...
+                "<p>TOKEN</p>" + ...
+                "<pre><code class=""language-matlab"">x = 1&#10;</code></pre>" + ...
+                "<pre><code class=""language-python"">y = 2&#10;</code></pre>";
+            doc = testCase.parseTestXml( html );
+            s = struct( "escapedDollarToken", "TOKEN" );
+            docmaker.cmarkpost( doc, s )
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            pres = doc.getElementsByTagName( "pre" );
+            codes = doc.getElementsByTagName( "code" );
+            testCase.verifyEqual( string( paragraph.TextContent ), "$" )
+            testCase.verifyEqual( ...
+                string( codes.item( 0 ).TextContent ), "x = 1" )
+            testCase.verifyTrue( docmaker.hasclass( ...
+                pres.item( 0 ).getParentNode(), "highlight-source-matlab" ) )
+            testCase.verifyTrue( endsWith( ...
+                string( codes.item( 1 ).TextContent ), newline() ) )
+            testCase.verifyFalse( docmaker.hasclass( ...
+                pres.item( 1 ).getParentNode(), "highlight-source-matlab" ) )
+
+        end % tCmarkpostNormalizesCmarkCodeAndRestoresToken
+
+        function tGitlabpostNormalizesImagesAnchorsAndCode( testCase )
+
+            html = ...
+                "<p><a class=""empty""></a>" + ...
+                "<img src=""data:image/gif;base64,abc"" " + ...
+                "data-src=""image.png"" decoding=""async"" " + ...
+                "class=""lazy border""/></p>" + ...
+                "<div class=""markdown-code-block"">" + ...
+                "<pre class=""highlight language-matlab"">" + ...
+                "<code>x = 1</code></pre></div>";
+            doc = testCase.parseTestXml( html );
+            docmaker.gitlabpost( doc )
+
+            image = doc.getElementsByTagName( "img" ).item( 0 );
+            pre = doc.getElementsByTagName( "pre" ).item( 0 );
+            codeBlock = pre.getParentNode();
+            testCase.verifyEqual( ...
+                string( image.getAttribute( "src" ) ), "image.png" )
+            testCase.verifyFalse( image.hasAttribute( "data-src" ) )
+            testCase.verifyFalse( image.hasAttribute( "decoding" ) )
+            testCase.verifyEqual( ...
+                string( image.getAttribute( "class" ) ), "border" )
+            testCase.verifyEqual( ...
+                doc.getElementsByTagName( "a" ).getLength(), 0 )
+            testCase.verifyTrue( ...
+                docmaker.hasclass( codeBlock, "highlight" ) )
+            testCase.verifyTrue( ...
+                docmaker.hasclass( codeBlock, "highlight-source-matlab" ) )
+
+        end % tGitlabpostNormalizesImagesAnchorsAndCode
+
+        function tGitlabpostRestoresMathForNone( testCase )
+
+            html = ...
+                "<p>literal <span data-escaped-char=""true"">$</span>, " + ...
+                "inline <span class=""js-render-math"" " + ...
+                "data-math-style=""inline"">x_i</span></p>" + ...
+                "<p>display <span class=""js-render-math"" " + ...
+                "data-math-style=""display"">x^2</span></p>";
+            doc = testCase.parseTestXml( html );
+            docmaker.gitlabpost( doc )
+
+            paragraphs = doc.getElementsByTagName( "p" );
+            testCase.verifyEqual( ...
+                string( paragraphs.item( 0 ).TextContent ), ...
+                "literal $, inline $x_i$" )
+            testCase.verifyEqual( ...
+                string( paragraphs.item( 1 ).TextContent ), ...
+                "display $$x^2$$" )
+
+        end % tGitlabpostRestoresMathForNone
+
+        function tGitlabpostRestoresEscapedDollarForLatex( testCase )
+
+            html = ...
+                "<p>literal <span data-escaped-char=""true"">$</span>, " + ...
+                "inline <span class=""js-render-math"" " + ...
+                "data-math-style=""inline"">x_i</span></p>";
+            doc = testCase.parseTestXml( html );
+            docmaker.gitlabpost( doc, "Interpreter", "latex" )
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            testCase.verifyEqual( string( paragraph.TextContent ), ...
+                "literal \$, inline $x_i$" )
+
+        end % tGitlabpostRestoresEscapedDollarForLatex
+
+    end % methods ( Test )
+
+    methods ( Access = private )
+
+        function doc = parseTestXml( ~, html )
+
+            parser = matlab.io.xml.dom.Parser();
+            doc = parser.parseString( "<root>" + html + "</root>" );
+
+        end % parseTestXml
+
+    end % methods ( Access = private )
+
+end % classdef

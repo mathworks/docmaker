@@ -62,6 +62,7 @@ for ii = 1:numel( pres )
 
     % Remove a trailing newline from MATLAB code
     if ~isempty( codes )
+        code = codes(1);
         content = string( code.TextContent );
         if endsWith( content, newline() )
             code.TextContent = extractBefore( content, strlength( content ) );
