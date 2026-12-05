@@ -10,10 +10,9 @@ function [md, s] = cmarkpre( md )
 %   This function replaces escaped dollar signs with tokens before
 %   conversion so that they can be restored afterward.
 %
-%   [md,s] = docmaker.cmarkpre(md) also returns a struct s describing the
-%   replacements made during preprocessing. s has fields
-%   escapedDollarToken, the token to restore to "\$" after conversion, and
-%   escapedDollarCount, the number of escaped dollar signs replaced.
+%   [md,s] = docmaker.cmarkpre(md) also returns a struct s with the field
+%   escapedDollarToken, the token to restore to "\$" after conversion. When
+%   no escaped dollar signs occur, the token is "".
 %
 %   See also docmaker.githubpre, docmaker.md2xml
 

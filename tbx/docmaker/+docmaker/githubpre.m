@@ -10,10 +10,9 @@ function [md, s] = githubpre( md )
 %   intended as a literal. This function replaces escaped dollar signs with
 %   tokens before conversion so that they can be restored afterward.
 %
-%   [md,s] = docmaker.githubpre(md) also returns a struct s describing the
-%   replacements made during preprocessing. s has fields
-%   escapedDollarToken, the token to restore to "\$" after conversion, and
-%   escapedDollarCount, the number of escaped dollar signs replaced.
+%   [md,s] = docmaker.githubpre(md) also returns a struct s with the field
+%   escapedDollarToken, the token to restore to "\$" after conversion. When
+%   no escaped dollar signs occur, the token is "".
 %
 %   See also docmaker.apimd2html, docmaker.md2xml
 
@@ -23,16 +22,23 @@ arguments
     md (1,1) string
 end
 
-% Count
+% Count escaped dollar signs
 c = count( md, "\$" );
 
-% Token
+% Return early if there are no escaped dollar signs
+if c == 0
+    s.escapedDollarToken = "";
+    s.escapedDollarCount = 0;
+    return
+end
+
+% Choose a token that does not occur in the input
 t = "DOCMAKER_ESCAPED_DOLLAR";
 while contains( md, t )
     t = t + "X";
 end
 
-% Replace
+% Replace escaped dollar signs with the token
 md = replace( md, "\$", t );
 
 % Return
