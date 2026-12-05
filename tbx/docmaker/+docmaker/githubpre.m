@@ -1,9 +1,9 @@
-function [md, c] = githubpreprocmd( md )
-%githubpreprocmd - Protect escaped dollar signs in Markdown
-%   MD = GITHUBPREPROCMD(MD) replaces each escaped dollar sign with a
+function [md, c] = githubpre( md )
+%githubpre - Protect escaped dollar signs in Markdown
+%   MD = GITHUBPRE(MD) replaces each escaped dollar sign with a
 %   temporary token.
 %
-%   [MD,C] = GITHUBPREPROCMD(...) also returns metadata describing the
+%   [MD,C] = GITHUBPRE(...) also returns metadata describing the
 %   replacements.
 %
 %   C.escapedDollarToken is the collision-free token.
@@ -33,4 +33,4 @@ end
 md = replace( md, "\$", token );
 c.escapedDollarToken = token;
 
-end % githubpreprocmd
+end % githubpre
