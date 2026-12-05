@@ -1,16 +1,21 @@
-function [md, c] = githubpre( md )
-%githubpre - Protect escaped dollar signs in Markdown
-%   MD = GITHUBPRE(MD) replaces each escaped dollar sign with a
-%   temporary token.
+function [md, s] = githubpre( md )
+%docmaker.githubpre  Preprocess Markdown for GitHub Markdown API
 %
-%   [MD,C] = GITHUBPRE(...) also returns metadata describing the
-%   replacements.
+%   md2 = docmaker.githubpre(md) preprocesses Markdown md.
 %
-%   C.escapedDollarToken is the collision-free token.
-%   C.escapedDollarCount is the number of escaped dollar signs replaced.
-%   When no replacements are made, the token is "" and the count is 0.
+%   The HTML returned by the GitHub Markdown API does not distinguish
+%   between unescaped and escaped dollar signs. This means that the math
+%   renderer, which operates on the HTML, cannot distinguish between a
+%   dollar sign intended as a math delimiter and an escaped dollar sign
+%   intended as a literal. This function replaces escaped dollar signs with
+%   tokens before conversion so that they can be restored afterward.
 %
-%   See also apimd2html, md2xml
+%   [md2,s] = docmaker.githubpre(md) also returns a structure s describing
+%   the replacements made during preprocessing. The structure s has fields
+%   escapedDollarToken, the token to restore to "\$" after conversion, and
+%   escapedDollarCount, the number of escaped dollar signs replaced.
+%
+%   See also docmaker.apimd2html, docmaker.md2xml
 
 %   Copyright 2026 The MathWorks, Inc.
 
@@ -18,19 +23,20 @@ arguments
     md (1,1) string
 end
 
-c.escapedDollarToken = "";
-c.escapedDollarCount = count( md, "\$" );
+% Count
+c = count( md, "\$" );
 
-if c.escapedDollarCount == 0
-    return
+% Token
+t = "DOCMAKER_ESCAPED_DOLLAR";
+while contains( md, t )
+    t = t + "X";
 end
 
-token = "DOCMAKER_ESCAPED_DOLLAR";
-while contains( md, token )
-    token = token + "X";
-end
+% Replace
+md = replace( md, "\$", t );
 
-md = replace( md, "\$", token );
-c.escapedDollarToken = token;
+% Return
+s.escapedDollarToken = t;
+s.escapedDollarCount = c;
 
 end % githubpre
