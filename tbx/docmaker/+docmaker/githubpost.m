@@ -1,9 +1,9 @@
 function githubpost( doc, s, options )
-%docmaker.githubpost  Postprocess XML from GitHub Markdown API
+%docmaker.githubpost  Postprocess XML from GitHub Markdown API or cmark-gfm
 %
 %   docmaker.githubpost(doc,s) modifies XML document doc in place. It does
-%   this by normalizing MATLAB code blocks and restoring escaped-dollar
-%   tokens described by s.
+%   this by normalizing GitHub and cmark-gfm MATLAB code blocks and
+%   restoring escaped-dollar tokens described by s.
 %
 %   docmaker.githubpost(...,"Interpreter","latex") also replaces Markdown
 %   emphasis tags with underscores inside dollar-delimited expressions.
@@ -42,20 +42,21 @@ end
 end % githubpost
 
 function normalizeMatlabCodeBlocks( doc )
-%normalizeMatlabCodeBlocks  Normalize GitHub MATLAB code blocks
+%normalizeMatlabCodeBlocks  Normalize GitHub and cmark MATLAB code blocks
 
 pres = docmaker.list2array( doc.getElementsByTagName( "pre" ) );
 for ii = 1:numel( pres )
     pre = pres(ii);
     codes = docmaker.list2array( pre.getElementsByTagName( "code" ) );
     parent = pre.getParentNode();
-    hasMatlabWrapper = isa( parent, "matlab.io.xml.dom.Element" ) && ...
+    hasGitHubWrapper = isa( parent, "matlab.io.xml.dom.Element" ) && ...
         docmaker.hasclass( parent, "highlight-source-matlab" );
-    isMatlab = hasMatlabWrapper;
+    isMatlab = hasGitHubWrapper;
     if ~isempty( codes )
         code = codes(1);
-        isMatlab = isMatlab || ...
-            docmaker.hasclass( code, "language-matlab" );
+        % cmark-gfm identifies MATLAB code with this language class.
+        isCmarkMatlab = docmaker.hasclass( code, "language-matlab" );
+        isMatlab = isMatlab || isCmarkMatlab;
     end
     if pre.hasAttribute( "lang" )
         isMatlab = isMatlab || ...
@@ -74,7 +75,7 @@ for ii = 1:numel( pres )
     end
 
     % Avoid adding a second MATLAB highlight wrapper
-    if hasMatlabWrapper
+    if hasGitHubWrapper
         continue
     end
 
