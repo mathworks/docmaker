@@ -1,7 +1,7 @@
 function [md, s] = githubpre( md )
 %docmaker.githubpre  Preprocess Markdown for GitHub Markdown API
 %
-%   md = docmaker.githubpre(md) preprocesses Markdown md.
+%   pmd = docmaker.githubpre(md) preprocesses Markdown md.
 %
 %   The HTML returned by the GitHub Markdown API does not distinguish
 %   between unescaped and escaped dollar signs. This means that the math
@@ -10,9 +10,10 @@ function [md, s] = githubpre( md )
 %   intended as a literal. This function replaces escaped dollar signs with
 %   tokens before conversion so that they can be restored afterward.
 %
-%   [md,s] = docmaker.githubpre(md) also returns a struct s with the field
-%   escapedDollarToken, the token to restore to "\$" after conversion. When
-%   no escaped dollar signs occur, the token is "".
+%   [pmd,s] = docmaker.githubpre(md) also returns a struct s with the data
+%   needed to restore escaped Markdown after conversion. Its
+%   escapedDollarToken field contains the token to restore to "\$". When no
+%   escaped dollar signs occur, the token is "".
 %
 %   See also docmaker.apimd2html, docmaker.md2xml
 

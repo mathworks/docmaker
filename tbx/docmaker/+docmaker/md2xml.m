@@ -14,6 +14,9 @@ function doc = md2xml( md, options )
 %   DOCMAKER_GITLAB_HOSTNAME to override it. The token
 %   DOCMAKER_GITLAB_TOKEN is required.
 %
+%   doc = docmaker.md2xml(md,...,"Interpreter",in) selects the interpreter
+%   used by the converter postprocessor. in is "none" (default) or "latex".
+%
 %   See also: docconvert, docmaker.apimd2html
 
 %   Copyright 2026 The MathWorks, Inc.
@@ -22,6 +25,18 @@ arguments
     md (1,1) string
     options.Converter (1,1) string {mustBeMember( ...
         options.Converter, ["cmark", "github", "gitlab"])} = "cmark"
+    options.Interpreter (1,1) string {mustBeMember( ...
+        options.Interpreter, ["latex", "none"])} = "none"
+end
+
+% Preprocess md
+switch options.Converter
+    case "cmark"
+        [pmd, s] = docmaker.cmarkpre( md );
+    case "github"
+        [pmd, s] = docmaker.githubpre( md );
+    case "gitlab"
+        [pmd, s] = docmaker.gitlabpre( md );
 end
 
 % Convert Markdown to HTML
@@ -36,9 +51,9 @@ switch options.Converter
                 "Run `buildtool mex` to build from source for this platform", ...
                 mex )
         end
-        html = string( docmaker.cmarkmd2html( md ) );
+        html = string( docmaker.cmarkmd2html( pmd ) );
     case {"github", "gitlab"}
-        html = docmaker.apimd2html( md, options.Converter );
+        html = docmaker.apimd2html( pmd, options.Converter );
 end
 
 % Convert HTML to XML
@@ -46,8 +61,12 @@ doc = docmaker.html2xml( html );
 
 % Fix XML
 switch options.Converter
+    case "cmark"
+        docmaker.cmarkpost( doc, s, "Interpreter", options.Interpreter )
+    case "github"
+        docmaker.githubpost( doc, s, "Interpreter", options.Interpreter )
     case "gitlab"
-        docmaker.gitlabfixxml( doc )
+        docmaker.gitlabpost( doc, s, "Interpreter", options.Interpreter )
 end
 
 end % md2xml

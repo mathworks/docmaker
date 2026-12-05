@@ -372,6 +372,8 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 "<ul><li><input type=""checkbox"" disabled=""true"">task</li></ul>" ], ...
                 newline() );
             doc = docmaker.html2xml( html );
+            s = struct( "escapedDollarToken", "" );
+            docmaker.githubpost( doc, s )
 
             testCase.verifyEqual( ...
                 doc.getElementsByTagName( "h1" ).getLength(), 1 )
@@ -389,6 +391,38 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tNormalizesGitHubHtml
 
+        function tHtml2xmlClosesVoidTagsWithoutNormalizingCode( testCase )
+
+            html = ...
+                "<p>before<br>after<img src=""image.png""></p>" + ...
+                "<pre><code class=""language-matlab"">x = 1&#10;</code></pre>";
+            doc = docmaker.html2xml( html );
+
+            pre = doc.getElementsByTagName( "pre" ).item( 0 );
+            parent = pre.getParentNode();
+            code = doc.getElementsByTagName( "code" ).item( 0 );
+            testCase.verifyEqual( ...
+                doc.getElementsByTagName( "br" ).getLength(), 1 )
+            testCase.verifyEqual( ...
+                doc.getElementsByTagName( "img" ).getLength(), 1 )
+            testCase.verifyFalse( ...
+                docmaker.hasclass( parent, "highlight-source-matlab" ) )
+            testCase.verifyTrue( endsWith( ...
+                string( code.TextContent ), newline() ) )
+
+        end % tHtml2xmlClosesVoidTagsWithoutNormalizingCode
+
+        function tMd2xmlPreprocessesAndPostprocessesCmark( testCase )
+
+            markdown = "literal \$5";
+            doc = docmaker.md2xml( markdown, "Interpreter", "latex" );
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            testCase.verifyEqual( ...
+                string( paragraph.TextContent ), "literal \$5" )
+
+        end % tMd2xmlPreprocessesAndPostprocessesCmark
+
         function tNormalizesGitLabHtml( testCase )
 
             html = strjoin( [ ...
@@ -400,7 +434,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 "<pre class=""highlight language-matlab""><code>" + ...
                 "x = 1</code></pre></div>" ], newline() );
             doc = docmaker.html2xml( html );
-            docmaker.gitlabfixxml( doc )
+            docmaker.gitlabpost( doc, struct() )
 
             img = doc.getElementsByTagName( "img" ).item( 0 );
             testCase.verifyEqual( ...
@@ -429,7 +463,8 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 "<span class=""js-render-math"" " + ...
                 "data-math-style=""display"">\frac{a_i}{b_j}</span></p>";
             doc = docmaker.html2xml( html );
-            docmaker.gitlabfixxml( doc, "Interpreter", "latex" )
+            docmaker.gitlabpost( ...
+                doc, struct(), "Interpreter", "latex" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), ...

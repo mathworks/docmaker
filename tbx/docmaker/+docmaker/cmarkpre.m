@@ -1,7 +1,7 @@
 function [md, s] = cmarkpre( md )
 %docmaker.cmarkpre  Preprocess Markdown for cmark-gfm
 %
-%   md = docmaker.cmarkpre(md) preprocesses Markdown md.
+%   pmd = docmaker.cmarkpre(md) preprocesses Markdown md.
 %
 %   The HTML produced by cmark-gfm does not distinguish between unescaped
 %   and escaped dollar signs. This means that the math renderer, which
@@ -10,9 +10,10 @@ function [md, s] = cmarkpre( md )
 %   This function replaces escaped dollar signs with tokens before
 %   conversion so that they can be restored afterward.
 %
-%   [md,s] = docmaker.cmarkpre(md) also returns a struct s with the field
-%   escapedDollarToken, the token to restore to "\$" after conversion. When
-%   no escaped dollar signs occur, the token is "".
+%   [pmd,s] = docmaker.cmarkpre(md) also returns a struct s with the data
+%   needed to restore escaped Markdown after conversion. Its
+%   escapedDollarToken field contains the token to restore to "\$". When no
+%   escaped dollar signs occur, the token is "".
 %
 %   See also docmaker.githubpre, docmaker.md2xml
 

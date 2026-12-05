@@ -153,7 +153,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "<pre class=""highlight language-matlab"">" + ...
                 "<code>x = 1</code></pre></div>";
             doc = testCase.parseTestXml( html );
-            docmaker.gitlabpost( doc )
+            docmaker.gitlabpost( doc, struct() )
 
             image = doc.getElementsByTagName( "img" ).item( 0 );
             pre = doc.getElementsByTagName( "pre" ).item( 0 );
@@ -182,7 +182,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "<p>display <span class=""js-render-math"" " + ...
                 "data-math-style=""display"">x^2</span></p>";
             doc = testCase.parseTestXml( html );
-            docmaker.gitlabpost( doc )
+            docmaker.gitlabpost( doc, struct() )
 
             paragraphs = doc.getElementsByTagName( "p" );
             testCase.verifyEqual( ...
@@ -201,7 +201,8 @@ classdef tprepost < matlab.unittest.TestCase
                 "inline <span class=""js-render-math"" " + ...
                 "data-math-style=""inline"">x_i</span></p>";
             doc = testCase.parseTestXml( html );
-            docmaker.gitlabpost( doc, "Interpreter", "latex" )
+            docmaker.gitlabpost( ...
+                doc, struct(), "Interpreter", "latex" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), ...

@@ -1,9 +1,9 @@
-function gitlabpost( doc, options )
+function gitlabpost( doc, ~, options )
 %docmaker.gitlabpost  Postprocess XML from the GitLab Markdown API
 %
-%   docmaker.gitlabpost(doc) modifies the XML DOM document doc in place. It
-%   removes lazy loading of images and empty anchors, and normalizes MATLAB
-%   code blocks.
+%   docmaker.gitlabpost(doc,s) modifies the XML DOM document doc in place.
+%   It removes lazy loading of images and empty anchors, and normalizes
+%   MATLAB code blocks. The state input s is unused by GitLab postprocessing.
 %
 %   Inline and display math spans are replaced with text surrounded by
 %   dollar-sign delimiters: "$" for inline math and "$$" for display math.
@@ -20,6 +20,7 @@ function gitlabpost( doc, options )
 
 arguments
     doc (1,1) matlab.io.xml.dom.Document
+    ~
     options.Interpreter (1,1) string {mustBeMember( ...
         options.Interpreter, ["latex", "none"])} = "none"
 end
