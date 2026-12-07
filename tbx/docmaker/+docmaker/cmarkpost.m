@@ -5,10 +5,10 @@ function cmarkpost( doc, s, options )
 %   It applies GitHub postprocessing and normalizes cmark-gfm MATLAB code
 %   blocks.
 %
-%   docmaker.cmarkpost(...,"Interpreter","latex") also replaces Markdown
+%   docmaker.cmarkpost(...,"MathMode","plain") also replaces Markdown
 %   emphasis tags with underscores inside dollar-delimited expressions.
-%   Escaped dollars are restored as "$" for "none" (default) or "\$" for
-%   "latex".
+%   Escaped dollars are restored as "$" for "off" or "plain", and as
+%   "\$" for "typeset".
 %
 %   See also docmaker.cmarkpre, docmaker.githubpost
 
@@ -17,11 +17,11 @@ function cmarkpost( doc, s, options )
 arguments
     doc (1,1) matlab.io.xml.dom.Document
     s (1,1) struct
-    options.Interpreter (1,1) string {mustBeMember( ...
-        options.Interpreter, ["latex", "none"])} = "none"
+    options.MathMode (1,1) string {mustBeMember( ...
+        options.MathMode, ["off", "plain", "typeset"])} = "off"
 end
 
-docmaker.githubpost( doc, s, "Interpreter", options.Interpreter )
+docmaker.githubpost( doc, s, "MathMode", options.MathMode )
 normalizeMatlabCodeBlocks( doc )
 
 end % cmarkpost

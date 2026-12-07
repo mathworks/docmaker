@@ -57,13 +57,13 @@
                 "purpose": "root folder"
             },
             {
-                "name": "Interpreter",
+                "name": "MathMode",
                 "kind": "namevalue",
                 "type": [
                     "char",
-                    "choices={'latex','none'}"
-                    ],
-                "purpose": "math interpreter"
+                    "choices={'off','plain','typeset'}"
+                ],
+                "purpose": "math handling mode"
             },
             {
                 "name": "Converter",
@@ -207,13 +207,22 @@
                 "purpose": "root folder"
             },
             {
-                "name": "Interpreter",
+                "name": "MathMode",
                 "kind": "namevalue",
                 "type": [
                     "char",
-                    "choices={'latex','none'}"
+                    "choices={'off','plain','typeset'}"
                 ],
-                "purpose": "math interpreter"
+                "purpose": "math handling mode"
+            },
+            {
+                "name": "Converter",
+                "kind": "namevalue",
+                "type": [
+                    "char",
+                    "choices={'cmark','github','gitlab'}"
+                ],
+                "purpose": "Markdown converter"
             },
             {
                 "name": "Level",

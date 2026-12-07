@@ -1,18 +1,18 @@
-function gitlabpost( doc, ~, options )
+function gitlabpost( doc, s, options )
 %docmaker.gitlabpost  Postprocess XML from the GitLab Markdown API
 %
 %   docmaker.gitlabpost(doc,s) modifies the XML DOM document doc in place.
 %   It removes lazy loading of images and empty anchors, and normalizes
-%   MATLAB code blocks. The state input s is unused by GitLab postprocessing.
+%   MATLAB code blocks. It restores any dollar placeholder recorded in s.
 %
 %   Inline and display math spans are replaced with text surrounded by
 %   dollar-sign delimiters: "$" for inline math and "$$" for display math.
-%   This shows literal expressions with no interpreter, or facilitates
-%   rendering with the math interpreter.
+%   This preserves source in "plain" mode or prepares expressions for
+%   the renderer in "typeset" mode.
 %
-%   Escaped dollar signs are replaced with "$" for no interpreter, or "\$"
-%   for the math interpreter. The math renderer is configured with
-%   "processEscapes" true.
+%   Escaped dollar signs are replaced with "$" for "off" or "plain", and
+%   with "\$" for "typeset". MathJax is configured with "processEscapes"
+%   true.
 %
 %   See also docmaker.html2xml, docmaker.md2xml
 
@@ -20,9 +20,15 @@ function gitlabpost( doc, ~, options )
 
 arguments
     doc (1,1) matlab.io.xml.dom.Document
-    ~
-    options.Interpreter (1,1) string {mustBeMember( ...
-        options.Interpreter, ["latex", "none"])} = "none"
+    s (1,1) struct
+    options.MathMode (1,1) string {mustBeMember( ...
+        options.MathMode, ["off", "plain", "typeset"])} = "off"
+end
+
+% Restore dollar placeholders
+if isfield( s, "mathDollarPlaceholder" ) && ...
+        s.mathDollarPlaceholder ~= ""
+    restorePlaceholder( doc, s.mathDollarPlaceholder )
 end
 
 % Promote image URLs out of GitLab's lazy-loading attributes
@@ -69,10 +75,10 @@ for ii = 1:numel( spans )
     span = spans(ii);
     if span.hasAttribute( "data-escaped-char" ) && ...
             string( span.TextContent ) == "$"
-        switch options.Interpreter
-            case "latex"
+        switch options.MathMode
+            case "typeset"
                 text = doc.createTextNode( "\" + span.TextContent );
-            otherwise
+            case {"off", "plain"}
                 text = doc.createTextNode( span.TextContent );
         end
         span.getParentNode().replaceChild( text, span );
@@ -99,6 +105,32 @@ for ii = 1:numel( spans )
 end
 
 end % gitlabpost
+
+function restorePlaceholder( node, placeholder )
+%restorePlaceholder  Restore masked dollar signs in XML content
+
+nodeType = node.getNodeType();
+if nodeType == 3 || nodeType == 4 || nodeType == 8
+    node.setData( char( replace( string( node.getData() ), ...
+        placeholder, "$" ) ) )
+    return
+elseif nodeType == 2
+    node.setNodeValue( char( replace( string( node.getNodeValue() ), ...
+        placeholder, "$" ) ) )
+    return
+elseif nodeType == 1
+    attributes = node.getAttributes();
+    for ii = 0:attributes.Length-1
+        restorePlaceholder( attributes.item( ii ), placeholder )
+    end
+end
+
+children = node.getChildNodes();
+for ii = 0:children.Length-1
+    restorePlaceholder( children.item( ii ), placeholder )
+end
+
+end % restorePlaceholder
 
 function removeLazyClass( image )
 %removeLazyClass  Remove the GitLab lazy-load class from an image

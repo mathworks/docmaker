@@ -415,7 +415,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
         function tMd2xmlPreprocessesAndPostprocessesCmark( testCase )
 
             markdown = "literal \$5";
-            doc = docmaker.md2xml( markdown, "Interpreter", "latex" );
+            doc = docmaker.md2xml( markdown, "MathMode", "typeset" );
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( ...
@@ -455,7 +455,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tNormalizesGitLabHtml
 
-        function tRestoresGitLabMathForLaTeX( testCase )
+        function tRestoresGitLabMathForTypeset( testCase )
 
             html = ...
                 "<p>Inline <span class=""js-render-math"" " + ...
@@ -464,7 +464,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 "data-math-style=""display"">\frac{a_i}{b_j}</span></p>";
             doc = docmaker.html2xml( html );
             docmaker.gitlabpost( ...
-                doc, struct(), "Interpreter", "latex" )
+                doc, struct(), "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), ...
@@ -472,7 +472,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
             testCase.verifyEqual( ...
                 doc.getElementsByTagName( "span" ).getLength(), 0 )
 
-        end % tRestoresGitLabMathForLaTeX
+        end % tRestoresGitLabMathForTypeset
 
         function tConvertsImageMarkdownFixture( testCase )
 

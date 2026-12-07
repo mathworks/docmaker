@@ -15,6 +15,9 @@ classdef tdocconvert < tDocMaker
             [~, ~, ext] = fileparts( output );
             testCase.verifyEqual( ext, ".html", ...
                 "docconvert failed to produce an HTML document." )
+            html = fileread( output );
+            testCase.verifyFalse( contains( html, "mathjax-config.js" ), ...
+                "MathJax resources were included with MathMode off." )
 
         end % tConversionProducesHTMLFile
 
@@ -22,7 +25,7 @@ classdef tdocconvert < tDocMaker
 
             output = docconvert( testCase.ExampleLaTeXFile, ...
                 "Root", testCase.Folder, ...
-                "Interpreter", "latex" );
+                "MathMode", "typeset" );
             testCase.verifyTrue( isfile( output ), ...
                 "docconvert failed to produce a file from a " + ...
                 "Markdown file containing LaTeX." )
@@ -49,6 +52,21 @@ classdef tdocconvert < tDocMaker
 
         end % tLaTeXConversionProducesCorrectHTMLFile
 
+        function tPlainMathDoesNotLoadMathJax( testCase )
+
+            output = docconvert( testCase.ExampleLaTeXFile, ...
+                "Root", testCase.Folder, "MathMode", "plain" );
+            html = fileread( output );
+
+            testCase.verifyTrue( contains( html, "$ \sin^2x" ), ...
+                "Plain mode did not preserve the math source." )
+            testCase.verifyFalse( contains( html, "mathjax-config.js" ), ...
+                "MathJax configuration was included in plain mode." )
+            testCase.verifyFalse( contains( html, "tex-mml-chtml.js" ), ...
+                "MathJax bundle was included in plain mode." )
+
+        end % tPlainMathDoesNotLoadMathJax
+
         function tMathJaxScriptsLoadOnceForNestedPages( testCase )
 
             nestedFolder = fullfile( testCase.Folder, "guide" );
@@ -57,7 +75,7 @@ classdef tdocconvert < tDocMaker
             copyfile( testCase.ExampleLaTeXFile, markdownFile )
 
             output = docconvert( markdownFile, ...
-                "Root", testCase.Folder, "Interpreter", "latex" );
+                "Root", testCase.Folder, "MathMode", "typeset" );
             html = fileread( output );
 
             configFile = fullfile( testCase.Folder, ...
@@ -86,7 +104,7 @@ classdef tdocconvert < tDocMaker
             writelines( "$\dot{m}_{th} + \dot{m}_{out}$", markdownFile )
 
             output = docconvert( markdownFile, ...
-                "Root", testCase.Folder, "Interpreter", "latex" );
+                "Root", testCase.Folder, "MathMode", "typeset" );
             html = fileread( output );
 
             testCase.verifyTrue( contains( html, ...
@@ -104,7 +122,7 @@ classdef tdocconvert < tDocMaker
                 "Code span: `\$literal\$`" ], markdownFile )
 
             output = docconvert( markdownFile, ...
-                "Root", testCase.Folder, "Interpreter", "latex" );
+                "Root", testCase.Folder, "MathMode", "typeset" );
             html = fileread( output );
 
             testCase.verifyTrue( contains( html, "Escaped: \$literal\$" ), ...

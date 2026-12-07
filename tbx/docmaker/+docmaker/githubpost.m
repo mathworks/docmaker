@@ -5,10 +5,10 @@ function githubpost( doc, s, options )
 %   normalizes GitHub MATLAB code blocks and restores escaped-dollar tokens
 %   described by s.
 %
-%   docmaker.githubpost(...,"Interpreter","latex") also replaces Markdown
+%   docmaker.githubpost(...,"MathMode","plain") also replaces Markdown
 %   emphasis tags with underscores inside dollar-delimited expressions.
-%   Escaped dollars are restored as "$" for "none" (default) or "\$" for
-%   "latex".
+%   Escaped dollars are restored as "$" for "off" or "plain", and as
+%   "\$" for "typeset".
 %
 %   See also docmaker.githubpre, docmaker.html2xml, docmaker.md2xml
 
@@ -17,24 +17,28 @@ function githubpost( doc, s, options )
 arguments
     doc (1,1) matlab.io.xml.dom.Document
     s (1,1) struct
-    options.Interpreter (1,1) string {mustBeMember( ...
-        options.Interpreter, ["latex", "none"])} = "none"
+    options.MathMode (1,1) string {mustBeMember( ...
+        options.MathMode, ["off", "plain", "typeset"])} = "off"
 end
 
 % Normalize GitHub MATLAB code blocks
 normalizeMatlabCodeBlocks( doc )
 
 % Restore Markdown emphasis inside dollar-delimited math
-if options.Interpreter == "latex"
-    restoreMathUnderscores( doc )
+switch options.MathMode
+    case {"plain", "typeset"}
+        restoreMathUnderscores( doc )
+    otherwise
+        % Do not repair Markdown emphasis in off mode.
 end
 
 % Restore escaped dollar signs
 if s.escapedDollarToken ~= ""
-    if options.Interpreter == "latex"
-        replacement = "\$";
-    else
-        replacement = "$";
+    switch options.MathMode
+        case "typeset"
+            replacement = "\$";
+        case {"off", "plain"}
+            replacement = "$";
     end
     restoreToken( doc, s.escapedDollarToken, replacement )
 end

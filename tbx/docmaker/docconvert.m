@@ -21,11 +21,11 @@ function varargout = docconvert( sMd, options )
 %   must be a common ancestor of the Markdown documents.  If not specified,
 %   the root folder is the lowest common ancestor.
 %
-%   docconvert(...,"Interpreter",in) uses the text interpreter in.
-%   Available interpreters are "latex" (LaTeX markup) and "none" (literal
-%   text, default).  Use single dollar signs $...$ to display equations
-%   inline, and double dollar signs $$...$$ to display equations on their
-%   own line, centered.
+%   docconvert(...,"MathMode",m) selects how mathematical notation is
+%   handled. Available modes are "off" (default), "plain", and "typeset".
+%   "off" treats the input as ordinary Markdown, "plain" preserves math
+%   source without typesetting, and "typeset" renders math in the generated
+%   HTML.
 %
 %   docconvert(...,"Converter",c) selects the Markdown converter. Available
 %   converters are "cmark" (default), "github", and "gitlab". GitHub and
@@ -49,8 +49,8 @@ arguments
     options.Stylesheets (1,:) string {mustBeFile}
     options.Scripts (1,:) string {mustBeFile}
     options.Root (1,1) string {mustBeFolder}
-    options.Interpreter (1,1) string {mustBeMember( ...
-        options.Interpreter, ["latex", "none"] )} = "none"
+    options.MathMode (1,1) string {mustBeMember( ...
+        options.MathMode, ["off", "plain", "typeset"] )} = "off"
     options.Converter (1,1) string {mustBeMember( ...
         options.Converter, ["cmark", "github", "gitlab"] )} = "cmark"
 end
@@ -77,17 +77,20 @@ else
     pRoot = docmaker.superfolder( pMd{:} );
 end
 
-% Include math scripts if LaTeX interpreter is requested
-if options.Interpreter == "latex"
-    mathScripts = fullfile( fileparts( mfilename( "fullpath" ) ), ...
-        "resources", ...
-        ["mathjax-config.js", "tex-mml-chtml.js"] );
-    if ~isfield( options, "Scripts" )
-        options.Scripts = mathScripts;        
-    else
-        options.Scripts = [options.Scripts, mathScripts];        
-    end % if    
-end % if
+% Include math scripts if math typesetting is requested
+switch options.MathMode
+    case "typeset"
+        mathScripts = fullfile( fileparts( mfilename( "fullpath" ) ), ...
+            "resources", ...
+            ["mathjax-config.js", "tex-mml-chtml.js"] );
+        if ~isfield( options, "Scripts" )
+            options.Scripts = mathScripts;
+        else
+            options.Scripts = [options.Scripts, mathScripts];
+        end
+    otherwise
+        % Do not add the bundled MathJax scripts.
+end
 
 % Folders
 pTem = fullfile( fileparts( mfilename( 'fullpath' ) ), 'resources' );
@@ -118,10 +121,13 @@ fCss = reshape( fullfile( pRez, {sCss.name} ), size( sCss ) );
 copyfile( fullfile( pTem, "github-markdown-css.rights" ), pRez )
 fprintf( 1, "[+] %s\n", fullfile( pRez, "github-markdown-css.rights" ) );
 
-if options.Interpreter == "latex"
-    copyfile( fullfile( pTem, "tex-mml-chtml.rights" ), pRez )
-    fprintf( 1, "[+] %s\n", fullfile( pRez, "tex-mml-chtml.rights" ) );
-end % if
+switch options.MathMode
+    case "typeset"
+        copyfile( fullfile( pTem, "tex-mml-chtml.rights" ), pRez )
+        fprintf( 1, "[+] %s\n", fullfile( pRez, "tex-mml-chtml.rights" ) );
+    otherwise
+        % No bundled MathJax license file is needed.
+end
 
 % Check and copy scripts
 sJs = docmaker.dir( fullfile( pTem, "copycode.js" ) );
@@ -154,7 +160,7 @@ for ii = 1:numel( sMd ) % loop over files
     [pMd, nMd, ~] = fileparts( fMd );
     fHtml = fullfile( pMd, nMd + ".html" );
     doc = convert( fMd, fCss, fJs, ...
-        options.Converter, options.Interpreter );
+        options.MathMode, options.Converter );
     writer.writeToFile( doc, fHtml, "utf-8" )
     fprintf( 1, "[+] %s\n", fHtml );
     oFiles(end+1,:) = fHtml; %#ok<AGROW>
@@ -167,19 +173,18 @@ end
 
 end % docconvert
 
-function doc = convert( fMd, fCss, fJs, con, int )
+function doc = convert( fMd, fCss, fJs, m, c )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%  convert(md,css,js,con,int) converts the Markdown document md to HTML
-%  using the converter con and interpreter int, and includes the requested
-%  stylesheets and scripts.
+%  convert(md,css,js,m,c) converts the Markdown document md using math mode
+%  m and converter c, and includes the requested stylesheets and scripts.
 
 % Read Markdown from file
 pMd = fileparts( fMd );
 md = fileread( fMd );
 
 % Convert Markdown to XML
-xml = docmaker.md2xml( md, "Converter", con, "Interpreter", int );
+xml = docmaker.md2xml( md, "MathMode", m, "Converter", c );
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )

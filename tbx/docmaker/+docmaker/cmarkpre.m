@@ -1,7 +1,11 @@
-function [md, s] = cmarkpre( md )
+function [md, s] = cmarkpre( md, options )
 %docmaker.cmarkpre  Preprocess Markdown for cmark-gfm
 %
 %   pmd = docmaker.cmarkpre(md) preprocesses Markdown md.
+%
+%   pmd = docmaker.cmarkpre(md,...,"MathMode",m) also accepts the
+%   math mode selected for conversion. Preprocessing is the same for all
+%   modes.
 %
 %   The HTML produced by cmark-gfm does not distinguish between unescaped
 %   and escaped dollar signs. This means that the math renderer, which
@@ -21,8 +25,10 @@ function [md, s] = cmarkpre( md )
 
 arguments
     md (1,1) string
+    options.MathMode (1,1) string {mustBeMember( ...
+        options.MathMode, ["off", "plain", "typeset"])} = "off"
 end
 
-[md, s] = docmaker.githubpre( md );
+[md, s] = docmaker.githubpre( md, "MathMode", options.MathMode );
 
 end % cmarkpre

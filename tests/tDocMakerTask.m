@@ -96,6 +96,16 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         end % tTaskAcceptsGitlabConverter
 
+        function tTaskAcceptsMathMode( testCase )
+
+            md = fullfile( testCase.TestsFolder, testCase.TestFile );
+            task = DocMakerTask( md, "MathMode", "plain" );
+
+            testCase.verifyEqual( task.MathMode, "plain" )
+            testCase.verifyFalse( isprop( task, "Interpreter" ) )
+
+        end % tTaskAcceptsMathMode
+
         function tExecutingTaskIsWarningFree( testCase )
 
             taskRunner = @() testCase.Task.buildDoc();

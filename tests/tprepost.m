@@ -39,17 +39,57 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tCmarkpreMatchesGithubpre
 
-        function tGitlabpreLeavesMarkdownUnchanged( testCase )
+        function tGitlabpreMasksDollarSignsWithComma( testCase )
 
-            markdown = "price \$5 and $x$";
+            markdown = "price $5 and $x$";
+            [actual, s] = docmaker.gitlabpre( markdown );
+
+            testCase.verifyEqual( actual, "price ,5 and ,x," )
+            testCase.verifyEqual( s.mathDollarPlaceholder, "," )
+
+        end % tGitlabpreMasksDollarSignsWithComma
+
+        function tGitlabpreUsesSemicolonWhenCommaOccurs( testCase )
+
+            markdown = "price, $5 and $x$";
+            [actual, s] = docmaker.gitlabpre( markdown );
+
+            testCase.verifyEqual( actual, "price, ;5 and ;x;" )
+            testCase.verifyEqual( s.mathDollarPlaceholder, ";" )
+
+        end % tGitlabpreUsesSemicolonWhenCommaOccurs
+
+        function tGitlabpreErrorsWhenNoPlaceholderIsAvailable( testCase )
+
+            markdown = "price,; $5";
+            testCase.verifyError( ...
+                @() docmaker.gitlabpre( markdown ), ...
+                "docmaker:InvalidValue" )
+
+        end % tGitlabpreErrorsWhenNoPlaceholderIsAvailable
+
+        function tGitlabpreLeavesDollarFreeMarkdownUnchanged( testCase )
+
+            markdown = "price,; no dollar signs";
             [actual, s] = docmaker.gitlabpre( markdown );
 
             testCase.verifyEqual( actual, markdown )
-            testCase.verifyEmpty( fieldnames( s ) )
+            testCase.verifyEqual( s.mathDollarPlaceholder, "" )
 
-        end % tGitlabpreLeavesMarkdownUnchanged
+        end % tGitlabpreLeavesDollarFreeMarkdownUnchanged
 
-        function tGithubpostRestoresDollarForNone( testCase )
+        function tGitlabpreLeavesPlainModeMarkdownUnchanged( testCase )
+
+            markdown = "price $5 and $x$";
+            [actual, s] = docmaker.gitlabpre( ...
+                markdown, "MathMode", "plain" );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEqual( s.mathDollarPlaceholder, "" )
+
+        end % tGitlabpreLeavesPlainModeMarkdownUnchanged
+
+        function tGithubpostRestoresDollarForOff( testCase )
 
             doc = testCase.parseTestXml( "<p>TOKEN</p>" );
             s = struct( "escapedDollarToken", "TOKEN" );
@@ -58,18 +98,18 @@ classdef tprepost < matlab.unittest.TestCase
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), "$" )
 
-        end % tGithubpostRestoresDollarForNone
+        end % tGithubpostRestoresDollarForOff
 
-        function tGithubpostRestoresEscapedDollarForLatex( testCase )
+        function tGithubpostRestoresEscapedDollarForTypeset( testCase )
 
             doc = testCase.parseTestXml( "<p>TOKEN</p>" );
             s = struct( "escapedDollarToken", "TOKEN" );
-            docmaker.githubpost( doc, s, "Interpreter", "latex" )
+            docmaker.githubpost( doc, s, "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), "\$" )
 
-        end % tGithubpostRestoresEscapedDollarForLatex
+        end % tGithubpostRestoresEscapedDollarForTypeset
 
         function tGithubpostRestoresEmphasisOnlyInsideMath( testCase )
 
@@ -77,7 +117,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "<p>$x<em>i</em>$ outside <em>bold</em></p>";
             doc = testCase.parseTestXml( html );
             s = struct( "escapedDollarToken", "" );
-            docmaker.githubpost( doc, s, "Interpreter", "latex" )
+            docmaker.githubpost( doc, s, "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             emphasis = paragraph.getElementsByTagName( "em" );
@@ -173,7 +213,28 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGitlabpostNormalizesImagesAnchorsAndCode
 
-        function tGitlabpostRestoresMathForNone( testCase )
+        function tGitlabpostRestoresDollarPlaceholder( testCase )
+
+            html = ...
+                "<p>Price ,5 <a href=""https://example.test/a,b"">" + ...
+                "link</a> <code>,x,</code></p>";
+            doc = testCase.parseTestXml( html );
+            s.mathDollarPlaceholder = ",";
+            docmaker.gitlabpost( doc, s )
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            link = doc.getElementsByTagName( "a" ).item( 0 );
+            code = doc.getElementsByTagName( "code" ).item( 0 );
+            testCase.verifyEqual( string( paragraph.TextContent ), ...
+                "Price $5 link $x$" )
+            testCase.verifyEqual( ...
+                string( link.getAttribute( "href" ) ), ...
+                "https://example.test/a$b" )
+            testCase.verifyEqual( string( code.TextContent ), "$x$" )
+
+        end % tGitlabpostRestoresDollarPlaceholder
+
+        function tGitlabpostRestoresMathForOff( testCase )
 
             html = ...
                 "<p>literal <span data-escaped-char=""true"">$</span>, " + ...
@@ -192,9 +253,9 @@ classdef tprepost < matlab.unittest.TestCase
                 string( paragraphs.item( 1 ).TextContent ), ...
                 "display $$x^2$$" )
 
-        end % tGitlabpostRestoresMathForNone
+        end % tGitlabpostRestoresMathForOff
 
-        function tGitlabpostRestoresEscapedDollarForLatex( testCase )
+        function tGitlabpostRestoresEscapedDollarForTypeset( testCase )
 
             html = ...
                 "<p>literal <span data-escaped-char=""true"">$</span>, " + ...
@@ -202,13 +263,13 @@ classdef tprepost < matlab.unittest.TestCase
                 "data-math-style=""inline"">x_i</span></p>";
             doc = testCase.parseTestXml( html );
             docmaker.gitlabpost( ...
-                doc, struct(), "Interpreter", "latex" )
+                doc, struct(), "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), ...
                 "literal \$, inline $x_i$" )
 
-        end % tGitlabpostRestoresEscapedDollarForLatex
+        end % tGitlabpostRestoresEscapedDollarForTypeset
 
     end % methods ( Test )
 

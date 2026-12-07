@@ -1,7 +1,11 @@
-function [md, s] = githubpre( md )
+function [md, s] = githubpre( md, options )
 %docmaker.githubpre  Preprocess Markdown for GitHub Markdown API
 %
 %   pmd = docmaker.githubpre(md) preprocesses Markdown md.
+%
+%   pmd = docmaker.githubpre(md,...,"MathMode",m) also accepts the
+%   math mode selected for conversion. Preprocessing is the same for all
+%   modes.
 %
 %   The HTML returned by the GitHub Markdown API does not distinguish
 %   between unescaped and escaped dollar signs. This means that the math
@@ -21,6 +25,8 @@ function [md, s] = githubpre( md )
 
 arguments
     md (1,1) string
+    options.MathMode (1,1) string {mustBeMember( ...
+        options.MathMode, ["off", "plain", "typeset"])} = "off" %#ok<INUSA>
 end
 
 % Count escaped dollar signs
