@@ -58,6 +58,7 @@ typedef struct {
 
 static cmark_syntax_extension *create_extension(int blocks);
 
+/* Node-data destructor: release the captured source and its metadata together. */
 static void free_data(cmark_mem *mem, void *pointer)
 {
     math_data *data = (math_data *)pointer;
@@ -65,6 +66,7 @@ static void free_data(cmark_mem *mem, void *pointer)
     mem->free(data);
 }
 
+/* Allocate zeroed metadata and transfer its ownership to the node. */
 static math_data *set_data(cmark_node *node, cmark_mem *mem, math_kind kind)
 {
     math_data *data = (math_data *)mem->calloc(1, sizeof(*data));
@@ -75,6 +77,7 @@ static math_data *set_data(cmark_node *node, cmark_mem *mem, math_kind kind)
     return data;
 }
 
+/* An odd-length backslash run immediately before offset escapes the dollar. */
 static int escaped(const unsigned char *source, int offset)
 {
     int count = 0;
@@ -84,6 +87,7 @@ static int escaped(const unsigned char *source, int offset)
     return count % 2;
 }
 
+/* Count the consecutive dollars starting at offset, bounded by length. */
 static int dollar_width(const unsigned char *source, int offset, int length)
 {
     int end = offset;
@@ -93,6 +97,7 @@ static int dollar_width(const unsigned char *source, int offset, int length)
     return end - offset;
 }
 
+/* Test the UTF-8 codepoint at offset using cmark's Unicode whitespace rules. */
 static int space_at(const unsigned char *source, int length, int offset)
 {
     int32_t codepoint;
@@ -101,6 +106,7 @@ static int space_at(const unsigned char *source, int length, int offset)
         cmark_utf8proc_is_space(codepoint);
 }
 
+/* Locate the preceding UTF-8 codepoint before applying the whitespace test. */
 static int space_before(const unsigned char *source, int length, int offset)
 {
     int previous = offset - 1;
@@ -110,6 +116,7 @@ static int space_before(const unsigned char *source, int length, int offset)
     return previous >= 0 && space_at(source, length, previous);
 }
 
+/* Test [first, last) for non-whitespace; malformed UTF-8 counts as content. */
 static int has_content(const unsigned char *source, int first, int last)
 {
     int i = first;
@@ -163,7 +170,8 @@ static int find_backtick_math_end(const unsigned char *source, int length,
     return 0;
 }
 
-/* The first matching dollar run must satisfy the closing boundary rules. */
+/* Find a closer satisfying the whitespace and digit rules without crossing a
+ * blank line. Return the offset after it, or 0 on the first invalid closer. */
 static int find_dollar_math_end(const unsigned char *source, int length,
     int offset, int width)
 {
@@ -189,6 +197,8 @@ static int find_dollar_math_end(const unsigned char *source, int length,
     return 0;
 }
 
+/* Copy source into an extension-marked CODE leaf, preventing Markdown parsing.
+ * The body range excludes outer dollars; callers adjust it for other forms. */
 static cmark_node *literal_node(cmark_syntax_extension *extension,
     cmark_parser *parser, const unsigned char *source, int length,
     math_kind kind, int delimiter_width)
@@ -248,7 +258,9 @@ static int paragraph_source_offset(cmark_chunk *chunk, math_data *paragraph, int
 }
 
 /* Table cells are trimmed and \| is unescaped before inline parsing. Use
- * cmark's cell positions to recover source without parsing table syntax. */
+ * cmark's cell positions to recover source without parsing table syntax.
+ * On success, return 1 and a borrowed source range; on failure, leave outputs
+ * untouched so the caller can use the inline chunk instead. */
 static int table_source(cmark_node *cell, cmark_chunk *chunk, int offset, int end,
     const unsigned char **source, int *length)
 {
@@ -332,6 +344,8 @@ static cmark_node *inline_math_node(cmark_syntax_extension *extension,
     return node;
 }
 
+/* Inline hook: consume an escaped dollar or complete formula and advance the
+ * parser past it. Return NULL without consuming input when recognition fails. */
 static cmark_node *match_inline(cmark_syntax_extension *extension,
     cmark_parser *parser, cmark_node *parent, unsigned char character,
     cmark_inline_parser *inline_parser)
@@ -382,6 +396,7 @@ static cmark_node *match_inline(cmark_syntax_extension *extension,
     return node;
 }
 
+/* Recognize exactly two dollars surrounded only by whitespace on this line. */
 static int dollar_line(const unsigned char *source, int offset, int length)
 {
     while (offset < length && (source[offset] == ' ' || source[offset] == '\t')) {
@@ -397,6 +412,9 @@ static int dollar_line(const unsigned char *source, int offset, int length)
     return offset == length;
 }
 
+/* Block-opening hook: capture paragraph/table source on continuation lines,
+ * or open a provisional $$ block that shields its contents from Markdown.
+ * Fallback parsers capture source but do not open further dollar blocks. */
 static cmark_node *open_block(cmark_syntax_extension *extension, int indented,
     cmark_parser *parser, cmark_node *parent, unsigned char *input, int length)
 {
@@ -452,6 +470,8 @@ static cmark_node *open_block(cmark_syntax_extension *extension, int indented,
     return node;
 }
 
+/* Continue a provisional $$ block through its closing delimiter. Blank lines
+ * end the candidate; postprocessing decides whether to keep or reparse it. */
 static int match_block(cmark_syntax_extension *extension, cmark_parser *parser,
     unsigned char *input, int length, cmark_node *node)
 {
@@ -474,6 +494,8 @@ static int match_block(cmark_syntax_extension *extension, cmark_parser *parser,
     return 1;
 }
 
+/* Emit escaped-dollar markers, literal math, or delimiter-free structured
+ * spans according to the rendering options. All formula text is HTML-escaped. */
 static void html_render(cmark_syntax_extension *extension,
     cmark_html_renderer *renderer, cmark_node *node, cmark_event_type event,
     int options)
@@ -501,6 +523,7 @@ static void html_render(cmark_syntax_extension *extension,
     }
 }
 
+/* Preserve literal source for non-HTML renderers instead of adding code syntax. */
 static void source_render(cmark_syntax_extension *extension,
     cmark_renderer *renderer, cmark_node *node, cmark_event_type event,
     int options)
@@ -512,6 +535,7 @@ static void source_render(cmark_syntax_extension *extension,
     }
 }
 
+/* Supply an extension type name while retaining the underlying cmark node type. */
 static const char *type_string(cmark_syntax_extension *extension, cmark_node *node)
 {
     math_data *data = (math_data *)cmark_node_get_user_data(node);
@@ -519,6 +543,7 @@ static const char *type_string(cmark_syntax_extension *extension, cmark_node *no
     return data->kind == ESCAPED_DOLLAR ? "escaped_dollar" : "math";
 }
 
+/* Retain the original block's source coordinates on replacement nodes. */
 static void copy_position(cmark_node *target, cmark_node *source)
 {
     target->start_line = source->start_line;
@@ -527,6 +552,8 @@ static void copy_position(cmark_node *target, cmark_node *source)
     target->end_column = source->end_column;
 }
 
+/* Replace and free a block with a paragraph containing one math leaf.
+ * Copy source and body bounds before freeing the original node's storage. */
 static void replace_math_block(cmark_syntax_extension *extension,
     cmark_parser *parser, cmark_node *node, const unsigned char *source, int length,
     int body_offset, int body_length)
@@ -563,6 +590,7 @@ static void copy_reference(cmark_map *target, cmark_map *source,
     ++target->size;
 }
 
+/* Seed a fallback reference map with independent copies and unchanged ages. */
 static void copy_references(cmark_map *target, cmark_map *source)
 {
     cmark_map_entry *entry;
@@ -571,6 +599,7 @@ static void copy_references(cmark_map *target, cmark_map *source)
     }
 }
 
+/* Leave \$ for the inline hook rather than letting cmark consume its escape. */
 static int math_ispunct(char character)
 {
     return character != '$' && cmark_ispunct((unsigned char)character);
@@ -663,6 +692,8 @@ static int reparse_block(cmark_syntax_extension *extension,
     return context.imported_reference_count;
 }
 
+/* Rebuild inline children against the final reference map after fallback adds
+ * definitions. Restore extension special characters around cmark's inline pass. */
 static void refresh_inlines(cmark_parser *parser, cmark_node *root)
 {
     cmark_iter *iter = cmark_iter_new(root);
@@ -733,7 +764,8 @@ static void import_fallback_references(cmark_parser *parser, fallback_context *c
     }
 }
 
-/* Replace valid dollar blocks, or reparse invalid ones as ordinary Markdown. */
+/* Replace valid dollar blocks, or reparse invalid ones as ordinary Markdown.
+ * Return the number of newly imported references; node is freed in either case. */
 static int finish_dollar_block(cmark_syntax_extension *extension,
     cmark_parser *parser, cmark_node *node, math_data *data,
     int imported_references_before)
@@ -777,6 +809,8 @@ static void convert_math_fence(cmark_syntax_extension *extension,
     cmark_strbuf_free(&source);
 }
 
+/* Finalize math blocks and fences after cmark finishes parsing. Collect block
+ * nodes before replacing them, then refresh links if fallback added definitions. */
 static cmark_node *postprocess(cmark_syntax_extension *extension,
     cmark_parser *parser, cmark_node *root)
 {
@@ -819,6 +853,8 @@ static cmark_node *postprocess(cmark_syntax_extension *extension,
     return root;
 }
 
+/* Configure shared matching/rendering hooks. Disable dollar-block continuation
+ * for the temporary extension used when reparsing rejected blocks. */
 static cmark_syntax_extension *create_extension(int blocks)
 {
     cmark_mem *mem = cmark_get_default_mem_allocator();
@@ -840,17 +876,20 @@ static cmark_syntax_extension *create_extension(int blocks)
     return extension;
 }
 
+/* Construct a math extension with both inline and dollar-block recognition. */
 cmark_syntax_extension *cmark_gfm_math_create_extension(void)
 {
     return create_extension(1);
 }
 
+/* Plugin registration callback: publish the extension under the name "math". */
 static int register_math(cmark_plugin *plugin)
 {
     return cmark_plugin_register_syntax_extension(plugin,
         cmark_gfm_math_create_extension());
 }
 
+/* Register once with cmark's global registry; this does not enable any parser. */
 void cmark_gfm_math_extension_ensure_registered(void)
 {
     static int registered = 0;
@@ -874,6 +913,9 @@ static void move_last_extension_first(cmark_llist **extensions)
     *extensions = last;
 }
 
+/* Enable math before feeding this parser, ahead of table hooks, and preserve
+ * escaped dollars for our inline hook. Repeated attachment is harmless.
+ * Return 1 on success, or 0 if the extension cannot be found or attached. */
 int cmark_gfm_math_attach(cmark_parser *parser)
 {
     cmark_syntax_extension *extension;
