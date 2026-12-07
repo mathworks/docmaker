@@ -35,11 +35,8 @@ arguments
         options.Converter, ["cmark", "github", "gitlab"])} = "cmark"
 end
 
-% Preprocess md
+% Preprocess Markdown for hosted converters
 switch options.Converter
-    case "cmark"
-        [pmd, s] = docmaker.cmarkpre( md, ...
-            "MathMode", options.MathMode );
     case "github"
         [pmd, s] = docmaker.githubpre( md, ...
             "MathMode", options.MathMode );
@@ -62,7 +59,7 @@ switch options.Converter
         end
         mathModes = struct( "off", 0, "plain", 1, "typeset", 2 );
         html = string( docmaker.cmarkmd2html( ...
-            pmd, mathModes.(options.MathMode) ) );
+            md, mathModes.(options.MathMode) ) );
     case {"github", "gitlab"}
         html = docmaker.apimd2html( pmd, options.Converter );
 end
@@ -73,7 +70,7 @@ doc = docmaker.html2xml( html );
 % Fix XML
 switch options.Converter
     case "cmark"
-        docmaker.cmarkpost( doc, s, "MathMode", options.MathMode )
+        docmaker.cmarkpost( doc, "MathMode", options.MathMode )
     case "github"
         docmaker.githubpost( doc, s, "MathMode", options.MathMode )
     case "gitlab"

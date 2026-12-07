@@ -28,17 +28,6 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGithubpreReturnsEmptyTokenWithoutEscapedDollars
 
-        function tCmarkpreLeavesNativeMathSourceUnchanged( testCase )
-
-            markdown = "price \$5 and $x_i$";
-            [actual, actualState] = docmaker.cmarkpre( markdown, ...
-                "MathMode", "typeset" );
-
-            testCase.verifyEqual( actual, markdown )
-            testCase.verifyEmpty( fieldnames( actualState ) )
-
-        end % tCmarkpreLeavesNativeMathSourceUnchanged
-
         function tGitlabpreMasksDollarSignsWithComma( testCase )
 
             markdown = "price $5 and $x$";
@@ -164,7 +153,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "<pre><code class=""language-matlab"">x = 1&#10;</code></pre>" + ...
                 "<pre><code class=""language-python"">y = 2&#10;</code></pre>";
             doc = testCase.parseTestXml( html );
-            docmaker.cmarkpost( doc, struct(), "MathMode", "typeset" )
+            docmaker.cmarkpost( doc, "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             pres = doc.getElementsByTagName( "pre" );
