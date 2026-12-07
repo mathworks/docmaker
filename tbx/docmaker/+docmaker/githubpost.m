@@ -2,8 +2,7 @@ function githubpost( doc, s, options )
 %docmaker.githubpost  Postprocess XML from GitHub Markdown API
 %
 %   docmaker.githubpost(doc,s) modifies the XML document doc in place. It
-%   normalizes GitHub MATLAB code blocks and restores escaped-dollar tokens
-%   described by s.
+%   restores escaped-dollar tokens described by s.
 %
 %   docmaker.githubpost(...,"MathMode","plain") also replaces Markdown
 %   emphasis tags with underscores inside dollar-delimited expressions.
@@ -21,8 +20,8 @@ arguments
         options.MathMode, ["off", "plain", "typeset"])} = "off"
 end
 
-% Normalize GitHub MATLAB code blocks
-normalizeMatlabCodeBlocks( doc )
+% GitHub MATLAB blocks already have the required highlight classes
+% and trailing-newline behavior, so code normalization is unnecessary.
 
 % Restore Markdown emphasis inside dollar-delimited math
 switch options.MathMode
@@ -44,47 +43,6 @@ if s.escapedDollarToken ~= ""
 end
 
 end % githubpost
-
-function normalizeMatlabCodeBlocks( doc )
-%normalizeMatlabCodeBlocks  Normalize GitHub MATLAB code blocks
-
-pres = docmaker.list2array( doc.getElementsByTagName( "pre" ) );
-for ii = 1:numel( pres )
-    pre = pres(ii);
-    codes = docmaker.list2array( pre.getElementsByTagName( "code" ) );
-    parent = pre.getParentNode();
-    hasGitHubWrapper = isa( parent, "matlab.io.xml.dom.Element" ) && ...
-        docmaker.hasclass( parent, "highlight-source-matlab" );
-    isMatlab = hasGitHubWrapper;
-    if pre.hasAttribute( "lang" )
-        isMatlab = isMatlab || ...
-            lower( string( pre.getAttribute( "lang" ) ) ) == "matlab";
-    end
-    if ~isMatlab
-        continue
-    end
-
-    % Remove a trailing newline from MATLAB code
-    if ~isempty( codes )
-        code = codes(1);
-        content = string( code.TextContent );
-        if endsWith( content, newline() )
-            code.TextContent = extractBefore( content, strlength( content ) );
-        end
-    end
-
-    % Avoid adding a second MATLAB highlight wrapper
-    if hasGitHubWrapper
-        continue
-    end
-
-    div = doc.createElement( "div" );
-    div.setAttribute( "class", "highlight highlight-source-matlab" );
-    parent.insertBefore( div, pre );
-    div.appendChild( pre );
-end
-
-end % normalizeMatlabCodeBlocks
 
 function restoreMathUnderscores( doc )
 %restoreMathUnderscores  Replace emphasis tags inside math with underscores

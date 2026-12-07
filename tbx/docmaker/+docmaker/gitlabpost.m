@@ -55,19 +55,9 @@ for ii = 1:numel( anchors )
     end
 end
 
-% Adjust MATLAB code blocks
-pres = docmaker.list2array( doc.getElementsByTagName( "pre" ) );
-for ii = 1:numel( pres )
-    pre = pres(ii);
-    if docmaker.hasclass( pre, "highlight" ) && ...
-            docmaker.hasclass( pre, "language-matlab" )
-        div = getCodeBlock( pre );
-        if ~isempty( div )
-            docmaker.addclass( div, "highlight" )
-            docmaker.addclass( div, "highlight-source-matlab" )
-        end
-    end
-end
+% Normalize MATLAB code blocks
+docmaker.normalizecode( doc, "div", "markdown-code-block", ...
+    "pre", "language-matlab" )
 
 % Unwrap escaped dollar spans marked by the GitLab Markdown API
 spans = docmaker.list2array( doc.getElementsByTagName( "span" ) );
@@ -148,17 +138,3 @@ else
 end
 
 end % removeLazyClass
-
-function div = getCodeBlock( element )
-%getCodeBlock  Get the GitLab div containing a MATLAB code block
-
-if ~isa( element, "matlab.io.xml.dom.Element" )
-    div = [];
-elseif element.TagName == "div" && ...
-        docmaker.hasclass( element, "markdown-code-block" )
-    div = element;
-else
-    div = getCodeBlock( element.getParentNode() );
-end
-
-end % getCodeBlock
