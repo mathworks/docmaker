@@ -6,6 +6,14 @@ DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdo
 
 *cmark-gfm is the default converter, and is strongly recommended. It's faster :rocket: than hosted services, and your content stays local :lock:.*
 
+For direct conversion, `docmaker.cmarkmd2html(md,mathMode)` accepts `0` (math off, default), `1` (preserved dollar-delimited math), or `2` (structured math). Existing scalar logical arguments still work: `false` selects `0`, and `true` selects `1`.
+
+```matlab
+html = docmaker.cmarkmd2html("Inline: $x_i$", 2);
+```
+
+Structured output represents that expression as `<span class="math" data-math-style="inline">x_i</span>`. Display expressions use `data-math-style="display"`. Span text preserves the LaTeX source without dollar delimiters, with HTML escaping where needed. A consumer must interpret these spans to typeset them. DocMaker publishing continues using dollar-delimited output for its `plain` and `typeset` modes; see [math options](docconvert.md#math).
+
 ## GitHub Markdown API
 
 DocMaker also supports [GitHub Markdown API](https://docs.github.com/en/rest/markdown) to convert Markdown to HTML using GitHub's rendering engine.

@@ -34,6 +34,26 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 | :arrow_right:`html` | HTML document(s) created, as an absolute path | string(s) | |
 | :arrow_right:`res` | resources folder created, as an absolute path | string | |
 
+## Math
+
+The local `cmark` converter recognizes math natively when `MathMode` is `plain` or `typeset`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `off` disables recognition for that conversion.
+
+Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar; in `typeset` mode DocMaker preserves its protection against MathJax.
+
+Display math uses `$$...$$` within prose, or `$$` on separate delimiter-only lines. Dedicated display blocks preserve their contents as LaTeX even when lines resemble Markdown headings or lists. They require nonblank content, a closing delimiter, and no blank line inside. Invalid blocks fall back to ordinary Markdown.
+
+Fenced blocks labeled `math` are also display math. Backtick and tilde fences, including fences longer than three characters, follow normal Markdown fence rules. Blank lines are allowed, and an unclosed fence extends to the end of its container. Ordinary code spans and code blocks remain code.
+
+```text
+Inline: $x_i + y_j$
+
+$$
+\frac{a_i}{b_j} = c
+$$
+```
+
+Math source retains whitespace and line breaks, with line endings normalized to LF by cmark. Inside GFM table cells, escape pipe characters as `\|`; native math preserves that backslash as part of the LaTeX source. Backticks inside dollar math are literal source. The `\(...\)` and `\[...\]` delimiters are not recognized. GitHub support remains best-effort; GitLab uses its own math syntax and converter output.
+
 ## Examples
 
 ```matlab

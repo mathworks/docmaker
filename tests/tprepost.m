@@ -28,16 +28,16 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGithubpreReturnsEmptyTokenWithoutEscapedDollars
 
-        function tCmarkpreMatchesGithubpre( testCase )
+        function tCmarkpreLeavesNativeMathSourceUnchanged( testCase )
 
-            markdown = "price \$5 and $x$";
-            [expected, expectedState] = docmaker.githubpre( markdown );
-            [actual, actualState] = docmaker.cmarkpre( markdown );
+            markdown = "price \$5 and $x_i$";
+            [actual, actualState] = docmaker.cmarkpre( markdown, ...
+                "MathMode", "typeset" );
 
-            testCase.verifyEqual( actual, expected )
-            testCase.verifyEqual( actualState, expectedState )
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEmpty( fieldnames( actualState ) )
 
-        end % tCmarkpreMatchesGithubpre
+        end % tCmarkpreLeavesNativeMathSourceUnchanged
 
         function tGitlabpreMasksDollarSignsWithComma( testCase )
 
@@ -157,20 +157,20 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGithubpostNormalizesMatlabCodeBlocks
 
-        function tCmarkpostNormalizesCmarkCodeAndRestoresToken( testCase )
+        function tCmarkpostNormalizesCmarkCodeAndPreservesMathSource( testCase )
 
             html = ...
-                "<p>TOKEN</p>" + ...
+                "<p>$x_i$</p>" + ...
                 "<pre><code class=""language-matlab"">x = 1&#10;</code></pre>" + ...
                 "<pre><code class=""language-python"">y = 2&#10;</code></pre>";
             doc = testCase.parseTestXml( html );
-            s = struct( "escapedDollarToken", "TOKEN" );
-            docmaker.cmarkpost( doc, s )
+            docmaker.cmarkpost( doc, struct(), "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             pres = doc.getElementsByTagName( "pre" );
             codes = doc.getElementsByTagName( "code" );
-            testCase.verifyEqual( string( paragraph.TextContent ), "$" )
+            testCase.verifyEqual( ...
+                string( paragraph.TextContent ), "$x_i$" )
             testCase.verifyEqual( ...
                 string( codes.item( 0 ).TextContent ), "x = 1" )
             testCase.verifyTrue( docmaker.hasclass( ...
@@ -180,7 +180,7 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyFalse( docmaker.hasclass( ...
                 pres.item( 1 ).getParentNode(), "highlight-source-matlab" ) )
 
-        end % tCmarkpostNormalizesCmarkCodeAndRestoresToken
+        end % tCmarkpostNormalizesCmarkCodeAndPreservesMathSource
 
         function tGitlabpostNormalizesImagesAnchorsAndCode( testCase )
 

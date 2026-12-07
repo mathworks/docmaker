@@ -16,6 +16,7 @@
 #include "cmark-gfm.h"
 #include "cmark-gfm-core-extensions.h"
 #include "emoji.h"
+#include "math.h"
 
 static int is_scalar_text(const mxArray *value)
 {
@@ -59,14 +60,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     };
     size_t i;
     int input_is_string;
+    int math_mode = 0;
 
     if (nrhs < 1) {
         mexErrMsgIdAndTxt("MATLAB:narginchk:notEnoughInputs",
             "cmarkmd2html requires one input.");
     }
-    if (nrhs > 1) {
+    if (nrhs > 2) {
         mexErrMsgIdAndTxt("MATLAB:narginchk:tooManyInputs",
-            "cmarkmd2html requires one input.");
+            "cmarkmd2html accepts Markdown and an optional math mode (0, 1, or 2).");
     }
     if (nlhs > 1) {
         mexErrMsgIdAndTxt("MATLAB:nargoutchk:tooManyOutputs",
@@ -75,6 +77,21 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     if (!is_scalar_text(prhs[0])) {
         mexErrMsgIdAndTxt("docmaker:InvalidValue",
             "Input must be a scalar MATLAB string or character vector.");
+    }
+    if (nrhs == 2) {
+        if (!mxIsScalar(prhs[1]) || mxIsComplex(prhs[1]) ||
+                (!mxIsNumeric(prhs[1]) && !mxIsLogical(prhs[1]))) {
+            mexErrMsgIdAndTxt("docmaker:InvalidValue",
+                "Math mode must be a real numeric scalar equal to 0, 1, or 2, or a scalar logical.");
+        }
+        {
+            double value = mxGetScalar(prhs[1]);
+            if (value != 0 && value != 1 && value != 2) {
+                mexErrMsgIdAndTxt("docmaker:InvalidValue",
+                    "Math mode must equal 0 (off), 1 (literal), or 2 (structured).");
+            }
+            math_mode = (int)value;
+        }
     }
     input_is_string = mxIsClass(prhs[0], "string");
 
@@ -110,6 +127,13 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         }
     }
 
+    if (math_mode != 0 && !cmark_gfm_math_attach(parser)) {
+        cmark_parser_free(parser);
+        mxFree(markdown);
+        mexErrMsgIdAndTxt("docmaker:Unavailable",
+            "Unable to enable the cmark-gfm math extension.");
+    }
+
     cmark_parser_feed(parser, markdown, strlen(markdown));
     document = cmark_parser_finish(parser);
     mxFree(markdown);
@@ -120,7 +144,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             "cmark-gfm was unable to parse the Markdown input.");
     }
 
-    html = cmark_render_html(document, CMARK_OPT_DEFAULT,
+    html = cmark_render_html(document,
+        math_mode == 2 ? DOCMAKER_OPT_MATH_STRUCTURED : CMARK_OPT_DEFAULT,
         cmark_parser_get_syntax_extensions(parser));
     cmark_parser_free(parser);
     cmark_node_free(document);

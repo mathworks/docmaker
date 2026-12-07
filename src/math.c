@@ -1,0 +1,806 @@
+/*
+ * Native dollar math and fenced math for DocMaker's cmark-gfm integration.
+ * The upstream submodule remains unmodified. Code nodes provide literal,
+ * leaf storage; extension renderers emit math as escaped text, not code.
+ *
+ * Copyright 2026 The MathWorks, Inc.
+ */
+#include <string.h>
+
+#include <cmark-gfm-extension_api.h>
+#include <cmark_ctype.h>
+#include <chunk.h>
+#include <html.h>
+#include <houdini.h>
+#include <inlines.h>
+#include <parser.h>
+#include <registry.h>
+#include <render.h>
+#include <syntax_extension.h>
+#include <table.h>
+#include <utf8.h>
+
+#include "math.h"
+
+typedef enum { MATH_SOURCE, ESCAPED_DOLLAR, DOLLAR_BLOCK, PARAGRAPH_SOURCE } math_kind;
+
+typedef struct {
+    math_kind kind;
+    int display;
+    int body_offset;
+    int body_length;
+    cmark_strbuf source;
+    int closed;
+    int nonblank;
+    int interrupted_paragraph;
+    int last_line;
+    size_t references_before;
+    int mapped_scan;
+    int mapped_parsed_line;
+    int mapped_source_line;
+    int first_line;
+} math_data;
+
+typedef struct {
+    cmark_map *references;
+    size_t seeded;
+    int imported;
+    size_t boundary;
+} fallback_context;
+
+static cmark_syntax_extension *create_extension(int blocks);
+
+static void free_data(cmark_mem *mem, void *pointer)
+{
+    math_data *data = (math_data *)pointer;
+    cmark_strbuf_free(&data->source);
+    mem->free(data);
+}
+
+static math_data *set_data(cmark_node *node, cmark_mem *mem, math_kind kind)
+{
+    math_data *data = (math_data *)mem->calloc(1, sizeof(*data));
+    data->kind = kind;
+    cmark_strbuf_init(mem, &data->source, 0);
+    cmark_node_set_user_data(node, data);
+    cmark_node_set_user_data_free_func(node, free_data);
+    return data;
+}
+
+static int escaped(const unsigned char *source, int offset)
+{
+    int count = 0;
+    while (offset > 0 && source[--offset] == '\\') {
+        ++count;
+    }
+    return count % 2;
+}
+
+static int dollar_width(const unsigned char *source, int offset, int length)
+{
+    int end = offset;
+    while (end < length && source[end] == '$') {
+        ++end;
+    }
+    return end - offset;
+}
+
+static int space_at(const unsigned char *source, int length, int offset)
+{
+    int32_t codepoint;
+    return offset < length &&
+        cmark_utf8proc_iterate(source + offset, length - offset, &codepoint) > 0 &&
+        cmark_utf8proc_is_space(codepoint);
+}
+
+static int space_before(const unsigned char *source, int length, int offset)
+{
+    int previous = offset - 1;
+    while (previous > 0 && (source[previous] & 0xc0) == 0x80) {
+        --previous;
+    }
+    return previous >= 0 && space_at(source, length, previous);
+}
+
+static int has_content(const unsigned char *source, int first, int last)
+{
+    int i = first;
+    while (i < last) {
+        int32_t codepoint;
+        int width = cmark_utf8proc_iterate(source + i, last - i, &codepoint);
+        if (width <= 0 || !cmark_utf8proc_is_space(codepoint)) {
+            return 1;
+        }
+        i += width;
+    }
+    return 0;
+}
+
+static cmark_node *literal_node(cmark_syntax_extension *extension,
+    cmark_parser *parser, const unsigned char *source, int length,
+    math_kind kind, int delimiter_width)
+{
+    cmark_node *node = cmark_node_new_with_mem(CMARK_NODE_CODE, parser->mem);
+    cmark_strbuf buffer = CMARK_BUF_INIT(parser->mem);
+    cmark_strbuf_put(&buffer, source, length);
+    cmark_node_set_literal(node, (const char *)buffer.ptr);
+    cmark_strbuf_free(&buffer);
+    cmark_node_set_syntax_extension(node, extension);
+    {
+        math_data *data = set_data(node, parser->mem, kind);
+        data->display = delimiter_width == 2;
+        data->body_offset = delimiter_width;
+        data->body_length = length - 2 * delimiter_width;
+    }
+    return node;
+}
+
+/* Map a parsed offset back to the paragraph's source before indentation trim. */
+static int original_offset(cmark_chunk *chunk, math_data *paragraph, int offset)
+{
+    cmark_strbuf *source = &paragraph->source;
+    int i, parsed_start, original_start, parsed_indent, original_indent;
+    if (offset < paragraph->mapped_scan) {
+        paragraph->mapped_scan = 0;
+        paragraph->mapped_parsed_line = 0;
+        paragraph->mapped_source_line = 0;
+    }
+    parsed_start = paragraph->mapped_parsed_line;
+    original_start = paragraph->mapped_source_line;
+    /* Inline offsets advance monotonically; retain the line lookup cursor. */
+    for (i = paragraph->mapped_scan; i < offset; ++i) {
+        if (chunk->data[i] == '\n') {
+            parsed_start = i + 1;
+            while (original_start < source->size && source->ptr[original_start] != '\n') {
+                ++original_start;
+            }
+            ++original_start;
+        }
+    }
+    paragraph->mapped_scan = offset;
+    paragraph->mapped_parsed_line = parsed_start;
+    paragraph->mapped_source_line = original_start;
+    parsed_indent = parsed_start;
+    original_indent = original_start;
+    while (parsed_indent < chunk->len &&
+            (chunk->data[parsed_indent] == ' ' || chunk->data[parsed_indent] == '\t')) {
+        ++parsed_indent;
+    }
+    while (original_indent < source->size &&
+            (source->ptr[original_indent] == ' ' || source->ptr[original_indent] == '\t')) {
+        ++original_indent;
+    }
+    return original_start + offset - parsed_start +
+        (original_indent - original_start) - (parsed_indent - parsed_start);
+}
+
+/* Table cells are trimmed and \| is unescaped before inline parsing. Use
+ * cmark's cell positions to recover source without parsing table syntax. */
+static int table_source(cmark_node *cell, cmark_chunk *chunk, int offset, int end,
+    const unsigned char **source, int *length)
+{
+    cmark_node *row = cmark_node_parent(cell);
+    cmark_node *table = row ? cmark_node_parent(row) : NULL;
+    math_data *data;
+    int line, start = 0, limit, position, parsed, first = -1, last = -1;
+    if (!table || table->type != CMARK_NODE_TABLE ||
+            table->user_data_free_func != free_data) {
+        return 0;
+    }
+    data = (math_data *)cmark_node_get_user_data(table);
+    line = cell->start_line - data->first_line;
+    if (line < 0) {
+        return 0;
+    }
+    while (line-- > 0) {
+        while (start < data->source.size && data->source.ptr[start] != '\n') {
+            ++start;
+        }
+        ++start;
+    }
+    limit = start + cell->end_column - table->start_column + 1;
+    start += cell->start_column - table->start_column;
+    if (start < 0 || limit > data->source.size || start > limit) {
+        return 0;
+    }
+    while (start < limit && cmark_isspace(data->source.ptr[start])) {
+        ++start;
+    }
+    position = start;
+    for (parsed = 0; parsed <= end; ++parsed) {
+        if (parsed == offset) {
+            first = position;
+        }
+        if (parsed == end) {
+            last = position;
+            break;
+        }
+        if (position + 1 < limit && data->source.ptr[position] == '\\' &&
+                data->source.ptr[position + 1] == '|') {
+            ++position;
+        }
+        if (position >= limit || data->source.ptr[position] != chunk->data[parsed]) {
+            return 0;
+        }
+        ++position;
+    }
+    if (first < 0 || last < first) {
+        return 0;
+    }
+    *source = data->source.ptr + first;
+    *length = last - first;
+    return 1;
+}
+
+static cmark_node *match_inline(cmark_syntax_extension *extension,
+    cmark_parser *parser, cmark_node *parent, unsigned char character,
+    cmark_inline_parser *inline_parser)
+{
+    cmark_chunk *chunk;
+    const unsigned char *source;
+    cmark_node *node;
+    int offset, width, i, run, end;
+
+    if (character != '$') {
+        return NULL;
+    }
+    chunk = cmark_inline_parser_get_chunk(inline_parser);
+    source = chunk->data;
+    offset = cmark_inline_parser_get_offset(inline_parser);
+    if (escaped(source, offset)) {
+        /* The parser's punctuation hook leaves this backslash as text. */
+        cmark_node_unput(parent, 1);
+        node = literal_node(extension, parser, source + offset, 1,
+            ESCAPED_DOLLAR, 0);
+        end = offset + 1;
+    } else {
+        width = dollar_width(source, offset, chunk->len);
+        if (width > 2 || (offset > 0 && source[offset - 1] == '$') ||
+                offset + width >= chunk->len ||
+                (width == 1 && space_at(source, chunk->len, offset + width))) {
+            return NULL;
+        }
+        end = 0;
+        for (i = offset + width; i < chunk->len; ++i) {
+            if (source[i] == '\n') {
+                int next = i + 1;
+                while (next < chunk->len &&
+                        (source[next] == ' ' || source[next] == '\t' ||
+                         source[next] == '\r')) {
+                    ++next;
+                }
+                if (next < chunk->len && source[next] == '\n') {
+                    break;
+                }
+            }
+            if (source[i] != '$' || escaped(source, i)) {
+                continue;
+            }
+            run = dollar_width(source, i, chunk->len);
+            if (run == width) {
+                if (has_content(source, offset + width, i) &&
+                        (width == 2 || (!space_before(source, chunk->len, i) &&
+                         (i + width == chunk->len ||
+                          !cmark_isdigit(source[i + width]))))) {
+                    end = i + width;
+                }
+                /* Reject this opener on the first invalid closer. */
+                break;
+            }
+            i += run - 1;
+        }
+        if (!end) {
+            return NULL;
+        }
+        {
+            math_data *paragraph = parent->user_data_free_func == free_data ?
+                (math_data *)cmark_node_get_user_data(parent) : NULL;
+            const unsigned char *original;
+            int original_length;
+            if (paragraph && paragraph->kind == PARAGRAPH_SOURCE) {
+                int original_start = original_offset(chunk, paragraph, offset);
+                int original_end = original_offset(chunk, paragraph, end);
+                node = literal_node(extension, parser,
+                    paragraph->source.ptr + original_start,
+                    original_end - original_start, MATH_SOURCE, width);
+            } else if (table_source(parent, chunk, offset, end,
+                    &original, &original_length)) {
+                node = literal_node(extension, parser, original,
+                    original_length, MATH_SOURCE, width);
+            } else {
+                node = literal_node(extension, parser, source + offset,
+                    end - offset, MATH_SOURCE, width);
+            }
+        }
+    }
+    node->start_line = node->end_line =
+        cmark_inline_parser_get_line(inline_parser);
+    node->start_column = cmark_inline_parser_get_column(inline_parser);
+    node->end_column = node->start_column + end - offset - 1;
+    cmark_inline_parser_set_offset(inline_parser, end);
+    return node;
+}
+
+static int dollar_line(const unsigned char *source, int offset, int length)
+{
+    while (offset < length && (source[offset] == ' ' || source[offset] == '\t')) {
+        ++offset;
+    }
+    if (offset + 2 > length || source[offset] != '$' || source[offset + 1] != '$') {
+        return 0;
+    }
+    offset += 2;
+    while (offset < length && cmark_isspace(source[offset])) {
+        ++offset;
+    }
+    return offset == length;
+}
+
+static cmark_node *open_block(cmark_syntax_extension *extension, int indented,
+    cmark_parser *parser, cmark_node *parent, unsigned char *input, int length)
+{
+    cmark_node *node;
+    math_data *data;
+    int offset = cmark_parser_get_offset(parser);
+    int interrupted = cmark_node_get_type(parent) == CMARK_NODE_PARAGRAPH;
+    if (indented || cmark_syntax_extension_get_private(extension) ||
+            !dollar_line(input, offset, length)) {
+        /* Preserve continuation indentation only for paragraphs containing $. */
+        if (interrupted && (!parent->user_data || parent->user_data_free_func == free_data) &&
+                (cmark_node_get_user_data(parent) ||
+                memchr(parent->content.ptr, '$', parent->content.size) ||
+                memchr(input + offset, '$', length - offset))) {
+            data = (math_data *)cmark_node_get_user_data(parent);
+            if (!data) {
+                data = set_data(parent, parser->mem, PARAGRAPH_SOURCE);
+                data->first_line = parent->start_line;
+                cmark_strbuf_put(&data->source, parent->content.ptr, parent->content.size);
+            }
+            if (data->kind == PARAGRAPH_SOURCE && data->last_line != parser->line_number) {
+                cmark_strbuf_put(&data->source, input + offset, length - offset);
+                data->last_line = parser->line_number;
+            }
+        }
+        if (parent->type == CMARK_NODE_TABLE &&
+                (!parent->user_data || parent->user_data_free_func == free_data) &&
+                (parent->user_data || memchr(input + offset, '$', length - offset))) {
+            data = (math_data *)cmark_node_get_user_data(parent);
+            if (!data) {
+                data = set_data(parent, parser->mem, PARAGRAPH_SOURCE);
+                data->first_line = parser->line_number;
+            }
+            if (data->last_line != parser->line_number) {
+                int first = cmark_parser_get_first_nonspace(parser);
+                cmark_strbuf_put(&data->source, input + first, length - first);
+                data->last_line = parser->line_number;
+            }
+        }
+        return NULL;
+    }
+    /* A code-block container prevents ordinary block parsing until closed. */
+    node = cmark_parser_add_child(parser, parent, CMARK_NODE_CODE_BLOCK,
+        cmark_parser_get_first_nonspace_column(parser) + 1);
+    cmark_node_set_syntax_extension(node, extension);
+    data = set_data(node, parser->mem, DOLLAR_BLOCK);
+    data->display = 1;
+    data->body_offset = cmark_parser_get_first_nonspace(parser) - offset + 2;
+    data->interrupted_paragraph = interrupted;
+    data->references_before = parser->refmap->size;
+    cmark_strbuf_put(&data->source, input + offset, length - offset);
+    cmark_parser_advance_offset(parser, (const char *)input, length - offset, 0);
+    return node;
+}
+
+static int match_block(cmark_syntax_extension *extension, cmark_parser *parser,
+    unsigned char *input, int length, cmark_node *node)
+{
+    math_data *data = (math_data *)cmark_node_get_user_data(node);
+    int offset = cmark_parser_get_offset(parser);
+    (void)extension;
+    if (data->closed || cmark_parser_is_blank(parser)) {
+        return 0;
+    }
+    if (dollar_line(input, offset, length)) {
+        data->body_length = data->source.size +
+            cmark_parser_get_first_nonspace(parser) - offset - data->body_offset;
+        data->closed = 1;
+    } else if (has_content(input, offset, length)) {
+        data->nonblank = 1;
+    }
+    cmark_strbuf_put(&data->source, input + offset, length - offset);
+    /* Save the untrimmed source ourselves; do not add it to code contents. */
+    cmark_parser_advance_offset(parser, (const char *)input, length - offset, 0);
+    return 1;
+}
+
+static void html_render(cmark_syntax_extension *extension,
+    cmark_html_renderer *renderer, cmark_node *node, cmark_event_type event,
+    int options)
+{
+    math_data *data = (math_data *)cmark_node_get_user_data(node);
+    const char *source;
+    (void)extension;
+    if (event != CMARK_EVENT_ENTER) {
+        return;
+    }
+    source = cmark_node_get_literal(node);
+    if (data->kind == ESCAPED_DOLLAR) {
+        cmark_strbuf_puts(renderer->html,
+            "<span data-escaped-dollar=\"\">$</span>");
+    } else if (options & DOCMAKER_OPT_MATH_STRUCTURED) {
+        cmark_strbuf_puts(renderer->html, data->display ?
+            "<span class=\"math\" data-math-style=\"display\">" :
+            "<span class=\"math\" data-math-style=\"inline\">");
+        houdini_escape_html0(renderer->html,
+            (const unsigned char *)source + data->body_offset, data->body_length, 0);
+        cmark_strbuf_puts(renderer->html, "</span>");
+    } else {
+        houdini_escape_html0(renderer->html, (const unsigned char *)source,
+            (bufsize_t)strlen(source), 0);
+    }
+}
+
+static void source_render(cmark_syntax_extension *extension,
+    cmark_renderer *renderer, cmark_node *node, cmark_event_type event,
+    int options)
+{
+    (void)extension;
+    (void)options;
+    if (event == CMARK_EVENT_ENTER) {
+        renderer->out(renderer, node, cmark_node_get_literal(node), false, LITERAL);
+    }
+}
+
+static const char *type_string(cmark_syntax_extension *extension, cmark_node *node)
+{
+    math_data *data = (math_data *)cmark_node_get_user_data(node);
+    (void)extension;
+    return data->kind == ESCAPED_DOLLAR ? "escaped_dollar" : "math";
+}
+
+static void copy_position(cmark_node *target, cmark_node *source)
+{
+    target->start_line = source->start_line;
+    target->start_column = source->start_column;
+    target->end_line = source->end_line;
+    target->end_column = source->end_column;
+}
+
+static void replace_math_block(cmark_syntax_extension *extension,
+    cmark_parser *parser, cmark_node *node, const unsigned char *source, int length,
+    int body_offset, int body_length)
+{
+    cmark_node *paragraph = cmark_node_new_with_mem(CMARK_NODE_PARAGRAPH, parser->mem);
+    cmark_node *math = literal_node(extension, parser, source, length, MATH_SOURCE, 2);
+    math_data *data = (math_data *)cmark_node_get_user_data(math);
+    data->body_offset = body_offset;
+    data->body_length = body_length;
+    copy_position(paragraph, node);
+    copy_position(math, node);
+    cmark_node_append_child(paragraph, math);
+    cmark_node_insert_before(node, paragraph);
+    cmark_node_free(node);
+}
+
+/* Copy reference values without cleaning already-decoded URLs a second time. */
+static void copy_reference(cmark_map *target, cmark_map *source,
+    cmark_map_entry *entry, size_t age)
+{
+    cmark_reference *original = (cmark_reference *)entry;
+    cmark_reference *copy = (cmark_reference *)target->mem->calloc(1, sizeof(*copy));
+    size_t length = strlen((const char *)entry->label);
+    copy->entry = *entry;
+    copy->entry.age = age;
+    copy->entry.label = (unsigned char *)target->mem->calloc(length + 1, 1);
+    memcpy(copy->entry.label, entry->label, length);
+    cmark_chunk_set_cstr(target->mem, &copy->url,
+        cmark_chunk_to_cstr(source->mem, &original->url));
+    cmark_chunk_set_cstr(target->mem, &copy->title,
+        cmark_chunk_to_cstr(source->mem, &original->title));
+    copy->entry.next = target->refs;
+    target->refs = &copy->entry;
+    ++target->size;
+}
+
+static void copy_references(cmark_map *target, cmark_map *source)
+{
+    cmark_map_entry *entry;
+    for (entry = source->refs; entry; entry = entry->next) {
+        copy_reference(target, source, entry, entry->age);
+    }
+}
+
+static int math_ispunct(char character)
+{
+    return character != '$' && cmark_ispunct((unsigned char)character);
+}
+
+static int reparse_block(cmark_syntax_extension *extension,
+    cmark_parser *parser, cmark_node *node, int imported_before)
+{
+    math_data *data = (math_data *)cmark_node_get_user_data(node);
+    cmark_syntax_extension *inline_math = create_extension(0);
+    cmark_parser *fallback = cmark_parser_new_with_mem(parser->options, parser->mem);
+    cmark_node *root, *child;
+    cmark_iter *iter;
+    cmark_llist *item;
+    cmark_event_type event;
+    cmark_strbuf source = CMARK_BUF_INIT(parser->mem);
+    cmark_node *previous = cmark_node_previous(node);
+    cmark_node *next = cmark_node_next(node);
+    int start_line = node->start_line;
+    fallback_context context;
+
+    if (data->interrupted_paragraph && previous &&
+            cmark_node_get_type(previous) == CMARK_NODE_PARAGRAPH) {
+        math_data *original = previous->user_data_free_func == free_data ?
+            (math_data *)cmark_node_get_user_data(previous) : NULL;
+        cmark_strbuf *content = original && original->kind == PARAGRAPH_SOURCE ?
+            &original->source : &previous->content;
+        cmark_strbuf_put(&source, content->ptr, content->size);
+        start_line = previous->start_line;
+        cmark_node_free(previous);
+    }
+    cmark_strbuf_put(&source, data->source.ptr, data->source.size);
+    if (next && cmark_node_get_type(next) == CMARK_NODE_PARAGRAPH &&
+            next->start_line == node->end_line + 1) {
+        math_data *original = next->user_data_free_func == free_data ?
+            (math_data *)cmark_node_get_user_data(next) : NULL;
+        cmark_strbuf *content = original && original->kind == PARAGRAPH_SOURCE ?
+            &original->source : &next->content;
+        cmark_strbuf_put(&source, content->ptr, content->size);
+        cmark_node_free(next);
+    }
+
+    copy_references(fallback->refmap, parser->refmap);
+    context.references = parser->refmap;
+    context.seeded = fallback->refmap->size;
+    context.imported = 0;
+    context.boundary = data->references_before + (size_t)imported_before;
+    cmark_syntax_extension_set_private(inline_math, &context, NULL);
+    for (item = parser->syntax_extensions; item; item = item->next) {
+        cmark_parser_attach_syntax_extension(fallback,
+            item->data == extension ? inline_math : (cmark_syntax_extension *)item->data);
+    }
+    cmark_parser_set_backslash_ispunct_func(fallback, math_ispunct);
+    cmark_parser_feed(fallback, (const char *)source.ptr, source.size);
+    root = cmark_parser_finish(fallback);
+    iter = cmark_iter_new(root);
+    while ((event = cmark_iter_next(iter)) != CMARK_EVENT_DONE) {
+        if (event != CMARK_EVENT_ENTER) {
+            continue;
+        }
+        child = cmark_iter_get_node(iter);
+        child->start_line += start_line - 1;
+        child->end_line += start_line - 1;
+        if (child->user_data_free_func == free_data) {
+            math_data *original = (math_data *)cmark_node_get_user_data(child);
+            if (original->kind == PARAGRAPH_SOURCE) {
+                original->first_line += start_line - 1;
+            }
+        }
+        if (cmark_node_get_syntax_extension(child) == inline_math) {
+            cmark_node_set_syntax_extension(child, extension);
+        }
+    }
+    cmark_iter_free(iter);
+    while ((child = cmark_node_first_child(root)) != NULL) {
+        cmark_node_insert_before(node, child);
+    }
+    cmark_node_free(root);
+    cmark_parser_free(fallback);
+    cmark_syntax_extension_free(cmark_get_default_mem_allocator(), inline_math);
+    cmark_node_free(node);
+    cmark_strbuf_free(&source);
+    return context.imported;
+}
+
+static void refresh_inlines(cmark_parser *parser, cmark_node *root)
+{
+    cmark_iter *iter = cmark_iter_new(root);
+    cmark_event_type event;
+    cmark_llist *item, *character;
+    for (item = parser->inline_syntax_extensions; item; item = item->next) {
+        cmark_syntax_extension *ext = (cmark_syntax_extension *)item->data;
+        for (character = ext->special_inline_chars; character; character = character->next) {
+            cmark_inlines_add_special_character((unsigned char)(size_t)character->data,
+                ext->emphasis);
+        }
+    }
+    while ((event = cmark_iter_next(iter)) != CMARK_EVENT_DONE) {
+        cmark_node *node = cmark_iter_get_node(iter);
+        cmark_syntax_extension *ext = cmark_node_get_syntax_extension(node);
+        int contains = ext && ext->contains_inlines_func ?
+            ext->contains_inlines_func(ext, node) :
+            (node->type == CMARK_NODE_PARAGRAPH || node->type == CMARK_NODE_HEADING);
+        if (event == CMARK_EVENT_ENTER && contains && node->content.size) {
+            cmark_node *child;
+            /* The iterator must skip children that are about to be replaced. */
+            cmark_iter_reset(iter, node, CMARK_EVENT_EXIT);
+            while ((child = cmark_node_first_child(node)) != NULL) {
+                cmark_node_free(child);
+            }
+            cmark_parse_inlines(parser, node, parser->refmap, parser->options);
+        }
+    }
+    cmark_iter_free(iter);
+    for (item = parser->inline_syntax_extensions; item; item = item->next) {
+        cmark_syntax_extension *ext = (cmark_syntax_extension *)item->data;
+        for (character = ext->special_inline_chars; character; character = character->next) {
+            cmark_inlines_remove_special_character((unsigned char)(size_t)character->data,
+                ext->emphasis);
+        }
+    }
+    cmark_consolidate_text_nodes(root);
+}
+
+static cmark_node *postprocess(cmark_syntax_extension *extension,
+    cmark_parser *parser, cmark_node *root)
+{
+    cmark_iter *iter = cmark_iter_new(root);
+    cmark_llist *blocks = NULL, **tail = &blocks, *item;
+    cmark_event_type event;
+    cmark_node *node;
+    int imported = 0;
+    fallback_context *context = (fallback_context *)
+        cmark_syntax_extension_get_private(extension);
+    if (context) {
+        cmark_map_entry *entry;
+        size_t count = 0;
+        for (entry = parser->refmap->refs; entry; entry = entry->next) {
+            count += entry->age >= context->seeded;
+        }
+        if (count) {
+            context->references->mem->free(context->references->sorted);
+            context->references->sorted = NULL;
+            context->references->size = 0;
+            for (entry = context->references->refs; entry; entry = entry->next) {
+                if (entry->age >= context->boundary) {
+                    entry->age += count;
+                }
+                ++context->references->size;
+            }
+        }
+        for (entry = parser->refmap->refs; entry; entry = entry->next) {
+            if (entry->age >= context->seeded) {
+                copy_reference(context->references, parser->refmap, entry,
+                    context->boundary + entry->age - context->seeded);
+                ++context->imported;
+            }
+        }
+    }
+    while ((event = cmark_iter_next(iter)) != CMARK_EVENT_DONE) {
+        node = cmark_iter_get_node(iter);
+        if (event == CMARK_EVENT_ENTER &&
+                cmark_node_get_type(node) == CMARK_NODE_CODE_BLOCK) {
+            item = (cmark_llist *)parser->mem->calloc(1, sizeof(*item));
+            item->data = node;
+            *tail = item;
+            tail = &item->next;
+        }
+    }
+    cmark_iter_free(iter);
+    /* Collect leaves first, so replacement cannot invalidate an iterator. */
+    for (item = blocks; item; item = item->next) {
+        const char *info;
+        math_data *data;
+        int fence_length, fence_offset;
+        char fence_character;
+        node = (cmark_node *)item->data;
+        data = (math_data *)cmark_node_get_user_data(node);
+        if (cmark_node_get_syntax_extension(node) == extension && data) {
+            if (data->closed && data->nonblank) {
+                int length = data->source.size;
+                if (length && data->source.ptr[length - 1] == '\n') {
+                    --length;
+                }
+                replace_math_block(extension, parser, node, data->source.ptr, length,
+                    data->body_offset, data->body_length);
+            } else {
+                imported += reparse_block(extension, parser, node, imported);
+            }
+        } else if (cmark_node_get_fenced(node, &fence_length, &fence_offset,
+                &fence_character) &&
+                (info = cmark_node_get_fence_info(node)) != NULL &&
+                strncmp(info, "math", 4) == 0 &&
+                (info[4] == 0 || cmark_isspace((unsigned char)info[4]))) {
+            cmark_strbuf source = CMARK_BUF_INIT(parser->mem);
+            const char *expression = cmark_node_get_literal(node);
+            int expression_length = (int)strlen(expression);
+            cmark_strbuf_puts(&source, "$$\n");
+            cmark_strbuf_puts(&source, expression);
+            if (source.ptr[source.size - 1] != '\n') {
+                cmark_strbuf_putc(&source, '\n');
+            }
+            cmark_strbuf_puts(&source, "$$");
+            replace_math_block(extension, parser, node, source.ptr, source.size,
+                3, expression_length);
+            cmark_strbuf_free(&source);
+        }
+    }
+    cmark_llist_free(parser->mem, blocks);
+    if (imported) {
+        /* Definitions inside rejected blocks also apply to outside links. */
+        parser->refmap->ref_size = 0;
+        refresh_inlines(parser, root);
+    }
+    return root;
+}
+
+static cmark_syntax_extension *create_extension(int blocks)
+{
+    cmark_mem *mem = cmark_get_default_mem_allocator();
+    cmark_syntax_extension *extension = cmark_syntax_extension_new("math");
+    cmark_llist *characters = cmark_llist_append(mem, NULL, (void *)'$');
+    cmark_syntax_extension_set_special_inline_chars(extension, characters);
+    cmark_syntax_extension_set_match_inline_func(extension, match_inline);
+    cmark_syntax_extension_set_get_type_string_func(extension, type_string);
+    cmark_syntax_extension_set_html_render_func(extension, html_render);
+    cmark_syntax_extension_set_commonmark_render_func(extension, source_render);
+    cmark_syntax_extension_set_plaintext_render_func(extension, source_render);
+    cmark_syntax_extension_set_latex_render_func(extension, source_render);
+    cmark_syntax_extension_set_man_render_func(extension, source_render);
+    cmark_syntax_extension_set_postprocess_func(extension, postprocess);
+    cmark_syntax_extension_set_open_block_func(extension, open_block);
+    if (blocks) {
+        cmark_syntax_extension_set_match_block_func(extension, match_block);
+    }
+    return extension;
+}
+
+cmark_syntax_extension *cmark_gfm_math_create_extension(void)
+{
+    return create_extension(1);
+}
+
+static int register_math(cmark_plugin *plugin)
+{
+    return cmark_plugin_register_syntax_extension(plugin,
+        cmark_gfm_math_create_extension());
+}
+
+void cmark_gfm_math_extension_ensure_registered(void)
+{
+    static int registered = 0;
+    if (!registered) {
+        cmark_register_plugin(register_math);
+        registered = 1;
+    }
+}
+
+int cmark_gfm_math_attach(cmark_parser *parser)
+{
+    cmark_syntax_extension *extension;
+    cmark_llist *item, **link, *last;
+    cmark_gfm_math_extension_ensure_registered();
+    extension = cmark_find_syntax_extension("math");
+    for (item = parser->syntax_extensions; item; item = item->next) {
+        if (item->data == extension) {
+            cmark_parser_set_backslash_ispunct_func(parser, math_ispunct);
+            return 1;
+        }
+    }
+    if (!extension || !cmark_parser_attach_syntax_extension(parser, extension)) {
+        return 0;
+    }
+    cmark_parser_set_backslash_ispunct_func(parser, math_ispunct);
+    /* Table's block hook accepts ordinary continuation lines. Math must run
+     * first to recognize $$ blocks and save untrimmed paragraph source. */
+    link = &parser->syntax_extensions;
+    while ((*link)->next) {
+        link = &(*link)->next;
+    }
+    last = *link;
+    *link = NULL;
+    last->next = parser->syntax_extensions;
+    parser->syntax_extensions = last;
+    link = &parser->inline_syntax_extensions;
+    while ((*link)->next) {
+        link = &(*link)->next;
+    }
+    last = *link;
+    *link = NULL;
+    last->next = parser->inline_syntax_extensions;
+    parser->inline_syntax_extensions = last;
+    return 1;
+}
