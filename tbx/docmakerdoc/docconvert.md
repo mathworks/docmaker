@@ -44,6 +44,8 @@ Display math uses `$$...$$` within prose, or `$$` on separate delimiter-only lin
 
 Fenced blocks labeled `math` are also display math. Backtick and tilde fences, including fences longer than three characters, follow normal Markdown fence rules. Blank lines are allowed, and an unclosed fence extends to the end of its container. Ordinary code spans and code blocks remain code.
 
+GitLab-style backtick math uses ``$`...`$`` for inline expressions and ``$$`...`$$`` for display expressions. The enclosing backtick pair protects internal dollar signs, and the inline form permits a digit after its closing delimiter. Inline contents must be nonempty; whitespace-only contents are allowed. Both forms preserve formula whitespace and line breaks, but cannot cross blank lines or Markdown container boundaries. One outer backtick pair is syntax; additional backticks remain formula text. Plain and typeset modes preserve these delimiters, and the bundled MathJax configuration recognizes both forms.
+
 ```text
 Inline: $x_i + y_j$
 
@@ -52,7 +54,7 @@ $$
 $$
 ```
 
-Math source retains whitespace and line breaks, with line endings normalized to LF by cmark. Inside GFM table cells, escape pipe characters as `\|`; native math preserves that backslash as part of the LaTeX source. Backticks inside dollar math are literal source. The `\(...\)` and `\[...\]` delimiters are not recognized. GitHub support remains best-effort; GitLab uses its own math syntax and converter output.
+Math source retains whitespace and line breaks, with line endings normalized to LF by cmark. Inside GFM table cells, escape pipe characters as `\|`; native math preserves that backslash as part of the LaTeX source. Backticks inside ordinary dollar math remain literal source unless they form the enclosing backtick pair described above. The `\(...\)` and `\[...\]` delimiters are not recognized. GitHub support remains best-effort; GitLab uses its own math syntax and converter output.
 
 ## Examples
 

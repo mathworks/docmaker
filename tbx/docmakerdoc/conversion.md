@@ -12,7 +12,19 @@ For direct conversion, `docmaker.cmarkmd2html(md,mathMode)` accepts `0` (math of
 html = docmaker.cmarkmd2html("Inline: $x_i$", 2);
 ```
 
-Structured output represents that expression as `<span class="math" data-math-style="inline">x_i</span>`. Display expressions use `data-math-style="display"`. Span text preserves the LaTeX source without dollar delimiters, with HTML escaping where needed. A consumer must interpret these spans to typeset them. DocMaker publishing continues using dollar-delimited output for its `plain` and `typeset` modes; see [math options](docconvert.md#math).
+Structured output represents that expression as `<span class="math" data-math-style="inline">x_i</span>`. Display expressions use `data-math-style="display"`. Span text preserves the LaTeX source without dollar delimiters or an enclosing backtick pair, with HTML escaping where needed. For example, ``$`x$y`$`` becomes `<span class="math" data-math-style="inline">x$y</span>`. Mode `1` preserves the original backtick/dollar delimiters for configured MathJax. A consumer must interpret structured spans to typeset them. DocMaker publishing continues using mode `1` for its `plain` and `typeset` modes; see [math options](docconvert.md#math).
+
+Cmark uses the same structured span for dollar math, backtick math, and fenced math. GitLab's API uses different wrappers, as observed in our API checks:
+
+| Construct | Cmark mode `2` | GitLab API |
+| --- | --- | --- |
+| Inline dollar math | `span.math`, inline style | `span.js-render-math`, inline style |
+| Display dollar math | `span.math`, display style | `span.js-render-math`, display style |
+| Inline backtick math | `span.math`, inline style | `code.js-render-math`, inline style |
+| Display backtick math | `span.math`, display style | `span.js-render-math`, display style; outer backticks retained |
+| Fenced `math` block | Paragraph containing `span.math`, display style | `pre.js-render-math`, display style |
+
+Both outputs carry formula text and inline/display information, but their HTML is not interchangeable. Cmark preserves source whitespace and line breaks; GitLab's inline backtick output trims surrounding whitespace and replaces line breaks with spaces. Cmark removes one outer backtick pair from both structured backtick forms. It marks escaped prose dollars with `data-escaped-dollar`; GitLab uses `data-escaped-char`. GitLab also emits metadata such as `data-sourcepos`. DocMaker currently normalizes GitLab math spans, while its math `code` and `pre` wrappers need separate handling for DocMaker's renderer.
 
 ## GitHub Markdown API
 

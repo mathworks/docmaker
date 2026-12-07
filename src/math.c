@@ -116,6 +116,37 @@ static int has_content(const unsigned char *source, int first, int last)
     return 0;
 }
 
+/* A single enclosing backtick pair shields dollars and relaxes the ordinary
+ * inline boundaries. Additional backticks remain part of the formula. */
+static int backtick_end(const unsigned char *source, int length,
+    int offset, int width)
+{
+    int first = offset + width + 1;
+    int i;
+    if (source[offset + width] != '`') {
+        return 0;
+    }
+    for (i = first; i + width < length; ++i) {
+        if (source[i] == '\n') {
+            int next = i + 1;
+            while (next < length &&
+                    (source[next] == ' ' || source[next] == '\t' ||
+                     source[next] == '\r')) {
+                ++next;
+            }
+            if (next < length && source[next] == '\n') {
+                break;
+            }
+        }
+        if (source[i] == '`' && source[i + 1] == '$' &&
+                dollar_width(source, i + 1, length) == width) {
+            /* GitLab's inline form needs contents, including whitespace. */
+            return width == 1 && i == first ? -1 : i + width + 1;
+        }
+    }
+    return 0;
+}
+
 static cmark_node *literal_node(cmark_syntax_extension *extension,
     cmark_parser *parser, const unsigned char *source, int length,
     math_kind kind, int delimiter_width)
@@ -239,7 +270,7 @@ static cmark_node *match_inline(cmark_syntax_extension *extension,
     cmark_chunk *chunk;
     const unsigned char *source;
     cmark_node *node;
-    int offset, width, i, run, end;
+    int offset, width, i, run, end, backtick;
 
     if (character != '$') {
         return NULL;
@@ -260,8 +291,12 @@ static cmark_node *match_inline(cmark_syntax_extension *extension,
                 (width == 1 && space_at(source, chunk->len, offset + width))) {
             return NULL;
         }
-        end = 0;
-        for (i = offset + width; i < chunk->len; ++i) {
+        end = backtick_end(source, chunk->len, offset, width);
+        if (end < 0) {
+            return NULL;
+        }
+        backtick = end != 0;
+        for (i = offset + width; !end && i < chunk->len; ++i) {
             if (source[i] == '\n') {
                 int next = i + 1;
                 while (next < chunk->len &&
@@ -310,6 +345,11 @@ static cmark_node *match_inline(cmark_syntax_extension *extension,
             } else {
                 node = literal_node(extension, parser, source + offset,
                     end - offset, MATH_SOURCE, width);
+            }
+            if (backtick) {
+                math_data *data = (math_data *)cmark_node_get_user_data(node);
+                ++data->body_offset;
+                data->body_length -= 2;
             }
         }
     }

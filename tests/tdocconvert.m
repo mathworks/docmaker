@@ -5,6 +5,38 @@ classdef tdocconvert < tDocMaker
 
     methods ( Test )
 
+        function tBacktickMathPublishesWithRendererDelimiters( testCase )
+            markdownFile = fullfile( testCase.Folder, "BacktickMath.md" );
+            writelines( ["Inline: $`\text{cost $5} + x_i`$2"; ...
+                ""; "Display: $$`a_i + b_j`$$"], markdownFile )
+
+            output = docconvert( markdownFile, ...
+                "Root", testCase.Folder, "MathMode", "typeset" );
+            html = fileread( output );
+            config = fileread( fullfile( testCase.Folder, ...
+                "resources", "mathjax-config.js" ) );
+
+            testCase.verifyTrue( contains( html, ...
+                "<p>Inline: $`\text{cost $5} + x_i`$2</p>" ) )
+            testCase.verifyTrue( contains( html, ...
+                "<p>Display: $$`a_i + b_j`$$</p>" ) )
+            testCase.verifyTrue( contains( config, "['$`', '`$']" ) )
+            testCase.verifyTrue( contains( config, "['$$`', '`$$']" ) )
+        end
+
+        function tPlainBacktickMathPreservesSource( testCase )
+            markdownFile = fullfile( testCase.Folder, "PlainBacktickMath.md" );
+            writelines( "$`\text{cost $5} + x_i`$2", markdownFile )
+
+            output = docconvert( markdownFile, ...
+                "Root", testCase.Folder, "MathMode", "plain" );
+            html = fileread( output );
+
+            testCase.verifyTrue( contains( html, ...
+                "<p>$`\text{cost $5} + x_i`$2</p>" ) )
+            testCase.verifyFalse( contains( html, "mathjax-config.js" ) )
+        end
+
         function tConversionProducesHTMLFile( testCase )
 
             output = docconvert( testCase.ExampleFile, ...

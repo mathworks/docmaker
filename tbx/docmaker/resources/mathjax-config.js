@@ -3,8 +3,8 @@
 // Copyright 2026 The MathWorks, Inc.
 window.MathJax = {
     tex: {
-        inlineMath: [['$', '$']],
-        displayMath: [['$$', '$$']],
+        inlineMath: [['$`', '`$'], ['$', '$']],
+        displayMath: [['$$`', '`$$'], ['$$', '$$']],
         processEscapes: true
     },
     // Disable semantic enrichment and its dependent speech and braille
