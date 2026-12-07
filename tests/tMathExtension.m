@@ -36,7 +36,7 @@ classdef tMathExtension < matlab.unittest.TestCase
             'image', {{'![formula $x_i$](image.png)', ...
                 '<p><img src="image.png" alt="formula $x_i$" /></p>'}} )
         mathMode = {"plain", "typeset"}
-        invalidFlag = {-1, 3, 1.5, NaN, Inf, complex(2,1), ...
+        invalidFlag = {-1, 4, 1.5, NaN, Inf, complex(2,1), ...
             [], [true false], [0 1], "typeset"}
         literalMode = {true, 1, single(1), uint8(1), int64(1)}
         structuredCase = struct( ...
@@ -49,6 +49,13 @@ classdef tMathExtension < matlab.unittest.TestCase
             'unicode', {{'$α_i + β_j$', 'inline', 'α_i + β_j'}} )
         fence = {"```", "````", "~~~", "~~~~"}
         lineEnding = {newline(), char([13 10])}
+        delimitedMode = {1, 2}
+        escapedNumericMode = {2, single(2), uint8(2), int64(2)}
+        outputCase = struct( ...
+            'off', {{0, '<p>Cost: $5; $<em>x_i</em>$</p>'}}, ...
+            'literal', {{1, '<p>Cost: $5; $*x_i*$</p>'}}, ...
+            'escaped', {{2, '<p>Cost: \$5; $*x_i*$</p>'}}, ...
+            'structured', {{3, '<p>Cost: $5; <span class="math" data-math-style="inline">*x_i*</span></p>'}} )
         backtickCase = struct( ...
             'inline', {{'$`*x_i*`$', 'inline', '*x_i*', ''}}, ...
             'display', {{'$$`*x_i*`$$', 'display', '*x_i*', ''}}, ...
@@ -66,13 +73,13 @@ classdef tMathExtension < matlab.unittest.TestCase
     end
 
     methods ( Test )
-        function tBacktickLiteralHtml( testCase, backtickCase )
-            actual = docmaker.cmarkmd2html( backtickCase{1}, 1 );
+        function tBacktickDelimitedHtml( testCase, backtickCase, delimitedMode )
+            actual = docmaker.cmarkmd2html( backtickCase{1}, delimitedMode );
             testCase.verifyEqual( actual, ['<p>' backtickCase{1} '</p>' newline()] )
         end
 
         function tBacktickStructuredHtml( testCase, backtickCase )
-            actual = docmaker.cmarkmd2html( backtickCase{1}, 2 );
+            actual = docmaker.cmarkmd2html( backtickCase{1}, 3 );
             expected = sprintf( ...
                 '<p><span class="math" data-math-style="%s">%s</span>%s</p>\n', ...
                 backtickCase{2}, backtickCase{3}, backtickCase{4} );
@@ -85,7 +92,7 @@ classdef tMathExtension < matlab.unittest.TestCase
         end
 
         function tBacktickEmptyInlineStaysText( testCase )
-            actual = docmaker.cmarkmd2html( "$``$", 2 );
+            actual = docmaker.cmarkmd2html( "$``$", 3 );
             testCase.verifyEqual( actual, "<p>$``$</p>" + newline() )
         end
 
@@ -94,27 +101,26 @@ classdef tMathExtension < matlab.unittest.TestCase
             body = "  x_i" + newline() + "   y_j  ";
             expected = "<p><span class=""math"" data-math-style=""inline"">" + ...
                 body + "</span></p>" + newline();
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), expected )
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), expected )
             testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 1 ), ...
                 "<p>$`" + body + "`$</p>" + newline() )
         end
 
         function tBacktickEscapedOpenerStaysCode( testCase )
-            marker = "<span data-escaped-dollar="""">$</span>";
-            actual = docmaker.cmarkmd2html( "\$`x_i`$", 2 );
+            actual = docmaker.cmarkmd2html( "\$`x_i`$", 3 );
             testCase.verifyEqual( actual, ...
-                "<p>" + marker + "<code>x_i</code>$</p>" + newline() )
+                "<p>$<code>x_i</code>$</p>" + newline() )
         end
 
         function tBacktickMissingCloserFallsBack( testCase )
-            actual = docmaker.cmarkmd2html( "$`*x_i*", 2 );
+            actual = docmaker.cmarkmd2html( "$`*x_i*", 3 );
             testCase.verifyEqual( actual, ...
                 "<p>$`<em>x_i</em></p>" + newline() )
         end
 
         function tBacktickDoesNotCrossBlankLine( testCase )
             markdown = "$`x_i" + newline() + newline() + "y_j`$";
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), ...
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), ...
                 docmaker.cmarkmd2html( markdown, 0 ) )
         end
 
@@ -124,11 +130,11 @@ classdef tMathExtension < matlab.unittest.TestCase
                 "<span class=""math"" data-math-style=""inline"">y$z</span>2 " + ...
                 "<span class=""math"" data-math-style=""display"">a$b</span> " + ...
                 "<span class=""math"" data-math-style=""inline"">w</span></p>" + newline();
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), expected )
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), expected )
         end
 
         function tBacktickInternalTicksStaySource( testCase )
-            actual = docmaker.cmarkmd2html( "$x`y`z$", 2 );
+            actual = docmaker.cmarkmd2html( "$x`y`z$", 3 );
             testCase.verifyEqual( actual, ...
                 "<p><span class=""math"" data-math-style=""inline"">x`y`z</span></p>" + newline() )
         end
@@ -137,7 +143,7 @@ classdef tMathExtension < matlab.unittest.TestCase
             markdown = "$`x < y &amp; z`$";
             testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 1 ), ...
                 "<p>$`x &lt; y &amp;amp; z`$</p>" + newline() )
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), ...
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), ...
                 "<p><span class=""math"" data-math-style=""inline"">" + ...
                 "x &lt; y &amp;amp; z</span></p>" + newline() )
         end
@@ -145,7 +151,7 @@ classdef tMathExtension < matlab.unittest.TestCase
         function tBacktickLinkAndTableSource( testCase )
             markdown = strjoin( ["[label $`x$y`$](https://example.com/)"; ""; ...
                 "| A |"; "| - |"; "| $`a\|b$c`$ |"], newline() );
-            actual = docmaker.cmarkmd2html( markdown, 2 );
+            actual = docmaker.cmarkmd2html( markdown, 3 );
             testCase.verifyTrue( contains( actual, ...
                 "<a href=""https://example.com/"">label " + ...
                 "<span class=""math"" data-math-style=""inline"">x$y</span></a>" ) )
@@ -155,7 +161,7 @@ classdef tMathExtension < matlab.unittest.TestCase
 
         function tBacktickContainers( testCase )
             markdown = strjoin( ["> $`x$y`$"; ""; "- $$`a$b`$$"], newline() );
-            actual = docmaker.cmarkmd2html( markdown, 2 );
+            actual = docmaker.cmarkmd2html( markdown, 3 );
             testCase.verifyTrue( contains( actual, "<blockquote>" ) )
             testCase.verifyTrue( contains( actual, "<ul>" ) )
             testCase.verifyTrue( contains( actual, ...
@@ -171,7 +177,7 @@ classdef tMathExtension < matlab.unittest.TestCase
                 "<img src=""image.png"" alt=""formula $`y_j`$"" /></p>" + newline() + ...
                 "<pre><code class=""language-text"">$`a$b`$" + newline() + ...
                 "</code></pre>" + newline();
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), expected )
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), expected )
         end
 
         function tInlineHtml( testCase, inlineCase )
@@ -186,8 +192,41 @@ classdef tMathExtension < matlab.unittest.TestCase
         end
 
         function tNumericLiteralModes( testCase, literalMode )
-            actual = docmaker.cmarkmd2html( "$*x*$", literalMode );
-            testCase.verifyEqual( actual, "<p>$*x*$</p>" + newline() )
+            actual = docmaker.cmarkmd2html( "\$5 and $*x*$", literalMode );
+            testCase.verifyEqual( actual, "<p>$5 and $*x*$</p>" + newline() )
+        end
+
+        function tFourMathOutputs( testCase, outputCase )
+            actual = docmaker.cmarkmd2html( "Cost: \$5; $*x_i*$", outputCase{1} );
+            testCase.verifyEqual( actual, string(outputCase{2}) + newline() )
+        end
+
+        function tEscapedNumericModes( testCase, escapedNumericMode )
+            actual = docmaker.cmarkmd2html( "\$5 and $*x*$", escapedNumericMode );
+            testCase.verifyEqual( actual, "<p>\$5 and $*x*$</p>" + newline() )
+        end
+
+        function tEscapedModeKeepsFormulaAndCodeSource( testCase )
+            markdown = "\$5 $2+\$2$ $`\text{$5}`$ `\$code\$`";
+            expected = "<p>\$5 $2+\$2$ $`\text{$5}`$ " + ...
+                "<code>\$code\$</code></p>" + newline();
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), expected )
+        end
+
+        function tEscapedModeCodeBlocksStayCode( testCase )
+            markdown = strjoin( ["```text"; "\$code\$"; "```"; ""; ...
+                "    \$indented\$"], newline() );
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), ...
+                docmaker.cmarkmd2html( markdown, 0 ) )
+        end
+
+        function tEscapedModeFallbackAndTableSource( testCase )
+            markdown = strjoin( ["$$"; "# Heading \$5"; ...
+                "| A | B |"; "| - | - |"; "| \$5 | $`a\|b$c`$ |"], newline() );
+            actual = docmaker.cmarkmd2html( markdown, 2 );
+            testCase.verifyTrue( contains( actual, "<h1>Heading \$5</h1>" ) )
+            testCase.verifyTrue( contains( actual, "<td>\$5</td>" ) )
+            testCase.verifyTrue( contains( actual, "<td>$`a\|b$c`$</td>" ) )
         end
 
         function tNumericOffMode( testCase )
@@ -196,7 +235,7 @@ classdef tMathExtension < matlab.unittest.TestCase
         end
 
         function tStructuredHtml( testCase, structuredCase )
-            actual = docmaker.cmarkmd2html( structuredCase{1}, 2 );
+            actual = docmaker.cmarkmd2html( structuredCase{1}, 3 );
             expected = sprintf( ...
                 '<p><span class="math" data-math-style="%s">%s</span></p>\n', ...
                 structuredCase{2}, structuredCase{3} );
@@ -204,19 +243,21 @@ classdef tMathExtension < matlab.unittest.TestCase
         end
 
         function tStructuredScalarStringAndCharacterTypes( testCase )
-            testCase.verifyClass( docmaker.cmarkmd2html( "$x$", 2 ), "string" )
-            testCase.verifyClass( docmaker.cmarkmd2html( '$x$', uint8(2) ), "char" )
-            testCase.verifyEqual( docmaker.cmarkmd2html( "", 2 ), "" )
+            testCase.verifyClass( docmaker.cmarkmd2html( "$x$", 3 ), "string" )
+            testCase.verifyClass( docmaker.cmarkmd2html( '$x$', uint8(3) ), "char" )
+            testCase.verifyEqual( docmaker.cmarkmd2html( "", 3 ), "" )
         end
 
-        function tThreeStateRuntimeSwitching( testCase )
-            markdown = "$*x*$";
-            structured = docmaker.cmarkmd2html( markdown, 2 );
+        function tFourStateRuntimeSwitching( testCase )
+            markdown = "\$5 and $*x*$";
+            structured = docmaker.cmarkmd2html( markdown, 3 );
             off = docmaker.cmarkmd2html( markdown, 0 );
             literal = docmaker.cmarkmd2html( markdown, 1 );
-            repeated = docmaker.cmarkmd2html( markdown, 2 );
+            escaped = docmaker.cmarkmd2html( markdown, 2 );
+            repeated = docmaker.cmarkmd2html( markdown, 3 );
             testCase.verifyEqual( structured, ...
-                "<p><span class=""math"" data-math-style=""inline"">*x*</span></p>" + newline() )
+                "<p>$5 and <span class=""math"" data-math-style=""inline"">*x*</span></p>" + newline() )
+            testCase.verifyEqual( escaped, "<p>\$5 and $*x*$</p>" + newline() )
             testCase.verifyEqual( off, docmaker.cmarkmd2html( markdown ) )
             testCase.verifyEqual( literal, docmaker.cmarkmd2html( markdown, true ) )
             testCase.verifyEqual( repeated, structured )
@@ -227,7 +268,7 @@ classdef tMathExtension < matlab.unittest.TestCase
             body = "  " + newline() + "  # x_i  " + newline() + "  ";
             expected = "<p><span class=""math"" data-math-style=""display"">" + ...
                 body + "</span></p>" + newline();
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), expected )
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), expected )
         end
 
         function tStructuredMathFence( testCase, fence )
@@ -235,13 +276,13 @@ classdef tMathExtension < matlab.unittest.TestCase
             body = "a_i" + newline() + newline() + "*b_j*" + newline();
             expected = "<p><span class=""math"" data-math-style=""display"">" + ...
                 body + "</span></p>" + newline();
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), expected )
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), expected )
         end
 
         function tStructuredEmptyMathFence( testCase )
             markdown = "```math" + newline() + "```";
             expected = "<p><span class=""math"" data-math-style=""display""></span></p>" + newline();
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), expected )
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), expected )
         end
 
         function tStructuredMultilineInline( testCase )
@@ -249,27 +290,26 @@ classdef tMathExtension < matlab.unittest.TestCase
             markdown = "$" + body + "$";
             expected = "<p><span class=""math"" data-math-style=""inline"">" + ...
                 body + "</span></p>" + newline();
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), expected )
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), expected )
         end
 
         function tStructuredMixedMathAndEscapedProse( testCase )
             markdown = "\$literal\$ $x_i$ and $$y_j$$";
-            marker = "<span data-escaped-dollar="""">$</span>";
-            expected = "<p>" + marker + "literal" + marker + ...
+            expected = "<p>$literal$" + ...
                 " <span class=""math"" data-math-style=""inline"">x_i</span>" + ...
                 " and <span class=""math"" data-math-style=""display"">y_j</span></p>" + newline();
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), expected )
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), expected )
         end
 
         function tStructuredCodeAndImageAttributesStayText( testCase )
             markdown = "`$*x*$` ![formula $x_i$](image.png)";
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), ...
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), ...
                 docmaker.cmarkmd2html( markdown, 1 ) )
         end
 
         function tStructuredRejectsInvalidMath( testCase )
             markdown = "$ *x*$ and $20,000 and $30,000";
-            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 2 ), ...
+            testCase.verifyEqual( docmaker.cmarkmd2html( markdown, 3 ), ...
                 docmaker.cmarkmd2html( markdown, 0 ) )
         end
 
@@ -277,7 +317,7 @@ classdef tMathExtension < matlab.unittest.TestCase
             markdown = strjoin( ["$$"; "# Heading"; "[ref]: https://example.com/"; ...
                 "# Table"; "| A | B |"; "| - | - |"; ...
                 "| $a\|b$ | [label][ref] |"], newline() );
-            actual = docmaker.cmarkmd2html( markdown, 2 );
+            actual = docmaker.cmarkmd2html( markdown, 3 );
             testCase.verifyTrue( contains( actual, ...
                 "<td><span class=""math"" data-math-style=""inline"">a\|b</span></td>" ) )
             testCase.verifyTrue( contains( actual, ...
@@ -473,8 +513,7 @@ classdef tMathExtension < matlab.unittest.TestCase
         function tDollarEscapeParity( testCase )
             actual = docmaker.cmarkmd2html( "\\$*x*$ and \\\$5", true );
             testCase.verifyTrue( contains( actual, "\$*x*$" ) )
-            testCase.verifyTrue( contains( actual, ...
-                "\<span data-escaped-dollar="""">$</span>5" ) )
+            testCase.verifyTrue( contains( actual, "\$5" ) )
             testCase.verifyFalse( contains( actual, "<em>" ) )
         end
 
@@ -525,11 +564,14 @@ classdef tMathExtension < matlab.unittest.TestCase
             testCase.verifyEqual( actual, "<p>" + markdown + "</p>" + newline() )
         end
 
-        function tEscapedProseTransport( testCase )
+        function tLiteralProseDollars( testCase )
             actual = docmaker.cmarkmd2html( "\$not math\$", true );
-            marker = "<span data-escaped-dollar="""">$</span>";
-            testCase.verifyEqual( actual, "<p>" + marker + "not math" + ...
-                marker + "</p>" + newline() )
+            testCase.verifyEqual( actual, "<p>$not math$</p>" + newline() )
+        end
+
+        function tEscapedProseDollars( testCase )
+            actual = docmaker.cmarkmd2html( "\$not math\$", 2 );
+            testCase.verifyEqual( actual, "<p>\$not math\$</p>" + newline() )
         end
 
         function tNativeSourceInXml( testCase, mathMode )

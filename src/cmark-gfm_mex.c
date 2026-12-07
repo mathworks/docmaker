@@ -68,7 +68,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
     if (nrhs > 2) {
         mexErrMsgIdAndTxt("MATLAB:narginchk:tooManyInputs",
-            "cmarkmd2html accepts Markdown and an optional math mode (0, 1, or 2).");
+            "cmarkmd2html accepts Markdown and an optional math mode (0, 1, 2, or 3).");
     }
     if (nlhs > 1) {
         mexErrMsgIdAndTxt("MATLAB:nargoutchk:tooManyOutputs",
@@ -82,13 +82,13 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         if (!mxIsScalar(prhs[1]) || mxIsComplex(prhs[1]) ||
                 (!mxIsNumeric(prhs[1]) && !mxIsLogical(prhs[1]))) {
             mexErrMsgIdAndTxt("docmaker:InvalidValue",
-                "Math mode must be a real numeric scalar equal to 0, 1, or 2, or a scalar logical.");
+                "Math mode must be a real numeric scalar equal to 0, 1, 2, or 3, or a scalar logical.");
         }
         {
             double value = mxGetScalar(prhs[1]);
-            if (value != 0 && value != 1 && value != 2) {
+            if (value != 0 && value != 1 && value != 2 && value != 3) {
                 mexErrMsgIdAndTxt("docmaker:InvalidValue",
-                    "Math mode must equal 0 (off), 1 (literal), or 2 (structured).");
+                    "Math mode must equal 0 (off), 1 (literal), 2 (escaped), or 3 (structured).");
             }
             math_mode = (int)value;
         }
@@ -145,7 +145,8 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     }
 
     html = cmark_render_html(document,
-        math_mode == 2 ? DOCMAKER_OPT_MATH_STRUCTURED : CMARK_OPT_DEFAULT,
+        math_mode == 3 ? DOCMAKER_OPT_MATH_STRUCTURED :
+            math_mode == 2 ? DOCMAKER_OPT_MATH_ESCAPED : CMARK_OPT_DEFAULT,
         cmark_parser_get_syntax_extensions(parser));
     cmark_parser_free(parser);
     cmark_node_free(document);

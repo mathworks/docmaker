@@ -494,8 +494,8 @@ static int match_block(cmark_syntax_extension *extension, cmark_parser *parser,
     return 1;
 }
 
-/* Emit escaped-dollar markers, literal math, or delimiter-free structured
- * spans according to the rendering options. All formula text is HTML-escaped. */
+/* Emit literal math or delimiter-free structured spans. Preserve escaped prose
+ * dollars as \$ only in escaped mode. All formula text is HTML-escaped. */
 static void html_render(cmark_syntax_extension *extension,
     cmark_html_renderer *renderer, cmark_node *node, cmark_event_type event,
     int options)
@@ -509,7 +509,7 @@ static void html_render(cmark_syntax_extension *extension,
     source = cmark_node_get_literal(node);
     if (data->kind == ESCAPED_DOLLAR) {
         cmark_strbuf_puts(renderer->html,
-            "<span data-escaped-dollar=\"\">$</span>");
+            options & DOCMAKER_OPT_MATH_ESCAPED ? "\\$" : "$");
     } else if (options & DOCMAKER_OPT_MATH_STRUCTURED) {
         cmark_strbuf_puts(renderer->html, data->display ?
             "<span class=\"math\" data-math-style=\"display\">" :

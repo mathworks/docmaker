@@ -60,8 +60,9 @@ switch options.Converter
                 "Run `buildtool mex` to build from source for this platform", ...
                 mex )
         end
+        mathModes = struct( "off", 0, "plain", 1, "typeset", 2 );
         html = string( docmaker.cmarkmd2html( ...
-            pmd, options.MathMode ~= "off" ) );
+            pmd, mathModes.(options.MathMode) ) );
     case {"github", "gitlab"}
         html = docmaker.apimd2html( pmd, options.Converter );
 end

@@ -38,7 +38,7 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 The local `cmark` converter recognizes math natively when `MathMode` is `plain` or `typeset`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `off` disables recognition for that conversion.
 
-Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar; in `typeset` mode DocMaker preserves its protection against MathJax.
+Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar. The native renderer emits `$` in plain mode and `\$` in typeset mode to protect it from MathJax's delimiter scanner, without requiring math postprocessing.
 
 Display math uses `$$...$$` within prose, or `$$` on separate delimiter-only lines. Dedicated display blocks preserve their contents as LaTeX even when lines resemble Markdown headings or lists. They require nonblank content, a closing delimiter, and no blank line inside. Invalid blocks fall back to ordinary Markdown.
 

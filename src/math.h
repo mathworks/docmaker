@@ -6,6 +6,7 @@
 
 /* HTML rendering only; attach math separately before parsing. */
 #define DOCMAKER_OPT_MATH_STRUCTURED (1 << 18)
+#define DOCMAKER_OPT_MATH_ESCAPED (1 << 19)
 
 /* Attach before feeding a parser. Registration alone does not enable math. */
 cmark_syntax_extension *cmark_gfm_math_create_extension(void);
