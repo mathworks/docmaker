@@ -5,8 +5,8 @@
 * Added support for local Markdown conversion using [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji)
 * Added `Converter` option to `docconvert`, `docindex`, and `DocMakerTask`: `cmark` (local, default), `github` (GitHub Markdown API), or `gitlab` (GitLab Markdown API)
 * Unified environment variable and MATLAB Secret names for Markdown API settings: `DOCMAKER_GITHUB_HOSTNAME` and `DOCMAKER_GITHUB_TOKEN` for GitHub, `DOCMAKER_GITLAB_HOSTNAME` and `DOCMAKER_GITLAB_TOKEN` for GitLab
-* Replaced `Interpreter` with `MathMode`: `off`, `plain`, or `typeset`
-* Replaced MathJax with local [KaTeX](https://katex.org/) scripts, stylesheets, and fonts; `typeset` renders structured math without rescanning dollar delimiters
+* Replaced `Interpreter` with `MathMode`: `off` (default) treats math as ordinary Markdown; `plain` preserves math without typesetting; and `typeset` renders math
+* Replaced MathJax with [KaTeX](https://katex.org/) as math renderer
 
 ## Version 0.8.0
 
