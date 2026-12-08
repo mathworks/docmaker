@@ -403,7 +403,7 @@ classdef tprepost < matlab.unittest.TestCase
             markdown = "escaped \$5 and math $x$";
             [actual, s] = testCase.verifyWarning( ...
                 @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:gitlabpre:MathRecognitionEnabled" );
+                "docmaker:UnsupportedOperation" );
             testCase.verifyEqual( actual, markdown )
             testCase.verifyEmpty( fieldnames( s ) )
 
@@ -414,7 +414,7 @@ classdef tprepost < matlab.unittest.TestCase
             markdown = "Price $5";
             actual = testCase.verifyWarning( ...
                 @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:gitlabpre:MathRecognitionEnabled" );
+                "docmaker:UnsupportedOperation" );
             testCase.verifyEqual( actual, markdown )
 
         end % tGitlabpreWarnsForCurrency
@@ -434,7 +434,7 @@ classdef tprepost < matlab.unittest.TestCase
             markdown = "two \\$5";
             actual = testCase.verifyWarning( ...
                 @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:gitlabpre:MathRecognitionEnabled" );
+                "docmaker:UnsupportedOperation" );
             testCase.verifyEqual( actual, markdown )
 
         end % tGitlabpreWarnsForTwoBackslashes
@@ -444,7 +444,7 @@ classdef tprepost < matlab.unittest.TestCase
             markdown = "four \\\\$5";
             actual = testCase.verifyWarning( ...
                 @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:gitlabpre:MathRecognitionEnabled" );
+                "docmaker:UnsupportedOperation" );
             testCase.verifyEqual( actual, markdown )
 
         end % tGitlabpreWarnsForFourBackslashes
@@ -454,7 +454,7 @@ classdef tprepost < matlab.unittest.TestCase
             markdown = "`$foo` [link](https://example.test/a$b)";
             actual = testCase.verifyWarning( ...
                 @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:gitlabpre:MathRecognitionEnabled" );
+                "docmaker:UnsupportedOperation" );
             testCase.verifyEqual( actual, markdown )
 
         end % tGitlabpreWarnsForDollarsInCodeAndUrls
