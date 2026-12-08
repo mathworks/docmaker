@@ -1,4 +1,4 @@
-# Emoji support
+# Emoji support :smile:
 
 The local [cmark converter](conversion.md#cmark-gfm) converts recognized `:shortcode:` aliases from the bundled [gemoji](https://github.com/github/gemoji) database to Unicode emoji. This is enabled automatically and works offline; no emoji images or browser scripts are needed. Appearance depends on the browser and available fonts.
 

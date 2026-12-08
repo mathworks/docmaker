@@ -1,4 +1,4 @@
-# Build automation
+# Build automation :gear:
 
 You can automate documentation generation as part of toolbox publishing using projects, source control integration, and (from R2022b) the [MATLAB Build Tool](https://www.mathworks.com/help/matlab/matlab_prog/overview-of-matlab-build-tool.html).
 
@@ -16,7 +16,7 @@ https://github.com/mathworks/docmaker/releases/latest/download/MATLAB_DocMaker.m
 
 For specific versions, replace `latest` with the version tag, e.g. `v1.0.0` for version 1.0.0. You can download the installer using [`websave`](https://www.mathworks.com/help/matlab/ref/websave.html), and then install the toolbox using [`matlab.addons.install`](https://www.mathworks.com/help/matlab/ref/matlab.addons.install.html).
 
-A better option is to use a package manager such as [Package Jockey](https://insidelabs-git.mathworks.com/dsampson/pj) from [MathWorks Consulting](https://www.mathworks.com/consulting/).
+A better option is to use a package manager such as [MATLAB Package Manager](https://www.mathworks.com/help/matlab/share-and-distribute-software.html) (with MATLAB, from R2026b) or [Package Jockey](https://insidelabs-git.mathworks.com/dsampson/pj) (from [MathWorks Consulting](https://www.mathworks.com/consulting/), from R2021b).
 
 Check that DocMaker is available using `ver`.
 

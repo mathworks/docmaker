@@ -3,10 +3,11 @@
 ## Version 0.9.0
 
 * Added support for local Markdown conversion using [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji)
-* Added `Converter` option to `docconvert`, `docindex`, and `DocMakerTask`: `cmark` (local, default), `github` (GitHub Markdown API), or `gitlab` (GitLab Markdown API)
+* Added `MathMode` option to `docconvert` and `DocMakerTask`: options are `off` (treat math as ordinary Markdown, default), `plain` (preserve math without typesetting), or `typeset` (render math); this replaces the former option `Interpreter`.
+* Added `Converter` option to `docconvert`, `docindex`, and `DocMakerTask`: options are `cmark` (local, default), `github` (GitHub Markdown API), or `gitlab` (GitLab Markdown API)
 * Unified environment variable and MATLAB Secret names for Markdown API settings: `DOCMAKER_GITHUB_HOSTNAME` and `DOCMAKER_GITHUB_TOKEN` for GitHub, `DOCMAKER_GITLAB_HOSTNAME` and `DOCMAKER_GITLAB_TOKEN` for GitLab
-* Replaced `Interpreter` with `MathMode`: `off` (default) treats math as ordinary Markdown; `plain` preserves math without typesetting; and `typeset` renders math
-* Replaced MathJax with [KaTeX](https://katex.org/) as math renderer
+* Switched math typesetting to [KaTeX](https://katex.org/); replaces MathJax
+* Added documentation on [math](math.md) and [emoji support](emoji.md)
 
 ## Version 0.8.0
 
@@ -19,7 +20,7 @@
 * Added support for private GitHub and GitLab instances
 * Updated build automation documentation :page_with_curl:
 * Added Markdown conversion documentation :page_with_curl:
-* Automated release process on GitHub :infinity:
+* Automated release process on GitHub :gear:
 
 ## Version 0.6.0
 

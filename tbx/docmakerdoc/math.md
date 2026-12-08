@@ -1,4 +1,4 @@
-# Math support
+# Math support :1234:
 
 DocMaker can preserve math source or render expressions with [KaTeX](https://katex.org/). Math recognition depends on the [Markdown converter](conversion.md).
 
