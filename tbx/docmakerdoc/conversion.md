@@ -26,7 +26,7 @@ GitHub Markdown API requires network access and sends document contents to GitHu
 
 ### Math support
 
-GitHub Markdown API does not recognize math.  DocMaker includes a simple math scanner to support math modes `plain` and `typeset`.
+GitHub Markdown API does not recognize math. DocMaker scans for math before conversion to support `MathMode="plain"` and `MathMode="typeset"`; see [math support](math.md).
 
 ### Emoji support
 

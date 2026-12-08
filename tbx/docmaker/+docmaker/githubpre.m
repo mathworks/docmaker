@@ -1,11 +1,11 @@
-function [md, s] = githubpre( md, options )
+function [md, s, mathInfo] = githubpre( md, options )
 %docmaker.githubpre  Preprocess Markdown for GitHub Markdown API
 %
 %   pmd = docmaker.githubpre(md) preprocesses Markdown md.
 %
 %   pmd = docmaker.githubpre(md,...,"MathMode",m) also selects how math
 %   is handled. For "off", md is unchanged. For "plain" and "typeset",
-%   dollar-delimited math is replaced with tokens before conversion.
+%   recognized math is replaced with tokens before conversion.
 %
 %   [pmd,s] = docmaker.githubpre(...) also returns a struct s whose field
 %   names are the tokens and whose values are the original math source,
@@ -14,10 +14,14 @@ function [md, s] = githubpre( md, options )
 %   XML. No tokens are returned when MathMode is "off" or no math is
 %   recognized.
 %
-%   The recognizer handles inline $...$ and display $$...$$ math using
-%   Pandoc-style delimiter boundaries. Inline math can wrap across lines;
-%   blank lines terminate inline and display math. It skips inline, fenced,
-%   and indented code. Backtick math is not recognized.
+%   [pmd,s,mathInfo] = docmaker.githubpre(...) also returns a struct with
+%   each token's math type and delimiter-free formula. Pass mathInfo to
+%   githubpost for typesetting multiline math inside lists and blockquotes.
+%   The original source in s is unchanged.
+%
+%   docmaker.findmath recognizes dollar and dollar-backtick math, dedicated
+%   display blocks, and fenced math blocks. Ordinary code and other excluded
+%   Markdown contexts are left for the converter to process.
 %
 %   See also docmaker.apimd2html, docmaker.md2xml
 
@@ -30,12 +34,13 @@ arguments
 end
 
 s = struct();
+mathInfo = struct();
 if options.MathMode == "off"
     % Leave Markdown unchanged so the converter applies ordinary semantics.
     return
 end
 
-[startPos, endPos, ~] = docmaker.findmath( md );
+[startPos, endPos, mathType, contentPos] = docmaker.findmath( md );
 if isempty( startPos )
     return
 end
@@ -55,6 +60,16 @@ for ii = 1:numEquations
     token = tokens{ii};
     % Preserve the exact delimited source for XML restoration after parsing.
     s.(token) = string( source(startPos(ii):endPos(ii)) );
+    if nargout > 2 && options.MathMode == "typeset"
+        formula = string( source(contentPos{ii}) );
+        formula = regexprep( formula, '\r\n|\r', newline() );
+        if ismember( source(startPos(ii)), '`~' ) && ...
+                strlength( formula ) > 0 && ~endsWith( formula, newline() )
+            % Fenced code has a final LF even when its source ends at EOF.
+            formula = formula + newline();
+        end
+        mathInfo.(token) = struct( "type", mathType(ii), "formula", formula );
+    end
     outputParts{2*ii} = token;
     lastPosition = endPos(ii) + 1;
 end

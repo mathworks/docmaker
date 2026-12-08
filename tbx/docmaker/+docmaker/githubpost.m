@@ -10,6 +10,10 @@ function githubpost( doc, s, options )
 %   in text as structured math spans for KaTeX. Tokens in attributes and
 %   comments are restored as their original source text.
 %
+%   docmaker.githubpost(...,"MathInfo",mathInfo) uses the third output of
+%   githubpre to preserve math types and remove Markdown container prefixes
+%   from multiline formulas. Plain restoration still uses the source in s.
+%
 %   See also docmaker.githubpre, docmaker.html2xml, docmaker.md2xml
 
 %   Copyright 2026 The MathWorks, Inc.
@@ -19,6 +23,7 @@ arguments
     s (1,1) struct
     options.MathMode (1,1) string {mustBeMember( ...
         options.MathMode, ["off", "plain", "typeset"])} = "off"
+    options.MathInfo (1,1) struct = struct()
 end
 
 % GitHub MATLAB blocks already have the required highlight classes
@@ -35,8 +40,18 @@ end
 % Restore equation source after converter-specific processing
 tokens = fieldnames( s );
 for ii = 1:numel( tokens )
-    restoreToken( doc, tokens{ii}, s.(tokens{ii}), ...
-        options.MathMode == "typeset" )
+    token = tokens{ii};
+    formula = "";
+    style = "";
+    if options.MathMode == "typeset" && isfield( options.MathInfo, token )
+        info = options.MathInfo.(token);
+        formula = info.formula;
+        style = info.type;
+    elseif options.MathMode == "typeset"
+        [formula, style] = mathFormula( s.(token) );
+    end
+    restoreToken( doc, token, s.(token), ...
+        options.MathMode == "typeset", formula, style )
 end
 
 end % githubpost
@@ -197,12 +212,12 @@ parent.removeChild( emphasis );
 
 end % unwrapEmphasis
 
-function restoreToken( node, token, replacement, structured )
+function restoreToken( node, token, replacement, structured, formula, style )
 %restoreToken  Restore source text or insert math spans at token positions
 
 nodeType = node.getNodeType();
 if structured && (nodeType == 3 || nodeType == 4)
-    insertMathSpans( node, token, replacement )
+    insertMathSpans( node, token, formula, style )
     return
 end
 if nodeType == 3 || nodeType == 4 || nodeType == 8
@@ -216,34 +231,25 @@ elseif nodeType == 2
 elseif nodeType == 1
     attributes = node.getAttributes();
     for ii = 0:attributes.Length-1
-        restoreToken( attributes.item( ii ), token, replacement, false )
+        restoreToken( attributes.item( ii ), token, replacement, false, formula, style )
     end
 end
 
 % Take a snapshot because inserting spans replaces the original text node.
 children = docmaker.list2array( node.getChildNodes() );
 for ii = 1:numel( children )
-    restoreToken( children(ii), token, replacement, structured )
+    restoreToken( children(ii), token, replacement, structured, formula, style )
 end
 
 end % restoreToken
 
-function insertMathSpans( node, token, source )
+function insertMathSpans( node, token, formula, style )
 %insertMathSpans  Split text around tokens without parsing TeX as markup
 
 text = char( node.getData() );
 positions = strfind( text, token );
 if isempty( positions ), return, end
 
-if startsWith( source, "$$" )
-    style = "display";
-    width = 2;
-else
-    style = "inline";
-    width = 1;
-end
-source = char( source );
-formula = source(width+1:end-width);
 doc = node.getOwnerDocument();
 parent = node.getParentNode();
 nextPosition = 1;
@@ -266,3 +272,31 @@ end
 parent.removeChild( node );
 
 end % insertMathSpans
+
+function [formula, style] = mathFormula( source )
+%mathFormula  Remove math delimiters while retaining literal TeX contents
+
+source = regexprep( char( source ), '\r\n|\r', newline() );
+fence = regexp( source, '^(`{3,}|~{3,})[^\n]*(?:\n|$)', 'tokens', 'once' );
+if ~isempty( fence )
+    style = "display";
+    first = regexp( source, '\n', 'once' );
+    if isempty( first ), formula = ''; return, end
+    formula = source(first+1:end);
+    closer = ['(?:^|(?<=\n)) {0,3}', fence{1}(1), '{', ...
+        num2str( numel( fence{1} ) ), ',}[ \t]*$'];
+    formula = regexprep( formula, closer, '' );
+    if ~isempty( formula ) && formula(end) ~= newline()
+        formula(end+1) = newline();
+    end
+else
+    width = 1 + startsWith( source, '$$' );
+    types = ["inline", "display"];
+    style = types(width);
+    formula = source(width+1:end-width);
+    if startsWith( formula, '`' ) && endsWith( formula, '`' )
+        formula = formula(2:end-1);
+    end
+end
+
+end % mathFormula

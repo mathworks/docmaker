@@ -40,7 +40,7 @@ end
 % Preprocess Markdown for hosted converters
 switch options.Converter
     case "github"
-        [pmd, s] = docmaker.githubpre( md, ...
+        [pmd, s, mathInfo] = docmaker.githubpre( md, ...
             "MathMode", options.MathMode );
     case "gitlab"
         [pmd, s] = docmaker.gitlabpre( md, ...
@@ -74,7 +74,8 @@ switch options.Converter
     case "cmark"
         docmaker.cmarkpost( doc, "MathMode", options.MathMode )
     case "github"
-        docmaker.githubpost( doc, s, "MathMode", options.MathMode )
+        docmaker.githubpost( doc, s, "MathMode", options.MathMode, ...
+            "MathInfo", mathInfo )
     case "gitlab"
         docmaker.gitlabpost( doc, s, "MathMode", options.MathMode )
 end
