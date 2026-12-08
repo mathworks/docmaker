@@ -24,41 +24,70 @@ Cmark recognizes math while parsing Markdown, before emphasis, links, or emoji c
 
 ### Inline and display math
 
-Use single dollars for an expression within a sentence:
+Each example shows the Markdown input followed by its rendered result. The
+input is fenced so it stays literal; the result is live math when the docs are
+built with `MathMode` `typeset`.
 
-```text
-The hypotenuse is $c = \sqrt{a^2 + b^2}$.
+Markdown input:
+
+```markdown
+Lorem ipsum dolor sit amet. The distance $r = \sqrt{x^2 + y^2}$ and angle
+$\theta = \operatorname{atan2}(y,x)$ fit within the sentence.
 ```
 
-Use double dollars for a centered display expression. They can surround an expression within a paragraph or appear on separate lines:
+Rendered result:
 
-```text
-The result is $$E = mc^2$$.
+Lorem ipsum dolor sit amet. The distance $r = \sqrt{x^2 + y^2}$ and angle
+$\theta = \operatorname{atan2}(y,x)$ fit within the sentence.
 
+Use double dollars for a centered display expression. They can surround an
+expression within a paragraph or appear on separate lines.
+
+Markdown input:
+
+```markdown
+The roots of a quadratic equation are
 $$
-\frac{a_i}{b_j} = c
+\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
 $$
 ```
 
-Inline dollar math must have no whitespace immediately after its opening dollar or before its closing dollar, and its closing dollar must not be followed by a digit. Thus `$ x$`, `$x $`, and `$x$2` stay literal. These rules also keep prices such as `$20,000 and $30,000` as ordinary text. Escape literal dollars with `\$`, for example `The price is \$5.`
+Rendered result:
+
+The roots of a quadratic equation are
+
+$$
+\frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+
+Inline dollar math must have no whitespace immediately after its opening
+dollar or before its closing dollar, and its closing dollar must not be
+followed by a digit. Thus `$ x$`, `$x $`, and `$x$2` stay literal. These rules
+also keep prices such as `$20,000 and $30,000` as ordinary text. Escape literal
+dollars with `\$`, for example `The price is \$5.`
 
 Inline and display expressions can span source lines, but cannot cross blank lines or Markdown container boundaries. A display block with delimiter-only `$$` lines requires nonblank content and a closing delimiter; otherwise it falls back to ordinary Markdown.
 
 ### Backtick math
 
-GitLab-style backtick math uses an enclosing backtick pair inside the dollars. It protects internal dollars from ending the expression:
+GitLab-style backtick math uses an enclosing backtick pair inside the dollars.
+It protects internal dollars from ending the expression. For example, a
+literal price can appear in a formula.
 
 ```text
-Inline: $`\text{price: \$5} + x_i`$.
-
-Display: $$`\sum_{i=1}^{n} x_i`$$.
+The total is $`\text{price: \$5} + x_i`$.
 ```
+
+Rendered result:
+
+The total is $`\text{price: \$5} + x_i`$.
 
 The inline form permits a digit immediately after the closing delimiter, so ``$`x`$2`` renders mathematical x followed by an ordinary 2. One enclosing backtick pair is syntax and is removed before typesetting; additional backticks remain formula text. Inline contents must be nonempty. Whitespace and line breaks are preserved, but blank lines and Markdown container boundaries end an expression. Literal dollars still use `\$` in the LaTeX source passed to KaTeX.
 
 ### Fenced math blocks
 
-A fenced block labeled `math` is display math:
+A fenced block labeled `math` is display math. This aligned system is adapted
+from the demo page:
 
 ````text
 ```math
@@ -69,18 +98,40 @@ d &= e + f
 ```
 ````
 
+Rendered result:
+
+$$
+\begin{aligned}
+2x+y &= 5 \\
+x-y &= 1
+\end{aligned}
+$$
+
 Backtick and tilde fences are supported, including fences longer than three characters. Blank lines are allowed inside the block. An unclosed fence extends to the end of its Markdown container. In plain mode, the block is emitted as dollar-delimited display source; in typeset mode, KaTeX renders it as display math.
 
 ### Markdown contexts
 
-Math works in headings, paragraphs, lists, blockquotes, link labels, and table cells. Ordinary code spans, indented code, and fences with other labels stay code. For example:
+Math works in headings, paragraphs, lists, blockquotes, link labels, and table
+cells. This source shows math in a list, a quote, and a table. Ordinary code
+spans, indented code, and fences with other labels stay code.
 
-```text
+```markdown
 - A list item containing $x_i + y_j$.
 > A quoted result: $a^2 + b^2 = c^2$.
-[The result $x_i$](result.md)
-Literal code: `$x_i$`.
+| Topic | Formula |
+| --- | --- |
+| Sum | $a_i + b_i = c_i$ |
 ```
+
+Rendered result:
+
+- A list item containing $x_i + y_j$.
+
+> A quoted result: $a^2 + b^2 = c^2$.
+
+| Topic | Formula |
+| --- | --- |
+| Sum | $a_i + b_i = c_i$ |
 
 Inside GFM table cells, escape pipe characters as `\|`. Math source retains its whitespace and line breaks, with line endings normalized to LF. The alternate TeX delimiters `\(...\)` and `\[...\]` are not recognized.
 
