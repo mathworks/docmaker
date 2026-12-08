@@ -96,8 +96,13 @@ end % tbxname
 function checkTask( c )
 % Identify code and project issues
 
+p = currentProject();
+
 % Check code
-t = matlab.buildtool.tasks.CodeIssuesTask( c.Plan.RootFolder, ...
+% Analyze project MATLAB files, excluding scratch files and build artifacts.
+files = string( {p.Files.Path} );
+files = files( endsWith( files, ".m" ) );
+t = matlab.buildtool.tasks.CodeIssuesTask( files, ...
     "Configuration", "factory", ...
     "IncludeSubfolders", true, ...
     "WarningThreshold", 0 );
@@ -105,7 +110,6 @@ t.analyze( c )
 fprintf( 1, "** Code checks passed\n" )
 
 % Check project
-p = currentProject();
 p.refreshSourceControl() % refresh status for project checks
 t = table( p.runChecks() );
 ok = t.Passed;
