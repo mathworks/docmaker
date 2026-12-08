@@ -8,7 +8,7 @@ Convert Markdown documents to HTML
 
 Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
-`docconvert(...,"Theme",t)` sets the theme `t`. Available themes are `light`, `dark`, and `auto` (responsive, default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
+`docconvert(...,"Theme",t)` sets the theme `t`. `Theme="light"` and `Theme="dark"` select a fixed theme; `Theme="auto"` selects a responsive theme (default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
 `docconvert(...,"Stylesheets",css)` includes the stylesheet(s) `css`.
 
@@ -16,9 +16,9 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 `docconvert(...,"Root",r)` publishes to the root folder `r`, placing stylesheets and scripts in the subfolder `resources`. The root folder must be a common ancestor of the Markdown documents. If not specified, the root folder is the lowest common ancestor.
 
-`docconvert(...,"MathMode",m)` selects how mathematical notation is handled. Available modes are `off` (ordinary Markdown, default), `plain` (preserve math source without typesetting), and `typeset` (render math in the generated HTML). Use single dollar signs `$...$` for inline math, and double dollar signs `$$...$$` for display math.
+`docconvert(...,"MathMode",m)` selects how mathematical notation is handled. `MathMode="off"` (default) treats math as ordinary Markdown, `MathMode="plain"` preserves math source without typesetting, and `MathMode="typeset"` renders math in the generated HTML. Use single dollar signs `$...$` for inline math, and double dollar signs `$$...$$` for display math.
 
-`docconvert(...,"Converter",c)` selects the Markdown converter `c`. Available converters are `cmark` (bundled cmark-gfm, default), `github` (GitHub Markdown API), and `gitlab` (GitLab Markdown API). See [Markdown conversion](conversion.md) for converter details, setup, platform support, and version details.
+`docconvert(...,"Converter",c)` selects the Markdown converter `c`. `Converter="cmark"` (default) uses bundled cmark-gfm; `Converter="github"` uses the GitHub Markdown API; and `Converter="gitlab"` uses the GitLab Markdown API. See [Markdown conversion](conversion.md) for converter details, setup, platform support, and version details.
 
 `[html,res] = docconvert(...)` returns the names of the HTML document(s) `html` and the resources folder `res` created.
 
@@ -36,7 +36,7 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 ## Math
 
-The local `cmark` converter recognizes math natively when `MathMode` is `plain` or `typeset`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `off` disables recognition for that conversion.
+The local `cmark` converter recognizes math natively when `MathMode="plain"` or `MathMode="typeset"`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `MathMode="off"` disables recognition for that conversion.
 
 Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar. The native renderer emits `$` in both plain and typeset modes.
 

@@ -14,9 +14,9 @@ Shortcodes expand in ordinary Markdown text, including headings, lists, blockquo
 
 ## Interaction with math support
 
-With `MathMode` `off`, cmark treats math notation as ordinary Markdown, so `$:smile:$` expands the shortcode to an emoji between two visible dollar signs.
+With `MathMode="off"`, cmark treats math notation as ordinary Markdown, so `$:smile:$` expands the shortcode to an emoji between two visible dollar signs.
 
-With `MathMode` `plain` or `typeset`, cmark preserves shortcodes inside recognized [math](math.md) as part of the formula source. It does not convert the shortcode to an emoji. For example, `$:smile:$` retains the characters `:smile:`.
+With `MathMode="plain"` or `MathMode="typeset"`, cmark preserves shortcodes inside recognized [math](math.md) as part of the formula source. It does not convert the shortcode to an emoji. For example, `$:smile:$` retains the characters `:smile:`.
 
 ___
 

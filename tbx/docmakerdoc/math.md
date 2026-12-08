@@ -26,7 +26,7 @@ Cmark recognizes math while parsing Markdown, before emphasis, links, or emoji c
 
 Each example shows the Markdown input followed by its rendered result. The
 input is fenced so it stays literal; the result is live math when the docs are
-built with `MathMode` `typeset`.
+built with `MathMode="typeset"`.
 
 Markdown input:
 
@@ -152,7 +152,7 @@ html = docmaker.cmarkmd2html("Inline: $x_i$", 3);
 
 Structured output represents that expression as `<span class="math" data-math-style="inline">x_i</span>`. Display expressions use `data-math-style="display"`. Span text preserves the LaTeX source without dollar delimiters or an enclosing backtick pair, with HTML escaping where needed. For example, ``$`x$y`$`` becomes `<span class="math" data-math-style="inline">x$y</span>`. A consumer must interpret structured spans to typeset them. Modes `1` and `2` preserve the original backtick/dollar delimiters. Mode `2` is retained for direct callers using a dollar-scanning consumer; DocMaker publishing uses structured output. Escapes inside formulas and ordinary code are preserved in all enabled modes.
 
-DocMaker publishing maps `MathMode="off"` to mode `0`, `"plain"` to `1`, and `"typeset"` to mode `3`; see [math options](docconvert.md#math). KaTeX renders the structured spans using bundled scripts, CSS, and fonts, without scanning ordinary prose dollars or fetching runtime assets from a CDN. The native renderer emits prose dollars directly; no temporary dollar-marker spans or math postprocessing are needed. Structured output previously used mode `2`; direct callers must now select `3`.
+DocMaker publishing maps `MathMode="off"` to mode `0`, `MathMode="plain"` to `1`, and `MathMode="typeset"` to mode `3`; see [math options](docconvert.md#math). KaTeX renders the structured spans using bundled scripts, CSS, and fonts, without scanning ordinary prose dollars or fetching runtime assets from a CDN. The native renderer emits prose dollars directly; no temporary dollar-marker spans or math postprocessing are needed. Structured output previously used mode `2`; direct callers must now select `3`.
 
 ### Comparison with GitLab output
 

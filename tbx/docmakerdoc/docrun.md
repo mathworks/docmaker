@@ -8,11 +8,11 @@ Run MATLAB code in HTML documents and insert output
 
 Multiple documents may also be specified using `docrun(html1,html2,...)`.
  
-`docrun(...,"Level",n)` specifies the batching level `n`. With level 0 (default), all blocks in a document are run in a single batch. With level `n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With level 7, each block is run as a separate batch.
+`docrun(...,"Level",n)` specifies the batching level `n`. With `Level=0` (default), all blocks in a document are run in a single batch. With `Level=n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With `Level=7`, each block is run as a separate batch.
 
 `docrun(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
-`docrun(...,"Theme",t)` sets the theme `t`. Available themes are `none` (as is, default), `light`, `dark`, and `auto` (responsive). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
+`docrun(...,"Theme",t)` sets the theme `t`. `Theme="none"` (default) uses the current MATLAB mode; `Theme="light"` and `Theme="dark"` select a fixed theme; and `Theme="auto"` selects a responsive theme. For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
 `html = docrun(...)` returns the names of the HTML document(s) modified.
 
@@ -59,7 +59,7 @@ generates output in light mode.
 ```matlab
 docrun("mickey/pluto.html","Theme","auto") 
 ```
-generates responsive output -- light in light mode, dark in dark mode. If `Theme` is not specified -- or is specified as `none` -- then output is generated in the current MATLAB mode.
+generates responsive output -- light in light mode, dark in dark mode. If `Theme` is not specified -- or `Theme="none"` -- then output is generated in the current MATLAB mode.
 
 ```matlab
 docrun("mickey/pluto.html","FigureSize",[600 400]) 

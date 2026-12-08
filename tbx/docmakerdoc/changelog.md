@@ -3,11 +3,11 @@
 ## Version 0.9.0
 
 * Added support for local Markdown conversion using [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji)
-* Added `MathMode` option to `docconvert` and `DocMakerTask`: options are `off` (treat math as ordinary Markdown, default), `plain` (preserve math without typesetting), or `typeset` (render math); this replaces the former option `Interpreter`.
-* Added `Converter` option to `docconvert`, `docindex`, and `DocMakerTask`: options are `cmark` (local, default), `github` (GitHub Markdown API), or `gitlab` (GitLab Markdown API)
+* Added `MathMode` option to `docconvert` and `DocMakerTask`: `MathMode="off"` treats math as ordinary Markdown (default), `MathMode="plain"` preserves math without typesetting, and `MathMode="typeset"` renders math; this replaces the former option `Interpreter`
+* Added `Converter` option to `docconvert`, `docindex`, and `DocMakerTask`: `Converter="cmark"` uses bundled cmark-gfm (default), `Converter="github"` uses the GitHub Markdown API, and `Converter="gitlab"` uses the GitLab Markdown API
 * Unified environment variable and MATLAB Secret names for Markdown API settings: `DOCMAKER_GITHUB_HOSTNAME` and `DOCMAKER_GITHUB_TOKEN` for GitHub, `DOCMAKER_GITLAB_HOSTNAME` and `DOCMAKER_GITLAB_TOKEN` for GitLab
-* Switched math typesetting to [KaTeX](https://katex.org/); replaces MathJax
-* Added documentation on [math](math.md) and [emoji support](emoji.md)
+* Switched math typesetting to [KaTeX](https://katex.org/), replacing MathJax; switched converter output from dollar-delimited math to structured math spans for more reliable math rendering
+* Added documentation on [math](math.md) and [emoji](emoji.md) support
 
 ## Version 0.8.0
 
