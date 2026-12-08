@@ -56,7 +56,7 @@ $$
 $$
 ```
 
-Math source retains whitespace and line breaks, with line endings normalized to LF by cmark. Inside GFM table cells, escape pipe characters as `\|`; native math preserves that backslash as part of the LaTeX source. Backticks inside ordinary dollar math remain literal source unless they form the enclosing backtick pair described above. The `\(...\)` and `\[...\]` delimiters are not recognized. GitHub support remains best-effort; GitLab uses its own math syntax and converter output.
+Math source retains whitespace and line breaks, with line endings normalized to LF by cmark. Inside table cells, escape pipe characters as `\|`; native math preserves that backslash as part of the LaTeX source. Backticks inside ordinary dollar math remain literal source unless they form the enclosing backtick pair described above. The `\(...\)` and `\[...\]` delimiters are not recognized. GitHub support remains best-effort; GitLab uses its own math syntax and converter output.
 
 ## Examples
 

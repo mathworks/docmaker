@@ -18,7 +18,7 @@ For example:
 docconvert("guide.md", "MathMode", "typeset") 
 ```
 
-## Cmark syntax
+## Syntax
 
 Cmark recognizes math while parsing Markdown, before emphasis, links, or emoji can alter the expression. Expressions use LaTeX notation supported by [KaTeX](https://katex.org/).
 
@@ -28,14 +28,14 @@ Each example shows the Markdown input followed by its rendered result. The
 input is fenced so it stays literal; the result is live math when the docs are
 built with `MathMode="typeset"`.
 
-Markdown input:
+**Markdown input:**
 
 ```markdown
 Lorem ipsum dolor sit amet. The distance $r = \sqrt{x^2 + y^2}$ and angle
 $\theta = \operatorname{atan2}(y,x)$ fit within the sentence.
 ```
 
-Rendered result:
+**Rendered result:**
 
 Lorem ipsum dolor sit amet. The distance $r = \sqrt{x^2 + y^2}$ and angle
 $\theta = \operatorname{atan2}(y,x)$ fit within the sentence.
@@ -43,7 +43,7 @@ $\theta = \operatorname{atan2}(y,x)$ fit within the sentence.
 Use double dollars for a centered display expression. They can surround an
 expression within a paragraph or appear on separate lines.
 
-Markdown input:
+**Markdown input:**
 
 ```markdown
 The roots of a quadratic equation are
@@ -52,7 +52,7 @@ $$
 $$
 ```
 
-Rendered result:
+**Rendered result:**
 
 The roots of a quadratic equation are
 
@@ -70,24 +70,52 @@ Inline and display expressions can span source lines, but cannot cross blank lin
 
 ### Backtick math
 
-GitLab-style backtick math uses an enclosing backtick pair inside the dollars.
-It protects internal dollars from ending the expression. For example, a
-literal price can appear in a formula.
+Backtick math changes how DocMaker recognizes math boundaries. The backtick
+pair inside the dollar delimiters protects the expression from an inner
+`$` closing it. Cmark removes that pair before it emits the formula in a
+structured span; KaTeX then applies the usual LaTeX rules to the formula.
 
-```text
+Ordinary inline math rejects a digit immediately after the closing dollar.
+Backtick math allows it:
+
+**Markdown input:**
+
+```markdown
+Ordinary: $x$2
+
+Backtick: $`x`$2
+```
+
+**Rendered result:**
+
+Ordinary: $x$2
+
+Backtick: $`x`$2
+
+Backticks affect cmark's delimiter recognition; they do not change LaTeX
+escaping. In this second example, `\$` tells KaTeX to typeset a literal
+currency symbol after cmark has removed the backtick pair.
+
+**Markdown input:**
+
+```markdown
 The total is $`\text{price: \$5} + x_i`$.
 ```
 
-Rendered result:
+**Rendered result:**
 
 The total is $`\text{price: \$5} + x_i`$.
 
-The inline form permits a digit immediately after the closing delimiter, so ``$`x`$2`` typesets x followed by an ordinary 2. One enclosing backtick pair is syntax and is removed before typesetting; additional backticks remain formula text. Inline contents must be nonempty. Whitespace and line breaks are preserved, but blank lines and Markdown container boundaries end an expression. Literal dollars still use `\$` in the LaTeX source passed to KaTeX.
+One enclosing backtick pair is syntax and is removed before typesetting;
+additional backticks remain formula text. Inline contents must be nonempty.
+Whitespace and line breaks are preserved, but blank lines and Markdown
+container boundaries end an expression.
 
 ### Fenced math blocks
 
-A fenced block labeled `math` is display math. This aligned system is adapted
-from the demo page:
+A fenced block labeled `math` is display math:
+
+**Markdown input:**
 
 ````text
 ```math
@@ -98,7 +126,7 @@ d &= e + f
 ```
 ````
 
-Rendered result:
+**Rendered result:**
 
 $$
 \begin{aligned}
@@ -115,6 +143,8 @@ Math works in headings, paragraphs, lists, blockquotes, link labels, and table
 cells. This source shows math in a list, a quote, and a table. Ordinary code
 spans, indented code, and fences with other labels stay code.
 
+**Markdown input:**
+
 ```markdown
 - A list item containing $x_i + y_j$.
 > A quoted result: $a^2 + b^2 = c^2$.
@@ -123,7 +153,7 @@ spans, indented code, and fences with other labels stay code.
 | Sum | $a_i + b_i = c_i$ |
 ```
 
-Rendered result:
+**Rendered result:**
 
 - A list item containing $x_i + y_j$.
 
@@ -133,7 +163,7 @@ Rendered result:
 | --- | --- |
 | Sum | $a_i + b_i = c_i$ |
 
-Inside GFM table cells, escape pipe characters as `\|`. Math source retains its whitespace and line breaks, with line endings normalized to LF. The alternate TeX delimiters `\(...\)` and `\[...\]` are not recognized.
+Inside table cells, escape pipe characters as `\|`. Math source retains its whitespace and line breaks, with line endings normalized to LF. The alternate TeX delimiters `\(...\)` and `\[...\]` are not recognized.
 
 ## Native math output
 
