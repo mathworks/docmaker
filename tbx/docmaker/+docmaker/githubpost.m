@@ -2,12 +2,13 @@ function githubpost( doc, s, options )
 %docmaker.githubpost  Postprocess XML from GitHub Markdown API
 %
 %   docmaker.githubpost(doc,s) modifies the XML document doc in place. It
-%   restores escaped-dollar tokens described by s.
+%   restores equation tokens from the token-to-source map s.
 %
 %   docmaker.githubpost(...,"MathMode","plain") also replaces Markdown
 %   emphasis tags with underscores inside dollar-delimited expressions.
-%   Escaped dollars are restored as "$" for "off" or "plain", and as
-%   "\$" for "typeset".
+%   The same repair is used for "typeset", which restores equation tokens
+%   in text as structured math spans for KaTeX. Tokens in attributes and
+%   comments are restored as their original source text.
 %
 %   See also docmaker.githubpre, docmaker.html2xml, docmaker.md2xml
 
@@ -31,15 +32,11 @@ switch options.MathMode
         % Do not repair Markdown emphasis in off mode.
 end
 
-% Restore escaped dollar signs
-if s.escapedDollarToken ~= ""
-    switch options.MathMode
-        case "typeset"
-            replacement = "\$";
-        case {"off", "plain"}
-            replacement = "$";
-    end
-    restoreToken( doc, s.escapedDollarToken, replacement )
+% Restore equation source after converter-specific processing
+tokens = fieldnames( s );
+for ii = 1:numel( tokens )
+    restoreToken( doc, tokens{ii}, s.(tokens{ii}), ...
+        options.MathMode == "typeset" )
 end
 
 end % githubpost
@@ -200,10 +197,14 @@ parent.removeChild( emphasis );
 
 end % unwrapEmphasis
 
-function restoreToken( node, token, replacement )
-%restoreToken  Restore escaped-dollar tokens in XML content
+function restoreToken( node, token, replacement, structured )
+%restoreToken  Restore source text or insert math spans at token positions
 
 nodeType = node.getNodeType();
+if structured && (nodeType == 3 || nodeType == 4)
+    insertMathSpans( node, token, replacement )
+    return
+end
 if nodeType == 3 || nodeType == 4 || nodeType == 8
     node.setData( char( replace( string( node.getData() ), ...
         token, replacement ) ) )
@@ -215,13 +216,53 @@ elseif nodeType == 2
 elseif nodeType == 1
     attributes = node.getAttributes();
     for ii = 0:attributes.Length-1
-        restoreToken( attributes.item( ii ), token, replacement )
+        restoreToken( attributes.item( ii ), token, replacement, false )
     end
 end
 
-children = node.getChildNodes();
-for ii = 0:children.Length-1
-    restoreToken( children.item( ii ), token, replacement )
+% Take a snapshot because inserting spans replaces the original text node.
+children = docmaker.list2array( node.getChildNodes() );
+for ii = 1:numel( children )
+    restoreToken( children(ii), token, replacement, structured )
 end
 
 end % restoreToken
+
+function insertMathSpans( node, token, source )
+%insertMathSpans  Split text around tokens without parsing TeX as markup
+
+text = char( node.getData() );
+positions = strfind( text, token );
+if isempty( positions ), return, end
+
+if startsWith( source, "$$" )
+    style = "display";
+    width = 2;
+else
+    style = "inline";
+    width = 1;
+end
+source = char( source );
+formula = source(width+1:end-width);
+doc = node.getOwnerDocument();
+parent = node.getParentNode();
+nextPosition = 1;
+for ii = 1:numel( positions )
+    position = positions(ii);
+    if position > nextPosition
+        parent.insertBefore( ...
+            doc.createTextNode( text(nextPosition:position-1) ), node );
+    end
+    span = doc.createElement( "span" );
+    span.setAttribute( "class", "math" );
+    span.setAttribute( "data-math-style", style );
+    span.appendChild( doc.createTextNode( formula ) );
+    parent.insertBefore( span, node );
+    nextPosition = position + numel( token );
+end
+if nextPosition <= numel( text )
+    parent.insertBefore( doc.createTextNode( text(nextPosition:end) ), node );
+end
+parent.removeChild( node );
+
+end % insertMathSpans

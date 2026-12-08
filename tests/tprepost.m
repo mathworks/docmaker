@@ -5,107 +5,461 @@ classdef tprepost < matlab.unittest.TestCase
 
     methods ( Test )
 
-        function tGithubpreChoosesCollisionFreeToken( testCase )
+        function tFindmathReturnsColumnRanges( testCase )
 
-            markdown = "DOCMAKER_ESCAPED_DOLLAR and \$5";
-            [actual, s] = docmaker.githubpre( markdown );
+            markdown = "A $x$ then $$y^2$$.";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, [3; 12] )
+            testCase.verifyEqual( endPos, [5; 18] )
+            testCase.verifyEqual( mathType, ["inline"; "display"] )
+
+        end % tFindmathReturnsColumnRanges
+
+        function tFindmathReturnsEmptyColumns( testCase )
+
+            [startPos, endPos, mathType] = docmaker.findmath( "no math" );
+
+            testCase.verifyEqual( startPos, zeros( 0, 1 ) )
+            testCase.verifyEqual( endPos, zeros( 0, 1 ) )
+            testCase.verifyEqual( mathType, strings( 0, 1 ) )
+
+        end % tFindmathReturnsEmptyColumns
+
+        function tFindmathAcceptsEmptyMarkdown( testCase )
+
+            [startPos, endPos, mathType] = docmaker.findmath( "" );
+
+            testCase.verifyEqual( startPos, zeros( 0, 1 ) )
+            testCase.verifyEqual( endPos, zeros( 0, 1 ) )
+            testCase.verifyEqual( mathType, strings( 0, 1 ) )
+
+        end % tFindmathAcceptsEmptyMarkdown
+
+        function tFindmathSeparatesCurrencyFromMath( testCase )
+
+            markdown = "$2390985 and $2+2$";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, 14 )
+            testCase.verifyEqual( endPos, 18 )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathSeparatesCurrencyFromMath
+
+        function tFindmathReconsidersInvalidClosers( testCase )
+
+            markdown = "$bad $good$";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, 6 )
+            testCase.verifyEqual( endPos, 11 )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathReconsidersInvalidClosers
+
+        function tFindmathRejectsInvalidInlineBoundaries( testCase )
+
+            markdown = "$ x$" + newline() + newline() + ...
+                "$x $" + newline() + newline() + "$x$2";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEmpty( startPos )
+            testCase.verifyEmpty( endPos )
+            testCase.verifyEmpty( mathType )
+
+        end % tFindmathRejectsInvalidInlineBoundaries
+
+        function tFindmathAllowsDigitAfterDisplayMath( testCase )
+
+            [startPos, endPos, mathType] = docmaker.findmath( "$$x$$2" );
+
+            testCase.verifyEqual( startPos, 1 )
+            testCase.verifyEqual( endPos, 5 )
+            testCase.verifyEqual( mathType, "display" )
+
+        end % tFindmathAllowsDigitAfterDisplayMath
+
+        function tFindmathPreservesMultilineInlineSource( testCase )
+
+            markdown = "$a_i +" + newline() + " b_j +" + ...
+                newline() + " c$";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, 1 )
+            testCase.verifyEqual( endPos, numel( char( markdown ) ) )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathPreservesMultilineInlineSource
+
+        function tFindmathPreservesDisplaySourceWithCRLF( testCase )
+
+            lineBreak = string( char( 13 ) ) + newline();
+            markdown = "$$" + lineBreak + "\frac{a_i}{b_j}" + ...
+                lineBreak + "$$";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, 1 )
+            testCase.verifyEqual( endPos, numel( char( markdown ) ) )
+            testCase.verifyEqual( mathType, "display" )
+
+        end % tFindmathPreservesDisplaySourceWithCRLF
+
+        function tFindmathRejectsBlankLinesWithinMath( testCase )
+
+            markdown = "$a" + newline() + newline() + "b$" + ...
+                newline() + newline() + "$$a" + newline() + ...
+                " " + string( char( 9 ) ) + newline() + "b$$";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEmpty( startPos )
+            testCase.verifyEmpty( endPos )
+            testCase.verifyEmpty( mathType )
+
+        end % tFindmathRejectsBlankLinesWithinMath
+
+        function tFindmathDoesNotCrossFencedCode( testCase )
+
+            markdown = "$a" + newline() + "````text" + newline() + ...
+                "code" + newline() + "`````" + newline() + "b$";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEmpty( startPos )
+            testCase.verifyEmpty( endPos )
+            testCase.verifyEmpty( mathType )
+
+        end % tFindmathDoesNotCrossFencedCode
+
+        function tFindmathDisplayDoesNotCrossFencedCode( testCase )
+
+            markdown = "$$a" + newline() + "~~~text" + newline() + ...
+                "code" + newline() + "~~~" + newline() + "b$$";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEmpty( startPos )
+            testCase.verifyEmpty( endPos )
+            testCase.verifyEmpty( mathType )
+
+        end % tFindmathDisplayDoesNotCrossFencedCode
+
+        function tFindmathBackslashDoesNotEscapeCodeCloser( testCase )
+
+            markdown = "`$hidden$\` $visible$";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, 13 )
+            testCase.verifyEqual( endPos, 21 )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathBackslashDoesNotEscapeCodeCloser
+
+        function tFindmathCodeSpanRequiresMatchingRun( testCase )
+
+            markdown = "``$hidden$`still hidden`` $visible$";
+            expectedStart = strfind( char( markdown ), '$visible$' );
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, expectedStart )
+            testCase.verifyEqual( endPos, expectedStart + 8 )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathCodeSpanRequiresMatchingRun
+
+        function tFindmathCodeSpanDoesNotCrossBlankLines( testCase )
+
+            markdown = "`text" + newline() + newline() + ...
+                "$x$" + newline() + "`";
+            expectedStart = strfind( char( markdown ), '$x$' );
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, expectedStart )
+            testCase.verifyEqual( endPos, expectedStart + 2 )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathCodeSpanDoesNotCrossBlankLines
+
+        function tFindmathCodeSpanDoesNotCrossCodeBlocks( testCase )
+
+            markdown = "`text" + newline() + "~~~" + newline() + ...
+                "code" + newline() + "~~~" + newline() + ...
+                "$x$" + newline() + "`";
+            expectedStart = strfind( char( markdown ), '$x$' );
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, expectedStart )
+            testCase.verifyEqual( endPos, expectedStart + 2 )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathCodeSpanDoesNotCrossCodeBlocks
+
+        function tFindmathTabOnlyLineSeparatesIndentedCode( testCase )
+
+            markdown = "text" + newline() + string( char( 9 ) ) + ...
+                newline() + "    $hidden$" + newline() + ...
+                newline() + "$visible$";
+            expectedStart = strfind( char( markdown ), '$visible$' );
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, expectedStart )
+            testCase.verifyEqual( endPos, expectedStart + 8 )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathTabOnlyLineSeparatesIndentedCode
+
+        function tFindmathSkipsMixedIndentedCode( testCase )
+
+            tab = string( char( 9 ) );
+            markdown = " " + tab + " " + tab + "$hidden$" + ...
+                newline() + newline() + "$visible$";
+            expectedStart = strfind( char( markdown ), '$visible$' );
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, expectedStart )
+            testCase.verifyEqual( endPos, expectedStart + 8 )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathSkipsMixedIndentedCode
+
+        function tFindmathRequiresSufficientFenceCloser( testCase )
+
+            markdown = "````text" + newline() + "$hidden$" + ...
+                newline() + "```" + newline() + "$alsoHidden$" + ...
+                newline() + "`````" + newline() + "$visible$";
+            expectedStart = strfind( char( markdown ), '$visible$' );
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, expectedStart )
+            testCase.verifyEqual( endPos, expectedStart + 8 )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathRequiresSufficientFenceCloser
+
+        function tFindmathRespectsDollarEscapeParity( testCase )
+
+            markdown = "\$a\$ and \\$b$ and \\\$c\\\$ and \\\\$d$";
+            expectedStart = [strfind( char( markdown ), '$b$' ); ...
+                strfind( char( markdown ), '$d$' )];
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, expectedStart )
+            testCase.verifyEqual( endPos, expectedStart + 2 )
+            testCase.verifyEqual( mathType, ["inline"; "inline"] )
+
+        end % tFindmathRespectsDollarEscapeParity
+
+        function tFindmathPreservesEscapedDollarInsideMath( testCase )
+
+            markdown = "$a+\$b$";
+            [startPos, endPos, mathType] = docmaker.findmath( markdown );
+
+            testCase.verifyEqual( startPos, 1 )
+            testCase.verifyEqual( endPos, numel( char( markdown ) ) )
+            testCase.verifyEqual( mathType, "inline" )
+
+        end % tFindmathPreservesEscapedDollarInsideMath
+
+        function tGithubpreOffDoesNothing( testCase )
+
+            markdown = "literal \$5 and $x_i$";
+            [actual, s] = docmaker.githubpre( markdown, ...
+                "MathMode", "off" );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEmpty( fieldnames( s ) )
+
+        end % tGithubpreOffDoesNothing
+
+        function tGithubpreTokenizesEquations( testCase )
+
+            markdown = ...
+                "DOCMAKER_EQUATION_01 and $x_i$ and $$y^2$$";
+            [actual, s] = docmaker.githubpre( markdown, ...
+                "MathMode", "plain" );
+
+            testCase.verifyEqual( actual, ...
+                "DOCMAKER_EQUATION_01 and " + ...
+                "DOCMAKER_EQUATION_02 and " + ...
+                "DOCMAKER_EQUATION_03" )
+            testCase.verifyEqual( s.DOCMAKER_EQUATION_02, "$x_i$" )
+            testCase.verifyEqual( s.DOCMAKER_EQUATION_03, "$$y^2$$" )
+
+        end % tGithubpreTokenizesEquations
+
+        function tGithubprePlainAndTypesetMatch( testCase )
+
+            markdown = "$x_i + y_j$ and $$" + newline() + ...
+                "\\frac{a_i}{b_j}" + newline() + "$$";
+            [plain, plainState] = docmaker.githubpre( markdown, ...
+                "MathMode", "plain" );
+            [typeset, typesetState] = docmaker.githubpre( markdown, ...
+                "MathMode", "typeset" );
+
+            testCase.verifyEqual( plain, typeset )
+            testCase.verifyEqual( plainState, typesetState )
+            testCase.verifyEqual( ...
+                plainState.DOCMAKER_EQUATION_01, "$x_i + y_j$" )
+            testCase.verifyEqual( plainState.DOCMAKER_EQUATION_02, ...
+                "$$" + newline() + "\\frac{a_i}{b_j}" + newline() + "$$" )
+
+        end % tGithubprePlainAndTypesetMatch
+
+        function tGithubpreSkipsCodeAndInvalidDelimiters( testCase )
+
+            markdown = "$valid$ and `$inline$`" + newline() + newline() + ...
+                "    $indented$" + newline() + newline() + ...
+                "````text" + newline() + "$fenced$" + newline() + ...
+                "````" + newline() + "$x$2" + newline() + newline() + ...
+                "$ x$";
+            [actual, s] = docmaker.githubpre( markdown, ...
+                "MathMode", "typeset" );
+
+            testCase.verifyEqual( actual, ...
+                "DOCMAKER_EQUATION_1 and `$inline$`" + ...
+                newline() + newline() + "    $indented$" + ...
+                newline() + newline() + "````text" + newline() + ...
+                "$fenced$" + newline() + "````" + newline() + ...
+                "$x$2" + newline() + newline() + "$ x$" )
+            testCase.verifyEqual( s.DOCMAKER_EQUATION_1, "$valid$" )
+            testCase.verifyEqual( numel( fieldnames( s ) ), 1 )
+
+        end % tGithubpreSkipsCodeAndInvalidDelimiters
+
+        function tGithubpreMathNewlineRules( testCase )
+
+            inline = "$a +" + newline() + " b +" + newline() + " c$";
+            [inlinePmd, inlineState] = docmaker.githubpre( inline, ...
+                "MathMode", "plain" );
+
+            testCase.verifyEqual( inlinePmd, "DOCMAKER_EQUATION_1" )
+            testCase.verifyEqual( inlineState.DOCMAKER_EQUATION_1, inline )
+
+            display = "$$" + newline() + "a = b" + newline() + ...
+                newline() + "c = d" + newline() + "$$";
+            [displayPmd, displayState] = docmaker.githubpre( display, ...
+                "MathMode", "typeset" );
+
+            testCase.verifyEqual( displayPmd, display )
+            testCase.verifyEmpty( fieldnames( displayState ) )
+
+        end % tGithubpreMathNewlineRules
+
+        function tGithubpreRespectsBackslashParity( testCase )
+
+            markdown = ...
+                "\$a\$ and \\$b$ and \\\$c\\\$ and \\\\$d$";
+            [actual, s] = docmaker.githubpre( markdown, ...
+                "MathMode", "typeset" );
+
+            testCase.verifyEqual( actual, ...
+                "\$a\$ and \\DOCMAKER_EQUATION_01 and " + ...
+                "\\\$c\\\$ and \\\\DOCMAKER_EQUATION_02" )
+            testCase.verifyEqual( s.DOCMAKER_EQUATION_01, "$b$" )
+            testCase.verifyEqual( s.DOCMAKER_EQUATION_02, "$d$" )
+
+        end % tGithubpreRespectsBackslashParity
+
+        function tGithubpreTokensDoNotContainEachOther( testCase )
+
+            markdown = join( repmat( "$x$", 1, 13 ), " " );
+            [~, s] = docmaker.githubpre( markdown, "MathMode", "plain" );
+            token1 = "DOCMAKER_EQUATION_001";
+            token11 = "DOCMAKER_EQUATION_011";
+
+            testCase.verifyEqual( numel( fieldnames( s ) ), 13 )
+            testCase.verifyTrue( isfield( s, token1 ) )
+            testCase.verifyTrue( isfield( s, token11 ) )
+            testCase.verifyTrue( ...
+                isfield( s, "DOCMAKER_EQUATION_013" ) )
+            testCase.verifyFalse( contains( token1, token11 ) )
+            testCase.verifyFalse( contains( token11, token1 ) )
+
+        end % tGithubpreTokensDoNotContainEachOther
+
+        function tGithubpreExpandsTokenWidthForTotalCount( testCase )
+
+            markdown = join( repmat( "$x$", 1, 1000 ), " " );
+            [~, s] = docmaker.githubpre( markdown, "MathMode", "plain" );
+
+            testCase.verifyEqual( numel( fieldnames( s ) ), 1000 )
+            testCase.verifyTrue( isfield( s, "DOCMAKER_EQUATION_0001" ) )
+            testCase.verifyTrue( isfield( s, "DOCMAKER_EQUATION_1000" ) )
+            testCase.verifyEqual( s.DOCMAKER_EQUATION_1000, "$x$" )
+
+        end % tGithubpreExpandsTokenWidthForTotalCount
+
+        function tGithubpreLeavesEscapedDollarTextAlone( testCase )
+
+            markdown = "literal \$5 and \$x\$";
+            [actual, s] = docmaker.githubpre( markdown, ...
+                "MathMode", "plain" );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEmpty( fieldnames( s ) )
+
+        end % tGithubpreLeavesEscapedDollarTextAlone
+
+        function tGithubpostRestoresTokensAsXmlText( testCase )
+
+            html = "<p>DOCMAKER_EQUATION_1</p>";
+            source = "$x < y & z_i$";
+            s.DOCMAKER_EQUATION_1 = source;
+
+            plainDoc = testCase.parseTestXml( html );
+            docmaker.githubpost( plainDoc, s, "MathMode", "plain" )
+            plainParagraph = plainDoc.getElementsByTagName( "p" ).item( 0 );
+
+            typesetDoc = testCase.parseTestXml( html );
+            docmaker.githubpost( typesetDoc, s, "MathMode", "typeset" )
+            typesetParagraph = ...
+                typesetDoc.getElementsByTagName( "p" ).item( 0 );
 
             testCase.verifyEqual( ...
-                s.escapedDollarToken, "DOCMAKER_ESCAPED_DOLLARX" )
-            testCase.verifyEqual( actual, ...
-                "DOCMAKER_ESCAPED_DOLLAR and " + ...
-                s.escapedDollarToken + "5" )
+                string( plainParagraph.TextContent ), source )
+            testCase.verifyEqual( ...
+                string( typesetParagraph.TextContent ), "x < y & z_i" )
+            span = typesetParagraph.getElementsByTagName( "span" ).item( 0 );
+            testCase.verifyEqual( string( span.getAttribute( "class" ) ), "math" )
+            testCase.verifyEqual( ...
+                string( span.getAttribute( "data-math-style" ) ), "inline" )
 
-        end % tGithubpreChoosesCollisionFreeToken
+        end % tGithubpostRestoresTokensAsXmlText
 
-        function tGithubpreReturnsEmptyTokenWithoutEscapedDollars( testCase )
+        function tGithubpostTypesetPreservesContextAndAttributes( testCase )
 
-            markdown = "literal $5";
-            [actual, s] = docmaker.githubpre( markdown );
-
-            testCase.verifyEqual( actual, markdown )
-            testCase.verifyEqual( s.escapedDollarToken, "" )
-
-        end % tGithubpreReturnsEmptyTokenWithoutEscapedDollars
-
-        function tGitlabpreMasksDollarSignsWithComma( testCase )
-
-            markdown = "price $5 and $x$";
-            [actual, s] = docmaker.gitlabpre( markdown );
-
-            testCase.verifyEqual( actual, "price ,5 and ,x," )
-            testCase.verifyEqual( s.mathDollarPlaceholder, "," )
-
-        end % tGitlabpreMasksDollarSignsWithComma
-
-        function tGitlabpreUsesSemicolonWhenCommaOccurs( testCase )
-
-            markdown = "price, $5 and $x$";
-            [actual, s] = docmaker.gitlabpre( markdown );
-
-            testCase.verifyEqual( actual, "price, ;5 and ;x;" )
-            testCase.verifyEqual( s.mathDollarPlaceholder, ";" )
-
-        end % tGitlabpreUsesSemicolonWhenCommaOccurs
-
-        function tGitlabpreErrorsWhenNoPlaceholderIsAvailable( testCase )
-
-            markdown = "price,; $5";
-            testCase.verifyError( ...
-                @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:InvalidValue" )
-
-        end % tGitlabpreErrorsWhenNoPlaceholderIsAvailable
-
-        function tGitlabpreLeavesDollarFreeMarkdownUnchanged( testCase )
-
-            markdown = "price,; no dollar signs";
-            [actual, s] = docmaker.gitlabpre( markdown );
-
-            testCase.verifyEqual( actual, markdown )
-            testCase.verifyEqual( s.mathDollarPlaceholder, "" )
-
-        end % tGitlabpreLeavesDollarFreeMarkdownUnchanged
-
-        function tGitlabpreLeavesPlainModeMarkdownUnchanged( testCase )
-
-            markdown = "price $5 and $x$";
-            [actual, s] = docmaker.gitlabpre( ...
-                markdown, "MathMode", "plain" );
-
-            testCase.verifyEqual( actual, markdown )
-            testCase.verifyEqual( s.mathDollarPlaceholder, "" )
-
-        end % tGitlabpreLeavesPlainModeMarkdownUnchanged
-
-        function tGithubpostRestoresDollarForOff( testCase )
-
-            doc = testCase.parseTestXml( "<p>TOKEN</p>" );
-            s = struct( "escapedDollarToken", "TOKEN" );
-            docmaker.githubpost( doc, s );
-
-            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
-            testCase.verifyEqual( string( paragraph.TextContent ), "$" )
-
-        end % tGithubpostRestoresDollarForOff
-
-        function tGithubpostRestoresEscapedDollarForTypeset( testCase )
-
-            doc = testCase.parseTestXml( "<p>TOKEN</p>" );
-            s = struct( "escapedDollarToken", "TOKEN" );
+            html = "<p title=""INLINE"">Before INLINE <em>outside</em> " + ...
+                "DISPLAY after INLINE.</p><a href=""INLINE"">INLINE</a>" + ...
+                "<!--DISPLAY-->";
+            s.INLINE = "$x < y & z_i$";
+            s.DISPLAY = "$$" + newline() + "a_i + b_j" + newline() + "$$";
+            doc = testCase.parseTestXml( html );
             docmaker.githubpost( doc, s, "MathMode", "typeset" )
 
+            spans = doc.getElementsByTagName( "span" );
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
-            testCase.verifyEqual( string( paragraph.TextContent ), "\$" )
+            link = doc.getElementsByTagName( "a" ).item( 0 );
+            testCase.verifyEqual( spans.getLength(), 4 )
+            testCase.verifyEqual( string( spans.item( 0 ).TextContent ), "x < y & z_i" )
+            testCase.verifyEqual( string( spans.item( 1 ).TextContent ), ...
+                newline() + "a_i + b_j" + newline() )
+            testCase.verifyEqual( ...
+                string( spans.item( 1 ).getAttribute( "data-math-style" ) ), "display" )
+            testCase.verifyEqual( string( paragraph.TextContent ), ...
+                "Before x < y & z_i outside " + newline() + ...
+                "a_i + b_j" + newline() + " after x < y & z_i." )
+            testCase.verifyEqual( paragraph.getElementsByTagName( "em" ).getLength(), 1 )
+            testCase.verifyEqual( string( paragraph.getAttribute( "title" ) ), s.INLINE )
+            testCase.verifyEqual( string( link.getAttribute( "href" ) ), s.INLINE )
+            testCase.verifyEqual( ...
+                string( doc.getDocumentElement().getLastChild().getData() ), s.DISPLAY )
 
-        end % tGithubpostRestoresEscapedDollarForTypeset
+        end % tGithubpostTypesetPreservesContextAndAttributes
 
         function tGithubpostRestoresEmphasisOnlyInsideMath( testCase )
 
             html = ...
                 "<p>$x<em>i</em>$ outside <em>bold</em></p>";
             doc = testCase.parseTestXml( html );
-            s = struct( "escapedDollarToken", "" );
+            s = struct();
             docmaker.githubpost( doc, s, "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
@@ -126,7 +480,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "<span class=""pl-c1"">1</span></pre></div>" + ...
                 "<pre lang=""text""><code>y = 2&#10;</code></pre>";
             doc = testCase.parseTestXml( html );
-            s = struct( "escapedDollarToken", "" );
+            s = struct();
             docmaker.githubpost( doc, s )
 
             pres = doc.getElementsByTagName( "pre" );
@@ -145,7 +499,7 @@ classdef tprepost < matlab.unittest.TestCase
                 doc.getElementsByTagName( "span" ).item( 0 ).getAttribute( "class" ) ), ...
                 "pl-k" )
 
-            docmaker.githubpost( doc, s )
+            docmaker.githubpost( doc, struct() )
             testCase.verifyEqual( ...
                 doc.getElementsByTagName( "div" ).getLength(), 1 )
 
@@ -271,27 +625,6 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGitlabpostNormalizesImagesAnchorsAndCode
 
-        function tGitlabpostRestoresDollarPlaceholder( testCase )
-
-            html = ...
-                "<p>Price ,5 <a href=""https://example.test/a,b"">" + ...
-                "link</a> <code>,x,</code></p>";
-            doc = testCase.parseTestXml( html );
-            s.mathDollarPlaceholder = ",";
-            docmaker.gitlabpost( doc, s )
-
-            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
-            link = doc.getElementsByTagName( "a" ).item( 0 );
-            code = doc.getElementsByTagName( "code" ).item( 0 );
-            testCase.verifyEqual( string( paragraph.TextContent ), ...
-                "Price $5 link $x$" )
-            testCase.verifyEqual( ...
-                string( link.getAttribute( "href" ) ), ...
-                "https://example.test/a$b" )
-            testCase.verifyEqual( string( code.TextContent ), "$x$" )
-
-        end % tGitlabpostRestoresDollarPlaceholder
-
         function tGitlabpostRestoresMathForOff( testCase )
 
             html = ...
@@ -325,9 +658,111 @@ classdef tprepost < matlab.unittest.TestCase
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), ...
-                "literal \$, inline $x_i$" )
+                "literal $, inline x_i" )
+            span = paragraph.getElementsByTagName( "span" ).item( 0 );
+            testCase.verifyEqual( string( span.getAttribute( "class" ) ), "math" )
 
         end % tGitlabpostRestoresEscapedDollarForTypeset
+
+        function tGitlabpostTypesetNormalizesMathWrappers( testCase )
+
+            html = "<p><code class=""js-render-math"" " + ...
+                "data-math-style=""inline"">x_i</code> and " + ...
+                "<span class=""js-render-math"" data-sourcepos=""1:1-1:8"" " + ...
+                "data-math-style=""display"">`a_i + b_j`</span></p>" + ...
+                "<pre class=""js-render-math"" data-math-style=""display"">" + ...
+                "c_i" + newline() + "</pre>" + ...
+                "<pre><code>$ordinary$</code></pre>";
+            doc = testCase.parseTestXml( html );
+            docmaker.gitlabpost( doc, struct(), "MathMode", "typeset" )
+
+            spans = doc.getElementsByTagName( "span" );
+            testCase.verifyEqual( spans.getLength(), 3 )
+            testCase.verifyEqual( string( spans.item( 0 ).TextContent ), "x_i" )
+            testCase.verifyEqual( string( spans.item( 1 ).TextContent ), "a_i + b_j" )
+            testCase.verifyEqual( string( spans.item( 2 ).TextContent ), "c_i" + newline() )
+            testCase.verifyEqual( string( spans.item( 1 ).getAttribute( "class" ) ), "math" )
+            testCase.verifyEqual( ...
+                string( spans.item( 2 ).getAttribute( "data-math-style" ) ), "display" )
+            testCase.verifyEqual( ...
+                string( spans.item( 1 ).getAttribute( "data-sourcepos" ) ), "1:1-1:8" )
+            testCase.verifyEqual( doc.getElementsByTagName( "code" ).getLength(), 1 )
+            testCase.verifyEqual( doc.getElementsByTagName( "pre" ).getLength(), 1 )
+            testCase.verifyEqual( ...
+                string( doc.getElementsByTagName( "code" ).item( 0 ).TextContent ), "$ordinary$" )
+
+        end % tGitlabpostTypesetNormalizesMathWrappers
+
+        function tGitlabpreMasksDollarSignsWithComma( testCase )
+
+            markdown = "price $5 and $x$";
+            [actual, s] = docmaker.gitlabpre( markdown );
+
+            testCase.verifyEqual( actual, "price ,5 and ,x," )
+            testCase.verifyEqual( s.mathDollarPlaceholder, "," )
+
+        end % tGitlabpreMasksDollarSignsWithComma
+
+        function tGitlabpreUsesSemicolonWhenCommaOccurs( testCase )
+
+            markdown = "price, $5 and $x$";
+            [actual, s] = docmaker.gitlabpre( markdown );
+
+            testCase.verifyEqual( actual, "price, ;5 and ;x;" )
+            testCase.verifyEqual( s.mathDollarPlaceholder, ";" )
+
+        end % tGitlabpreUsesSemicolonWhenCommaOccurs
+
+        function tGitlabpreErrorsWhenNoPlaceholderIsAvailable( testCase )
+
+            markdown = "price,; $5";
+            testCase.verifyError( ...
+                @() docmaker.gitlabpre( markdown ), ...
+                "docmaker:InvalidValue" )
+
+        end % tGitlabpreErrorsWhenNoPlaceholderIsAvailable
+
+        function tGitlabpreLeavesDollarFreeMarkdownUnchanged( testCase )
+
+            markdown = "price,; no dollar signs";
+            [actual, s] = docmaker.gitlabpre( markdown );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEqual( s.mathDollarPlaceholder, "" )
+
+        end % tGitlabpreLeavesDollarFreeMarkdownUnchanged
+
+        function tGitlabpreLeavesPlainModeMarkdownUnchanged( testCase )
+
+            markdown = "price $5 and $x$";
+            [actual, s] = docmaker.gitlabpre( ...
+                markdown, "MathMode", "plain" );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEqual( s.mathDollarPlaceholder, "" )
+
+        end % tGitlabpreLeavesPlainModeMarkdownUnchanged
+
+        function tGitlabpostRestoresDollarPlaceholder( testCase )
+
+            html = ...
+                "<p>Price ,5 <a href=""https://example.test/a,b"">" + ...
+                "link</a> <code>,x,</code></p>";
+            doc = testCase.parseTestXml( html );
+            s.mathDollarPlaceholder = ",";
+            docmaker.gitlabpost( doc, s )
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            link = doc.getElementsByTagName( "a" ).item( 0 );
+            code = doc.getElementsByTagName( "code" ).item( 0 );
+            testCase.verifyEqual( string( paragraph.TextContent ), ...
+                "Price $5 link $x$" )
+            testCase.verifyEqual( ...
+                string( link.getAttribute( "href" ) ), ...
+                "https://example.test/a$b" )
+            testCase.verifyEqual( string( code.TextContent ), "$x$" )
+
+        end % tGitlabpostRestoresDollarPlaceholder
 
     end % methods ( Test )
 

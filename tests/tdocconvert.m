@@ -5,7 +5,7 @@ classdef tdocconvert < tDocMaker
 
     methods ( Test )
 
-        function tBacktickMathPublishesWithRendererDelimiters( testCase )
+        function tBacktickMathPublishesAsStructuredMath( testCase )
             markdownFile = fullfile( testCase.Folder, "BacktickMath.md" );
             writelines( ["Inline: $`\text{cost $5} + x_i`$2"; ...
                 ""; "Display: $$`a_i + b_j`$$"], markdownFile )
@@ -13,15 +13,13 @@ classdef tdocconvert < tDocMaker
             output = docconvert( markdownFile, ...
                 "Root", testCase.Folder, "MathMode", "typeset" );
             html = fileread( output );
-            config = fileread( fullfile( testCase.Folder, ...
-                "resources", "mathjax-config.js" ) );
-
             testCase.verifyTrue( contains( html, ...
-                "<p>Inline: $`\text{cost $5} + x_i`$2</p>" ) )
+                '<p>Inline: <span class="math" data-math-style="inline">' + ...
+                "\text{cost $5} + x_i</span>2</p>" ) )
             testCase.verifyTrue( contains( html, ...
-                "<p>Display: $$`a_i + b_j`$$</p>" ) )
-            testCase.verifyTrue( contains( config, "['$`', '`$']" ) )
-            testCase.verifyTrue( contains( config, "['$$`', '`$$']" ) )
+                '<p>Display: <span class="math" data-math-style="display">' + ...
+                "a_i + b_j</span></p>" ) )
+            testCase.verifyFalse( contains( html, "auto-render.min.js" ) )
         end
 
         function tPlainBacktickMathPreservesSource( testCase )
@@ -34,7 +32,7 @@ classdef tdocconvert < tDocMaker
 
             testCase.verifyTrue( contains( html, ...
                 "<p>$`\text{cost $5} + x_i`$2</p>" ) )
-            testCase.verifyFalse( contains( html, "mathjax-config.js" ) )
+            testCase.verifyFalse( contains( html, "katex" ) )
         end
 
         function tConversionProducesHTMLFile( testCase )
@@ -48,8 +46,9 @@ classdef tdocconvert < tDocMaker
             testCase.verifyEqual( ext, ".html", ...
                 "docconvert failed to produce an HTML document." )
             html = fileread( output );
-            testCase.verifyFalse( contains( html, "mathjax-config.js" ), ...
-                "MathJax resources were included with MathMode off." )
+            testCase.verifyFalse( contains( html, "katex" ), ...
+                "KaTeX resources were included with MathMode off." )
+            testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources", "fonts" ) ) )
 
         end % tConversionProducesHTMLFile
 
@@ -71,12 +70,14 @@ classdef tdocconvert < tDocMaker
                 "<p>$ \sin^2x + \cos^2x = 1 $</p>", ...
                 "docconvert did not convert inline LaTeX correctly." )
             testCase.verifyEqual( raw(3), ...
-                "<p>$$ \int_{-\infty}^\infty f(x) dx = 1 $$</p>", ...
+                '<p><span class="math" data-math-style="display">' + ...
+                " \int_{-\infty}^\infty f(x) dx = 1 </span></p>", ...
                 "docconvert did not convert display LaTeX correctly." )
             testCase.verifyTrue( startsWith( raw(4), ...
-                "<p>$$ \Phi = \frac{\dot{m}_{th} + " + ...
+                '<p><span class="math" data-math-style="display">' + ...
+                " \Phi = \frac{\dot{m}_{th} + " + ...
                 "\dot{m}}{2} ht_{in} - \frac{\dot{m}_{th} - " + ...
-                "\dot{m}}{2} ht_{out} $$</p>" ), ...
+                "\dot{m}}{2} ht_{out} </span></p>" ), ...
                 "docconvert did not convert display LaTeX correctly." )
             testCase.verifyTrue( startsWith( raw(5), ...
                 "<p>The cost was $2.00.</p>" ), ...
@@ -84,7 +85,7 @@ classdef tdocconvert < tDocMaker
 
         end % tLaTeXConversionProducesCorrectHTMLFile
 
-        function tPlainMathDoesNotLoadMathJax( testCase )
+        function tPlainMathDoesNotLoadKaTeX( testCase )
 
             output = docconvert( testCase.ExampleLaTeXFile, ...
                 "Root", testCase.Folder, "MathMode", "plain" );
@@ -92,14 +93,14 @@ classdef tdocconvert < tDocMaker
 
             testCase.verifyTrue( contains( html, "$ \sin^2x" ), ...
                 "Plain mode did not preserve the math source." )
-            testCase.verifyFalse( contains( html, "mathjax-config.js" ), ...
-                "MathJax configuration was included in plain mode." )
-            testCase.verifyFalse( contains( html, "tex-mml-chtml.js" ), ...
-                "MathJax bundle was included in plain mode." )
+            testCase.verifyFalse( contains( html, "katex" ), ...
+                "KaTeX resources were included in plain mode." )
+            testCase.verifyFalse( isfile( ...
+                fullfile( testCase.Folder, "resources", "katex.rights" ) ) )
 
-        end % tPlainMathDoesNotLoadMathJax
+        end % tPlainMathDoesNotLoadKaTeX
 
-        function tMathJaxScriptsLoadOnceForNestedPages( testCase )
+        function tKaTeXResourcesResolveForNestedPages( testCase )
 
             nestedFolder = fullfile( testCase.Folder, "guide" );
             mkdir( nestedFolder )
@@ -110,25 +111,24 @@ classdef tdocconvert < tDocMaker
                 "Root", testCase.Folder, "MathMode", "typeset" );
             html = fileread( output );
 
-            configFile = fullfile( testCase.Folder, ...
-                "resources", "mathjax-config.js" );
-            config = fileread( configFile );
-            testCase.verifyFalse( contains( config, "tex-mml-chtml.js" ), ...
-                "The MathJax configuration should not load the bundle." )
+            bundlePath = "../resources/katex.min.js";
+            adapterPath = "../resources/katex-render.js";
+            testCase.verifyEqual( count( html, bundlePath ), 1 )
+            testCase.verifyEqual( count( html, adapterPath ), 1 )
+            testCase.verifyEqual( count( html, "../resources/katex.min.css" ), 1 )
+            testCase.verifyLessThan( strfind( html, bundlePath ), ...
+                strfind( html, adapterPath ) )
+            resources = fullfile( testCase.Folder, "resources" );
+            testCase.verifyTrue( isfile( fullfile( resources, "katex.rights" ) ) )
+            css = fileread( fullfile( resources, "katex.min.css" ) );
+            fontPaths = regexp( css, 'url\((fonts/[^)]+\.woff2)\)', 'tokens' );
+            fontPaths = string( [fontPaths{:}] );
+            testCase.verifyNotEmpty( fontPaths )
+            testCase.verifyTrue( all( isfile( fullfile( resources, fontPaths ) ) ) )
+            testCase.verifyFalse( contains( html, "mathjax" ) )
+            testCase.verifyFalse( contains( html, "tex-mml-chtml" ) )
 
-            configPath = "../resources/mathjax-config.js";
-            bundlePath = "../resources/tex-mml-chtml.js";
-            testCase.verifyEqual( count( html, configPath ), 1, ...
-                "The MathJax configuration should be included once." )
-            testCase.verifyEqual( count( html, bundlePath ), 1, ...
-                "The MathJax bundle should be included once." )
-
-            configIndex = strfind( html, configPath );
-            bundleIndex = strfind( html, bundlePath );
-            testCase.verifyLessThan( configIndex, bundleIndex, ...
-                "The MathJax configuration must precede the bundle." )
-
-        end % tMathJaxScriptsLoadOnceForNestedPages
+        end % tKaTeXResourcesResolveForNestedPages
 
         function tRestoresInlineLaTeXEmphasis( testCase )
 
@@ -140,7 +140,8 @@ classdef tdocconvert < tDocMaker
             html = fileread( output );
 
             testCase.verifyTrue( contains( html, ...
-                "<p>$\dot{m}_{th} + \dot{m}_{out}$</p>" ), ...
+                '<p><span class="math" data-math-style="inline">' + ...
+                "\dot{m}_{th} + \dot{m}_{out}</span></p>" ), ...
                 "docconvert did not restore underscores in inline LaTeX." )
 
         end % tRestoresInlineLaTeXEmphasis
@@ -157,13 +158,51 @@ classdef tdocconvert < tDocMaker
                 "Root", testCase.Folder, "MathMode", "typeset" );
             html = fileread( output );
 
-            testCase.verifyTrue( contains( html, "Escaped: \$literal\$" ), ...
+            testCase.verifyTrue( contains( html, "Escaped: $literal$" ), ...
                 "An escaped dollar pair was changed during conversion." )
             testCase.verifyTrue( contains( html, ...
                 "<code>\$literal\$</code>" ), ...
                 "An escaped dollar pair in code was changed during conversion." )
 
         end % tPreservesEscapedDollarSigns
+
+        function tTypesetRetainsCurrencyAndBoundaryProbes( testCase )
+
+            file = fullfile( testCase.Folder, "Currency.md" );
+            writelines( ["$20,000 and $30,000"; ""; "$2390985 and $2+2$"; ...
+                ""; "$ x$"; ""; "$x $"; ""; "$x$2"], file )
+            output = docconvert( file, "MathMode", "typeset" );
+            html = fileread( output );
+
+            testCase.verifyTrue( contains( html, "<p>$20,000 and $30,000</p>" ) )
+            testCase.verifyTrue( contains( html, "<p>$2390985 and <span class=""math"" " + ...
+                "data-math-style=""inline"">2+2</span></p>" ) )
+            testCase.verifyTrue( contains( html, "<p>$ x$</p>" ) )
+            testCase.verifyTrue( contains( html, "<p>$x $</p>" ) )
+            testCase.verifyTrue( contains( html, "<p>$x$2</p>" ) )
+
+        end % tTypesetRetainsCurrencyAndBoundaryProbes
+
+        function tKaTeXPreservesCustomResources( testCase )
+
+            customScript = fullfile( testCase.Folder, "custom.js" );
+            customStyle = fullfile( testCase.Folder, "custom.css" );
+            writelines( "// Custom script", customScript )
+            writelines( "/* Custom style */", customStyle )
+            output = docconvert( testCase.ExampleLaTeXFile, "MathMode", "typeset", ...
+                "Scripts", customScript, "Stylesheets", customStyle );
+            html = fileread( output );
+
+            testCase.verifyEqual( count( html, "resources/custom.js" ), 1 )
+            testCase.verifyEqual( count( html, "resources/custom.css" ), 1 )
+            testCase.verifyEqual( count( html, "resources/katex.min.js" ), 1 )
+            testCase.verifyEqual( count( html, "resources/katex.min.css" ), 1 )
+            testCase.verifyLessThan( strfind( html, "resources/custom.js" ), ...
+                strfind( html, "resources/katex.min.js" ) )
+            testCase.verifyLessThan( strfind( html, "resources/katex.min.js" ), ...
+                strfind( html, "resources/katex-render.js" ) )
+
+        end % tKaTeXPreservesCustomResources
         
     end % methods ( Test )
 

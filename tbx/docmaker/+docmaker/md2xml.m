@@ -7,8 +7,8 @@ function doc = md2xml( md, options )
 %   doc = docmaker.md2xml(md,...,"MathMode",m) selects how mathematical
 %   notation is handled. Available modes are "off" (default), "plain", and
 %   "typeset". "off" treats the input as ordinary Markdown, "plain"
-%   preserves math source without typesetting, and "typeset" renders math
-%   in the generated HTML.
+%   preserves math source without typesetting, and "typeset" renders
+%   structured math spans with KaTeX in the generated HTML.
 %
 %   doc = docmaker.md2xml(md,...,"Converter",c) selects the Markdown
 %   converter. Available converters are "cmark" (default), "github", and
@@ -57,7 +57,7 @@ switch options.Converter
                 "Run `buildtool mex` to build from source for this platform", ...
                 mex )
         end
-        mathModes = struct( "off", 0, "plain", 1, "typeset", 2 );
+        mathModes = struct( "off", 0, "plain", 1, "typeset", 3 );
         html = string( docmaker.cmarkmd2html( ...
             md, mathModes.(options.MathMode) ) );
     case {"github", "gitlab"}

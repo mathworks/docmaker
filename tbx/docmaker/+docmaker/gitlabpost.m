@@ -5,14 +5,11 @@ function gitlabpost( doc, s, options )
 %   It removes lazy loading of images and empty anchors, and normalizes
 %   MATLAB code blocks. It restores any dollar placeholder recorded in s.
 %
-%   Inline and display math spans are replaced with text surrounded by
-%   dollar-sign delimiters: "$" for inline math and "$$" for display math.
-%   This preserves source in "plain" mode or prepares expressions for
-%   the renderer in "typeset" mode.
+%   Inline and display math spans are replaced with dollar-delimited text
+%   in "off" and "plain" modes. In "typeset", recognized math spans and
+%   math code/pre elements become structured spans for KaTeX.
 %
-%   Escaped dollar signs are replaced with "$" for "off" or "plain", and
-%   with "\$" for "typeset". MathJax is configured with "processEscapes"
-%   true.
+%   Escaped dollar signs are replaced with "$" in every mode.
 %
 %   See also docmaker.html2xml, docmaker.md2xml
 
@@ -65,17 +62,18 @@ for ii = 1:numel( spans )
     span = spans(ii);
     if span.hasAttribute( "data-escaped-char" ) && ...
             string( span.TextContent ) == "$"
-        switch options.MathMode
-            case "typeset"
-                text = doc.createTextNode( "\" + span.TextContent );
-            case {"off", "plain"}
-                text = doc.createTextNode( span.TextContent );
-        end
+        text = doc.createTextNode( span.TextContent );
         span.getParentNode().replaceChild( text, span );
     end
 end
 
-% Restore dollar delimiters around GitLab math spans
+% Render only the math recognized by GitLab; do not scan ordinary dollars.
+if options.MathMode == "typeset"
+    normalizeMath( doc )
+    return
+end
+
+% Restore dollar delimiters around GitLab math spans in off/plain modes.
 spans = docmaker.list2array( doc.getElementsByTagName( "span" ) );
 for ii = 1:numel( spans )
     span = spans(ii);
@@ -95,6 +93,38 @@ for ii = 1:numel( spans )
 end
 
 end % gitlabpost
+
+function normalizeMath( doc )
+%normalizeMath  Give GitLab's math wrappers a common rendering convention
+
+elements = docmaker.list2array( doc.getElementsByTagName( "*" ) );
+for ii = 1:numel( elements )
+    element = elements(ii);
+    if ~docmaker.hasclass( element, "js-render-math" )
+        continue
+    end
+    style = string( element.getAttribute( "data-math-style" ) );
+    if ~ismember( style, ["inline", "display"] )
+        continue
+    end
+    source = string( element.TextContent );
+    if style == "display"
+        % GitLab retains one enclosing backtick pair in display backtick math.
+        source = regexprep( source, '^(\s*)`([\s\S]*)`(\s*)$', '$1$2$3' );
+    end
+    if string( element.getTagName() ) == "span"
+        span = element;
+    else
+        % Math code/pre wrappers must not receive ordinary code-block styling.
+        span = doc.createElement( "span" );
+        span.setAttribute( "data-math-style", style );
+        element.getParentNode().replaceChild( span, element );
+    end
+    span.setAttribute( "class", "math" );
+    span.TextContent = source;
+end
+
+end % normalizeMath
 
 function restorePlaceholder( node, placeholder )
 %restorePlaceholder  Restore masked dollar signs in XML content

@@ -35,7 +35,6 @@ classdef tMathExtension < matlab.unittest.TestCase
                 '<p><a href="https://example.com/$money">label $*x*$</a></p>'}}, ...
             'image', {{'![formula $x_i$](image.png)', ...
                 '<p><img src="image.png" alt="formula $x_i$" /></p>'}} )
-        mathMode = {"plain", "typeset"}
         invalidFlag = {-1, 4, 1.5, NaN, Inf, complex(2,1), ...
             [], [true false], [0 1], "typeset"}
         literalMode = {true, 1, single(1), uint8(1), int64(1)}
@@ -574,12 +573,20 @@ classdef tMathExtension < matlab.unittest.TestCase
             testCase.verifyEqual( actual, "<p>\$not math\$</p>" + newline() )
         end
 
-        function tNativeSourceInXml( testCase, mathMode )
+        function tNativeLiteralSourceInXml( testCase )
             markdown = "$\dot{m}_{th} + *x*$";
-            doc = docmaker.md2xml( markdown, "MathMode", mathMode );
+            doc = docmaker.md2xml( markdown, "MathMode", "plain" );
             root = doc.getDocumentElement();
             testCase.verifyTrue( contains( string( root.TextContent ), markdown ) )
             testCase.verifyEqual( root.getElementsByTagName( "em" ).getLength(), 0 )
+        end
+
+        function tNativeStructuredSourceInXml( testCase )
+            doc = docmaker.md2xml( "$\dot{m}_{th} + *x*$", "MathMode", "typeset" );
+            span = doc.getElementsByTagName( "span" ).item( 0 );
+            testCase.verifyEqual( string( span.TextContent ), "\dot{m}_{th} + *x*" )
+            testCase.verifyEqual( string( span.getAttribute( "class" ) ), "math" )
+            testCase.verifyEqual( doc.getElementsByTagName( "em" ).getLength(), 0 )
         end
 
         function tPlainEscapedDollars( testCase )
@@ -592,8 +599,8 @@ classdef tMathExtension < matlab.unittest.TestCase
         function tTypesetEscapedDollars( testCase )
             doc = docmaker.md2xml( "\$literal\$ and $2+\$2$", "MathMode", "typeset" );
             text = string( doc.getDocumentElement().TextContent );
-            testCase.verifyTrue( contains( text, "\$literal\$ and $2+\$2$" ) )
-            testCase.verifyEqual( doc.getElementsByTagName( "span" ).getLength(), 0 )
+            testCase.verifyEqual( text, "$literal$ and 2+\$2" )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).getLength(), 1 )
         end
 
         function tOffUsesOrdinaryMarkdown( testCase )

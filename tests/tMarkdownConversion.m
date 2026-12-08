@@ -422,7 +422,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( ...
-                string( paragraph.TextContent ), "literal \$5" )
+                string( paragraph.TextContent ), "literal $5" )
 
         end % tMd2xmlPreprocessesAndPostprocessesCmark
 
@@ -471,9 +471,9 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), ...
-                "Inline $x_i$ and display $$\frac{a_i}{b_j}$$" )
+                "Inline x_i and display \frac{a_i}{b_j}" )
             testCase.verifyEqual( ...
-                doc.getElementsByTagName( "span" ).getLength(), 0 )
+                doc.getElementsByTagName( "span" ).getLength(), 2 )
 
         end % tRestoresGitLabMathForTypeset
 

@@ -25,7 +25,7 @@ function varargout = docconvert( sMd, options )
 %   handled. Available modes are "off" (default), "plain", and "typeset".
 %   "off" treats the input as ordinary Markdown, "plain" preserves math
 %   source without typesetting, and "typeset" renders math in the generated
-%   HTML.
+%   HTML using KaTeX with local scripts, stylesheets, and fonts.
 %
 %   docconvert(...,"Converter",c) selects the Markdown converter. Available
 %   converters are "cmark" (default), "github", and "gitlab". GitHub and
@@ -82,14 +82,14 @@ switch options.MathMode
     case "typeset"
         mathScripts = fullfile( fileparts( mfilename( "fullpath" ) ), ...
             "resources", ...
-            ["mathjax-config.js", "tex-mml-chtml.js"] );
+            ["katex.min.js", "katex-render.js"] );
         if ~isfield( options, "Scripts" )
             options.Scripts = mathScripts;
         else
             options.Scripts = [options.Scripts, mathScripts];
         end
     otherwise
-        % Do not add the bundled MathJax scripts.
+        % Do not add the bundled math renderer.
 end
 
 % Folders
@@ -105,6 +105,9 @@ switch options.Theme
         nGmd = "github-markdown-" + options.Theme + ".css";
 end
 sCss = docmaker.dir( fullfile( pTem, [nGmd "matlaby.css" "copycode.css"] ) );
+if options.MathMode == "typeset"
+    sCss = docmaker.dir( sCss, fullfile( pTem, "katex.min.css" ) );
+end
 if isfield( options, "Stylesheets" )
     sCss = docmaker.dir( sCss, options.Stylesheets );
     assert( all( docmaker.extensions( sCss ) == ".css" ), ...
@@ -123,10 +126,13 @@ fprintf( 1, "[+] %s\n", fullfile( pRez, "github-markdown-css.rights" ) );
 
 switch options.MathMode
     case "typeset"
-        copyfile( fullfile( pTem, "tex-mml-chtml.rights" ), pRez )
-        fprintf( 1, "[+] %s\n", fullfile( pRez, "tex-mml-chtml.rights" ) );
+        copyfile( fullfile( pTem, "katex.rights" ), pRez )
+        fprintf( 1, "[+] %s\n", fullfile( pRez, "katex.rights" ) );
+        % Font URLs in the stylesheet are relative to its fonts subfolder.
+        copyfile( fullfile( pTem, "fonts" ), fullfile( pRez, "fonts" ) )
+        fprintf( 1, "[+] %s\n", fullfile( pRez, "fonts" ) );
     otherwise
-        % No bundled MathJax license file is needed.
+        % No bundled math license or fonts are needed.
 end
 
 % Check and copy scripts
