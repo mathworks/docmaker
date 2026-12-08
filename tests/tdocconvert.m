@@ -3,7 +3,96 @@ classdef tdocconvert < tDocMaker
     %
     %   Copyright 2026 The MathWorks, Inc.
 
+    properties ( TestParameter )
+        noMath = struct( ...
+            'prose', "# Ordinary page" + newline() + "Some text.", ...
+            'currency', "$20,000 and $30,000", ...
+            'escapedDollars', "\$x\$", ...
+            'code', "`$x$`" + newline() + newline() + ...
+                "```text" + newline() + "$$x$$" + newline() + "```", ...
+            'boundaries', "$ x$" + newline() + newline() + ...
+                "$x $" + newline() + newline() + "$x$2", ...
+            'partialMarkers', "<span class=""math"">x</span>" + ...
+                "<span data-math-style=""inline"">y</span>" )
+        mathSource = struct( ...
+            'inline', "$x_i$", ...
+            'display', "$$x^2$$", ...
+            'backtick', "$`x$y`$", ...
+            'fenced', "```math" + newline() + "x^2" + newline() + "```" )
+        batchOrder = struct( 'mathLast', [1 2 3], 'mathFirst', [3 2 1] )
+        mathMode = struct( 'off', "off", 'plain', "plain", 'typeset', "typeset" )
+    end % properties ( TestParameter )
+
     methods ( Test )
+
+        function tTypesetWithoutMathSkipsKaTeX( testCase, noMath )
+            markdownFile = fullfile( testCase.Folder, "NoMath.md" );
+            writelines( noMath, markdownFile )
+
+            output = docconvert( markdownFile, ...
+                "Root", testCase.Folder, "MathMode", "typeset" );
+            html = fileread( output );
+            resources = fullfile( testCase.Folder, "resources" );
+
+            testCase.verifyFalse( contains( html, "katex" ) )
+            testCase.verifyFalse( any( isfile( fullfile( resources, ...
+                ["katex.min.js", "katex-render.js", "katex.min.css", "katex.rights"] ) ) ) )
+            testCase.verifyFalse( isfolder( fullfile( resources, "fonts" ) ) )
+        end
+
+        function tRecognizedMathLoadsKaTeX( testCase, mathSource )
+            markdownFile = fullfile( testCase.Folder, "Math.md" );
+            writelines( mathSource, markdownFile )
+
+            output = docconvert( markdownFile, ...
+                "Root", testCase.Folder, "MathMode", "typeset" );
+            html = fileread( output );
+
+            testCase.verifyEqual( count( html, "resources/katex.min.js" ), 1 )
+            testCase.verifyEqual( count( html, "resources/katex-render.js" ), 1 )
+            testCase.verifyEqual( count( html, "resources/katex.min.css" ), 1 )
+        end
+
+        function tMixedBatchIncludesKaTeXPerPage( testCase, batchOrder ) %#ok<INUSD> Used by evalc.
+            files = fullfile( testCase.Folder, ["NoMath.md", "Math1.md", "Math2.md"] );
+            writelines( "Ordinary text.", files(1) )
+            writelines( "$x$", files(2) )
+            writelines( "$$y$$", files(3) )
+
+            log = evalc( 'docconvert( files(batchOrder), "Root", testCase.Folder, "MathMode", "typeset" );' );
+            noMathHtml = fileread( replace( files(1), ".md", ".html" ) );
+            mathHtml1 = fileread( replace( files(2), ".md", ".html" ) );
+            mathHtml2 = fileread( replace( files(3), ".md", ".html" ) );
+
+            testCase.verifyFalse( contains( noMathHtml, "katex" ) )
+            testCase.verifyEqual( count( mathHtml1, "resources/katex.min.js" ), 1 )
+            testCase.verifyEqual( count( mathHtml2, "resources/katex.min.js" ), 1 )
+            testCase.verifyEqual( count( log, "katex.min.js" ), 1 )
+            testCase.verifyEqual( count( log, "katex.rights" ), 1 )
+            testCase.verifyEqual( count( log, "github-markdown.css" ), 1 )
+            testCase.verifyLessThan( strfind( log, "github-markdown.css" ), ...
+                min( strfind( log, ".html" ) ) )
+            testCase.verifyLessThan( strfind( log, "katex.min.js" ), ...
+                min( [strfind( log, "Math1.html" ), strfind( log, "Math2.html" )] ) )
+        end
+
+        function tMathFreePreservesCustomResources( testCase, mathMode )
+            customScript = fullfile( testCase.Folder, "custom.js" );
+            customStyle = fullfile( testCase.Folder, "custom.css" );
+            writelines( "// Custom script", customScript )
+            writelines( "/* Custom style */", customStyle )
+
+            output = docconvert( testCase.ExampleFile, "MathMode", mathMode, ...
+                "Scripts", customScript, "Stylesheets", customStyle );
+            html = fileread( output );
+
+            testCase.verifyEqual( count( html, "resources/custom.js" ), 1 )
+            testCase.verifyEqual( count( html, "resources/custom.css" ), 1 )
+            testCase.verifyFalse( contains( html, "katex" ) )
+            testCase.verifyEqual( count( html, "resources/copycode.js" ), 1 )
+            testCase.verifyLessThan( strfind( html, "resources/copycode.js" ), ...
+                strfind( html, "resources/custom.js" ) )
+        end
 
         function tBacktickMathPublishesAsStructuredMath( testCase )
             markdownFile = fullfile( testCase.Folder, "BacktickMath.md" );
@@ -197,10 +286,17 @@ classdef tdocconvert < tDocMaker
             testCase.verifyEqual( count( html, "resources/custom.css" ), 1 )
             testCase.verifyEqual( count( html, "resources/katex.min.js" ), 1 )
             testCase.verifyEqual( count( html, "resources/katex.min.css" ), 1 )
-            testCase.verifyLessThan( strfind( html, "resources/custom.js" ), ...
+            testCase.verifyEqual( count( html, "resources/copycode.js" ), 1 )
+            testCase.verifyLessThan( strfind( html, "resources/copycode.js" ), ...
+                strfind( html, "resources/custom.js" ) )
+            testCase.verifyLessThan( strfind( html, "resources/katex.min.css" ), ...
+                strfind( html, "resources/custom.css" ) )
+            testCase.verifyLessThan( strfind( html, "resources/copycode.js" ), ...
                 strfind( html, "resources/katex.min.js" ) )
             testCase.verifyLessThan( strfind( html, "resources/katex.min.js" ), ...
                 strfind( html, "resources/katex-render.js" ) )
+            testCase.verifyLessThan( strfind( html, "resources/katex-render.js" ), ...
+                strfind( html, "resources/custom.js" ) )
 
         end % tKaTeXPreservesCustomResources
         
