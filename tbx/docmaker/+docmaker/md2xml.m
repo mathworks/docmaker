@@ -21,7 +21,9 @@ function doc = md2xml( md, options )
 %
 %   Converter "gitlab" uses GitLab Markdown API. The hostname defaults to
 %   "gitlab.com"; set DOCMAKER_GITLAB_HOSTNAME to override it. The token
-%   DOCMAKER_GITLAB_TOKEN is required.
+%   DOCMAKER_GITLAB_TOKEN is required. GitLab's math recognition remains
+%   active in "off" mode; unescaped dollar signs trigger a warning.
+%   Escape dollar signs where ordinary Markdown behavior is required.
 %
 %   See also: docconvert, docmaker.apimd2html
 

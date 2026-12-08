@@ -1,13 +1,17 @@
 function [md, s] = gitlabpre( md, options )
 %docmaker.gitlabpre  Preprocess Markdown for GitLab Markdown API
 %
-%   pmd = docmaker.gitlabpre(md) preprocesses Markdown md for GitLab.
+%   pmd = docmaker.gitlabpre(md) returns Markdown md unchanged. In the
+%   default "off" mode, it warns if md contains unescaped dollar signs
+%   because GitLab may still recognize math. Escape dollar signs where
+%   ordinary Markdown behavior is required.
 %
-%   [pmd,s] = docmaker.gitlabpre(md,...,"MathMode",m) also returns
-%   state s for restoring the preprocessing after conversion. In "off"
-%   mode, dollar signs are replaced with an unused comma or semicolon so
-%   GitLab treats their contents as ordinary Markdown. An error is raised
-%   if both characters occur in md and md contains dollar signs.
+%   pmd = docmaker.gitlabpre(md,...,"MathMode",m) selects the math mode.
+%   "plain" and "typeset" do not issue this warning. Detection in "off"
+%   is lexical, so dollars in code and URLs can also trigger the warning.
+%
+%   [pmd,s] = docmaker.gitlabpre(...) also returns an empty state struct
+%   s for the hosted-converter preprocessing interface.
 %
 %   See also docmaker.apimd2html, docmaker.md2xml
 
@@ -19,33 +23,29 @@ arguments
         options.MathMode, ["off", "plain", "typeset"])} = "off"
 end
 
-s.mathDollarPlaceholder = "";
+s = struct();
 
-switch options.MathMode
-    case "off"
-        if ~contains( md, "$" )
-            return
-        end
-    otherwise
-        return
+if options.MathMode ~= "off"
+    return
 end
 
-% Use a one-byte punctuation character that is absent from the source.
-candidates = string( {",", ";"} );
-for ii = 1:numel( candidates )
-    if ~contains( md, candidates(ii) )
-        s.mathDollarPlaceholder = candidates(ii);
-        break
+% Find escaped dollars by the parity of their preceding backslash run.
+source = char( md );
+positions = find( source == '$' );
+for ii = 1:numel( positions )
+    jj = positions(ii) - 1;
+    nBackslashes = 0;
+    while jj > 0 && source(jj) == '\'
+        nBackslashes = nBackslashes + 1;
+        jj = jj - 1;
+    end
+    if mod( nBackslashes, 2 ) == 0
+        warning( "docmaker:gitlabpre:MathRecognitionEnabled", ...
+            "GitLab may recognize math despite MathMode=""off"". " + ...
+            "Escape dollar signs where ordinary Markdown behavior " + ...
+            "is required." )
+        return
     end
 end
-
-if s.mathDollarPlaceholder == ""
-    error( "docmaker:InvalidValue", ...
-        "Markdown with dollar signs cannot contain both %s and %s " + ...
-        "when Converter is GitLab and MathMode is off.", ...
-        candidates(1), candidates(2) )
-end
-
-md = replace( md, "$", s.mathDollarPlaceholder );
 
 end % gitlabpre

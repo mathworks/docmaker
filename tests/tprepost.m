@@ -398,6 +398,100 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGithubpreLeavesEscapedDollarTextAlone
 
+        function tGitlabpreWarnsOnceAndLeavesMarkdownUnchanged( testCase )
+
+            markdown = "escaped \$5 and math $x$";
+            [actual, s] = testCase.verifyWarning( ...
+                @() docmaker.gitlabpre( markdown ), ...
+                "docmaker:gitlabpre:MathRecognitionEnabled" );
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEmpty( fieldnames( s ) )
+
+        end % tGitlabpreWarnsOnceAndLeavesMarkdownUnchanged
+
+        function tGitlabpreWarnsForCurrency( testCase )
+
+            markdown = "Price $5";
+            actual = testCase.verifyWarning( ...
+                @() docmaker.gitlabpre( markdown ), ...
+                "docmaker:gitlabpre:MathRecognitionEnabled" );
+            testCase.verifyEqual( actual, markdown )
+
+        end % tGitlabpreWarnsForCurrency
+
+        function tGitlabpreLeavesOddBackslashRunsUnchanged( testCase )
+
+            markdown = "one \$5 and three \\\$5";
+            [actual, s] = testCase.verifyWarningFree( ...
+                @() docmaker.gitlabpre( markdown ) );
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEmpty( fieldnames( s ) )
+
+        end % tGitlabpreLeavesOddBackslashRunsUnchanged
+
+        function tGitlabpreWarnsForTwoBackslashes( testCase )
+
+            markdown = "two \\$5";
+            actual = testCase.verifyWarning( ...
+                @() docmaker.gitlabpre( markdown ), ...
+                "docmaker:gitlabpre:MathRecognitionEnabled" );
+            testCase.verifyEqual( actual, markdown )
+
+        end % tGitlabpreWarnsForTwoBackslashes
+
+        function tGitlabpreWarnsForFourBackslashes( testCase )
+
+            markdown = "four \\\\$5";
+            actual = testCase.verifyWarning( ...
+                @() docmaker.gitlabpre( markdown ), ...
+                "docmaker:gitlabpre:MathRecognitionEnabled" );
+            testCase.verifyEqual( actual, markdown )
+
+        end % tGitlabpreWarnsForFourBackslashes
+
+        function tGitlabpreWarnsForDollarsInCodeAndUrls( testCase )
+
+            markdown = "`$foo` [link](https://example.test/a$b)";
+            actual = testCase.verifyWarning( ...
+                @() docmaker.gitlabpre( markdown ), ...
+                "docmaker:gitlabpre:MathRecognitionEnabled" );
+            testCase.verifyEqual( actual, markdown )
+
+        end % tGitlabpreWarnsForDollarsInCodeAndUrls
+
+        function tGitlabpreLeavesDollarFreeMarkdownUnchanged( testCase )
+
+            markdown = "price,; no dollar signs";
+            [actual, s] = testCase.verifyWarningFree( ...
+                @() docmaker.gitlabpre( markdown ) );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEmpty( fieldnames( s ) )
+
+        end % tGitlabpreLeavesDollarFreeMarkdownUnchanged
+
+        function tGitlabpreLeavesPlainModeMarkdownUnchanged( testCase )
+
+            markdown = "price $5 and $x$";
+            [actual, s] = testCase.verifyWarningFree( ...
+                @() docmaker.gitlabpre( markdown, "MathMode", "plain" ) );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEmpty( fieldnames( s ) )
+
+        end % tGitlabpreLeavesPlainModeMarkdownUnchanged
+
+        function tGitlabpreLeavesTypesetModeMarkdownUnchanged( testCase )
+
+            markdown = "price $5 and $x$";
+            [actual, s] = testCase.verifyWarningFree( ...
+                @() docmaker.gitlabpre( markdown, "MathMode", "typeset" ) );
+
+            testCase.verifyEqual( actual, markdown )
+            testCase.verifyEmpty( fieldnames( s ) )
+
+        end % tGitlabpreLeavesTypesetModeMarkdownUnchanged
+
         function tGithubpostRestoresTokensAsXmlText( testCase )
 
             html = "<p>DOCMAKER_EQUATION_1</p>";
@@ -625,6 +719,26 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGitlabpostNormalizesImagesAnchorsAndCode
 
+        function tGitlabpostPreservesPunctuationTextAndAttributes( testCase )
+
+            html = ...
+                "<p>Price ^5 <a href=""https://example.test/a^b"">" + ...
+                "link</a> <code>^x^</code></p>";
+            doc = testCase.parseTestXml( html );
+            docmaker.gitlabpost( doc, struct() )
+
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+            link = doc.getElementsByTagName( "a" ).item( 0 );
+            code = doc.getElementsByTagName( "code" ).item( 0 );
+            testCase.verifyEqual( string( paragraph.TextContent ), ...
+                "Price ^5 link ^x^" )
+            testCase.verifyEqual( ...
+                string( link.getAttribute( "href" ) ), ...
+                "https://example.test/a^b" )
+            testCase.verifyEqual( string( code.TextContent ), "^x^" )
+
+        end % tGitlabpostPreservesPunctuationTextAndAttributes
+
         function tGitlabpostRestoresMathForOff( testCase )
 
             html = ...
@@ -692,77 +806,6 @@ classdef tprepost < matlab.unittest.TestCase
                 string( doc.getElementsByTagName( "code" ).item( 0 ).TextContent ), "$ordinary$" )
 
         end % tGitlabpostTypesetNormalizesMathWrappers
-
-        function tGitlabpreMasksDollarSignsWithComma( testCase )
-
-            markdown = "price $5 and $x$";
-            [actual, s] = docmaker.gitlabpre( markdown );
-
-            testCase.verifyEqual( actual, "price ,5 and ,x," )
-            testCase.verifyEqual( s.mathDollarPlaceholder, "," )
-
-        end % tGitlabpreMasksDollarSignsWithComma
-
-        function tGitlabpreUsesSemicolonWhenCommaOccurs( testCase )
-
-            markdown = "price, $5 and $x$";
-            [actual, s] = docmaker.gitlabpre( markdown );
-
-            testCase.verifyEqual( actual, "price, ;5 and ;x;" )
-            testCase.verifyEqual( s.mathDollarPlaceholder, ";" )
-
-        end % tGitlabpreUsesSemicolonWhenCommaOccurs
-
-        function tGitlabpreErrorsWhenNoPlaceholderIsAvailable( testCase )
-
-            markdown = "price,; $5";
-            testCase.verifyError( ...
-                @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:InvalidValue" )
-
-        end % tGitlabpreErrorsWhenNoPlaceholderIsAvailable
-
-        function tGitlabpreLeavesDollarFreeMarkdownUnchanged( testCase )
-
-            markdown = "price,; no dollar signs";
-            [actual, s] = docmaker.gitlabpre( markdown );
-
-            testCase.verifyEqual( actual, markdown )
-            testCase.verifyEqual( s.mathDollarPlaceholder, "" )
-
-        end % tGitlabpreLeavesDollarFreeMarkdownUnchanged
-
-        function tGitlabpreLeavesPlainModeMarkdownUnchanged( testCase )
-
-            markdown = "price $5 and $x$";
-            [actual, s] = docmaker.gitlabpre( ...
-                markdown, "MathMode", "plain" );
-
-            testCase.verifyEqual( actual, markdown )
-            testCase.verifyEqual( s.mathDollarPlaceholder, "" )
-
-        end % tGitlabpreLeavesPlainModeMarkdownUnchanged
-
-        function tGitlabpostRestoresDollarPlaceholder( testCase )
-
-            html = ...
-                "<p>Price ,5 <a href=""https://example.test/a,b"">" + ...
-                "link</a> <code>,x,</code></p>";
-            doc = testCase.parseTestXml( html );
-            s.mathDollarPlaceholder = ",";
-            docmaker.gitlabpost( doc, s )
-
-            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
-            link = doc.getElementsByTagName( "a" ).item( 0 );
-            code = doc.getElementsByTagName( "code" ).item( 0 );
-            testCase.verifyEqual( string( paragraph.TextContent ), ...
-                "Price $5 link $x$" )
-            testCase.verifyEqual( ...
-                string( link.getAttribute( "href" ) ), ...
-                "https://example.test/a$b" )
-            testCase.verifyEqual( string( code.TextContent ), "$x$" )
-
-        end % tGitlabpostRestoresDollarPlaceholder
 
     end % methods ( Test )
 

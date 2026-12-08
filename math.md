@@ -1,5 +1,13 @@
 # Math handling by converter
 
+## GitLab off-mode policy (December 2026)
+
+`gitlabpre` now leaves Markdown unchanged in every mode. In `MathMode="off"`, it issues one `docmaker:gitlabpre:MathRecognitionEnabled` warning per call if any dollar has an even number of immediately preceding backslashes, including zero. Detection is lexical, so unescaped dollars in code and URLs can trigger the warning too. Escaped-only input, dollar-free input, and the other modes do not trigger it.
+
+GitLab's Markdown API recognizes math automatically and provides no switch to disable it. Users needing ordinary Markdown behavior should escape dollar signs, for example `\$5` or `\$a*b*c\$`, and avoid fenced `math` blocks. DocMaker does not typeset math in off mode, but cannot undo all effects of GitLab's recognition. Fenced-math detection is not part of the warning.
+
+Dollar masking and placeholder restoration have been removed. Preprocessing returns an empty state struct for the existing hosted-converter interface. Native escaped-dollar spans are still unwrapped, and unrelated image, code, and math postprocessing is retained. Source positions are no longer changed by marker substitution. The older sections below include historical implementation snapshots; the dollar-marker probes record the alternatives investigated before adopting this policy.
+
 ## KaTeX publishing integration
 
 `MathMode="typeset"` now uses structured KaTeX rendering for cmark, GitHub,
@@ -246,7 +254,7 @@ parsing and rendering tests continue to cover all four modes.
 
 The remainder records behavior and design notes from before the native extension. References below to the "current" cmark tokenizer or proposed local syntax describe that earlier baseline; the implementation summary above supersedes them for local cmark conversion.
 
-These examples use the same Markdown with local cmark, GitHub's Markdown API, and GitLab's Markdown API. **Converter output** means the HTML returned by cmark or the hosted API, before DocMaker parses or changes it. Unless noted otherwise, the raw-output examples show converters receiving the Markdown exactly as shown. In the current implementation, cmark and GitHub preprocessors tokenize recognized dollar-delimited math in `plain` and `typeset` modes; in `off` mode they leave Markdown unchanged. GitLab preprocessing masks dollars in `off` mode and leaves Markdown unchanged in the other modes. GitLab postprocessing handles escaped-dollar and math spans returned by its API. Snippets omit GitLab metadata such as `data-sourcepos` when it does not affect the behavior shown.
+These examples use the same Markdown with local cmark, GitHub's Markdown API, and GitLab's Markdown API. **Converter output** means the HTML returned by cmark or the hosted API, before DocMaker parses or changes it. Unless noted otherwise, the raw-output examples show converters receiving the Markdown exactly as shown. In this historical implementation snapshot, cmark and GitHub preprocessors tokenize recognized dollar-delimited math in `plain` and `typeset` modes; in `off` mode they leave Markdown unchanged. GitLab preprocessing now leaves Markdown unchanged in every mode and warns about unescaped dollars in `off` mode. GitLab postprocessing handles escaped-dollar and math spans returned by its API. Snippets omit GitLab metadata such as `data-sourcepos` when it does not affect the behavior shown.
 
 ## Simple inline math
 
@@ -451,7 +459,7 @@ The Pandoc rules and the MR's test list suggest these follow-up cases. I replaye
 
 This is separate from the API HTML above. The current `gitlabpost` implementation converts `span.js-render-math` elements back to dollar-delimited text. It leaves GitLab's `pre.js-render-math` and `code.js-render-math` wrappers in place; MathJax normally skips `pre` and `code`, so fenced and inline-code math won't follow the same MathJax path as ordinary math spans. The backtick-delimited display span is converted, but its literal backticks are retained.
 
-Backtick-containing math forms are not consistently supported by DocMaker and are deferred. In `off` mode, `gitlabpre` masks the dollar signs, so GitLab should parse the inner backticks as an ordinary Markdown code span. In `plain` and `typeset` modes, GitLab receives the source unchanged: `code.js-render-math` is left untouched, while display math spans retain their literal backticks after postprocessing. Revisit these cases separately before treating them as supported.
+Backtick-containing math forms were deferred in this historical snapshot. GitLab now receives the source unchanged in every mode; off mode warns about unescaped dollars but does not prevent native backtick math recognition. The historical plain/typeset postprocessing left `code.js-render-math` untouched and retained literal backticks in display math spans. Current typeset normalization is described at the start of this file.
 
 When fenced math is implemented, it must support valid fences longer than three backticks. Include a four-backtick `math` fence with a matching closing fence in future coverage. The current GitLab API probe checked only a three-backtick fence; longer fences remain unverified.
 
@@ -486,15 +494,15 @@ In the current implementation, cmark and GitHub tokenize recognized equations be
 
 ## Current DocMaker preprocessing and postprocessing
 
-This section describes current behavior on math_arch, not requirements for future work. md2xml selects pre- and postprocessors by converter and passes MathMode to them.
+This section records historical behavior on math_arch, with the GitLab dollar-masking policy updated below. md2xml selects pre- and postprocessors by converter and passes MathMode to them.
 
 | Converter | Preprocessing currently performed | Postprocessing currently performed |
 | --- | --- | --- |
 | cmark | In off mode, cmarkpre leaves Markdown unchanged. In plain and typeset, it delegates to githubpre, which replaces recognized dollar-delimited math with collision-checked, zero-padded tokens such as `DOCMAKER_EQUATION_013`. | cmarkpost delegates to githubpost to repair any remaining Markdown emphasis and restore equation tokens in XML, then normalizes cmark MATLAB code blocks. |
 | GitHub | In off mode, githubpre leaves Markdown unchanged. In plain and typeset, it replaces recognized dollar-delimited math with collision-checked, zero-padded tokens such as `DOCMAKER_EQUATION_013`. | githubpost repairs any remaining Markdown emphasis, restores equation tokens in XML, and normalizes GitHub MATLAB code blocks. |
-| GitLab | In off mode, gitlabpre masks escaped dollars with unused punctuation and other dollars with unused ASCII control characters. If markers are unavailable, it warns and leaves that dollar category unchanged. In plain and typeset, Markdown is unchanged. | md2xml restores the unescaped-dollar marker before XML parsing. gitlabpost restores escaped-dollar spans, promotes image URLs, removes lazy-loading attributes and empty anchors, normalizes MATLAB code blocks, and restores inline/display math spans as dollar-delimited text. |
+| GitLab | gitlabpre leaves Markdown unchanged in every mode and warns about unescaped dollars in off mode. | gitlabpost unwraps native escaped-dollar spans, promotes image URLs, removes lazy-loading attributes and empty anchors, normalizes MATLAB code blocks, and retains existing mode-specific math handling. No placeholder restoration is required. |
 
-GitLab escaped-dollar spans are restored as literal dollar signs in off and plain modes, and as escaped dollars in typeset mode. MathJax resources are included only for typeset. cmark and GitHub do not create tokens for standalone escaped dollars. GitLab's single-byte placeholders preserve source-position byte offsets and distinguish escaped from unescaped dollars using backslash parity. GitLab fenced math is not masked.
+GitLab escaped-dollar spans are now restored as literal dollar signs in every mode. Typeset mode uses structured KaTeX output as described above. cmark and GitHub do not create tokens for standalone escaped dollars. GitLab preprocessing changes neither source text nor source-position byte offsets; its warning distinguishes escaped from unescaped dollars using backslash parity. GitLab fenced math is not disabled.
 
 The cmark and GitHub paths protect recognized equations before Markdown parsing, but their recognition remains best-effort and does not provide native math parsing.
 The shared `docmaker.findmath` scanner follows the Pandoc dollar-delimiter rules recorded above. It returns ordered, nonoverlapping source ranges as inclusive indices into `char(md)`, with column vectors for the start positions, end positions, and inline/display types. Inline and display math can span multiple nonblank lines; blank lines and fenced or indented code blocks terminate expressions. When a dollar cannot close the current candidate, the scanner reconsiders it as a possible opener, so currency does not swallow a later equation. The closing-before-digit restriction applies only to inline math.
@@ -524,7 +532,7 @@ MathMode replaces the former Interpreter option and has three values:
 
 Use Pandoc's tex_math_dollars rules as the initial reference for $...$ inline math and $$...$$ display math. A future local recognizer should apply opening-space, closing-space, and closing-before-digit boundaries, respect escaped dollars and code contexts, and preserve original LaTeX source, including whitespace and line breaks. Literal dollars still need escaping where they could be ambiguous.
 
-For GitLab off mode, the current implementation masks each dollar with an unused single-byte comma or semicolon. Both preserve UTF-8 source-position offsets and have matched cmark in tested Markdown, code, link, and escaped-dollar cases. If both characters already occur in Markdown containing dollars, preprocessing raises an error before the API call. GitLab-specific fenced math is not changed. GitHub remains best-effort.
+An earlier GitLab off-mode proposal used unused single-byte comma or semicolon markers. Broader probes found parsing and URL failures, and Unicode alternatives introduced collision and syntax-highlighting concerns. The adopted policy sends Markdown unchanged and warns about unescaped dollars; GitLab-specific fenced math is not disabled. GitHub remains best-effort.
 ### Compatibility, representation, and scope
 
 - A local math extension should preserve the original expression and prevent Markdown interpretation inside recognized math, while continuing to leave code spans and code blocks as code.
@@ -542,3 +550,45 @@ For GitLab off mode, the current implementation masks each dollar with an unused
 5. Document supported local syntax, MathMode behavior, escaping, converter differences, and known limitations as the implementation settles.
 
 Regression coverage should include inline and display math, subscripts and asterisks in LaTeX, escaped dollars, currency-like text, code spans and fenced code, ordinary Markdown emphasis, multiple expressions, delimiter whitespace and digit boundaries, all three `MathMode` values, and preservation of existing GitHub/GitLab behavior.
+
+## GitLab dollar-marker probes (December 2026)
+
+These are historical exploratory findings for GitLab `MathMode="off"`, based on probes through the actual Markdown API. They record the marker alternatives considered before adopting the warning-only policy above. The investigation aimed to suppress GitLab math recognition while preserving ordinary Markdown parsing.
+
+### Two kinds of dollar marker
+
+CommonMark treats Unicode punctuation and symbols (general categories P and S) as punctuation when parsing emphasis. Backslash escapes, however, apply only to ASCII punctuation. Unescaped `$` and escaped `\$` therefore need different marker strategies.
+
+| Purpose | Candidates | Probe status |
+| --- | --- | --- |
+| Unescaped `$` | `§` U+00A7, `¶` U+00B6, `†` U+2020, `‡` U+2021, `※` U+203B, `⁂` U+2042, `⁑` U+2051, `＄` U+FF04, `∗` U+2217 | All passed the tested emphasis, text, code, and URL cases |
+| Escaped `\$` | `^`, `%`, `,`, `;`, `'`, `?`, `/`, `=` | Candidate ASCII escape markers; the caret path demonstrated GitLab escape metadata and restoration, but the whole set still needs broader testing |
+
+For example, replacing `\$` with `\^` makes GitLab emit `<span data-escaped-char="">^</span>` in prose, while code retains the backslash. Restoring the marker and unwrapping that escape span gives `$` in prose and preserves `\$` in code. A Unicode marker does not trigger this escape handling and leaves an unwanted backslash in prose.
+
+### Why other ASCII replacements failed
+
+An unused character avoids collisions with source text, but may still change Markdown syntax, URL handling, or generated HTML. The following candidates are unsuitable as general replacements for unescaped dollars.
+
+| Candidates | Observed problem |
+| --- | --- |
+| ASCII punctuation | Can introduce headings, images, emphasis, strikethrough, tables, mentions, footnotes, inline diffs, or HTML entities; some change bare-URL boundaries |
+| `%` | URL normalization makes a masked `a%b` and `a%25b` both become `a%25b`, so simple restoration cannot distinguish original `a$b` from `a$25b` |
+| Letters `J Q Z j q z` | Survive basic text, code, and URLs, but change underscore emphasis |
+| Digits `0 4 8` | Change underscore emphasis and turn `$. item` into an ordered list |
+| NUL (ASCII 0) | API rejects it with HTTP 400 |
+| Tab (9), LF (10), CR (13), space (32) | Change whitespace or structure, break links, or lose markers |
+| BEL (7), VT (11), FF (12), ESC (27), US (31), DEL (127) | Survive ordinary text but break Markdown links and become percent-encoded in URLs |
+| U+E000, a Unicode private-use character | Survives text and URLs, but is not punctuation and changes underscore emphasis |
+
+The emphasis distinction is visible in `$_x_$`. With math recognition off, ordinary Markdown produces `$<em>x</em>$`. Substituting a letter produces `Q_x_Q`, which is treated as a word containing underscores. Restoring dollars afterward cannot recover the missing emphasis. The tested Unicode punctuation and symbol candidates preserved the emphasis.
+
+### Unicode probe results and remaining work
+
+All nine Unicode punctuation and symbol candidates preserved dollars in prose, inline code, and ordinary fenced code after restoration. Markdown links, explicit autolinks, and bare URLs kept their structure. The tested entity, image, mention, footnote, inline-diff, and table probes introduced no unintended syntax or math recognition. Returned HTML parsed successfully as XML. These results establish feasibility for the tested cases, rather than universal safety.
+
+Candidate selection must check that both the literal marker and its percent-encoded UTF-8 form are absent from the input, accounting for the case of hexadecimal digits. URL attributes can contain the encoded form while text contains the literal character, so restoration must handle both without modifying unrelated generated attributes.
+
+Unicode markers occupy multiple UTF-8 bytes and shift GitLab's `data-sourcepos` offsets. The exploratory recommendation was to prioritize correct Markdown parsing and remove affected source-position attributes, using an unused `§` first with other tested characters as fallbacks. Later probes confirmed entity collisions (`&sect;`, `&#167;`, and `&#xA7;` become `§`) and changed JavaScript highlighting (`$foo` becomes an invalid marker-prefixed identifier). These concerns led to the warning-only policy rather than a Unicode implementation.
+
+Escaped-dollar candidates still need broader coverage, including URLs, attributes, collisions, and backslash parity. Dollar masking does not disable fenced `math` blocks; those need separate handling. No converter implementation is changed by these notes.

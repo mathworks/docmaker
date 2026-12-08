@@ -3,7 +3,8 @@ function gitlabpost( doc, s, options )
 %
 %   docmaker.gitlabpost(doc,s) modifies the XML DOM document doc in place.
 %   It removes lazy loading of images and empty anchors, and normalizes
-%   MATLAB code blocks. It restores any dollar placeholder recorded in s.
+%   MATLAB code blocks. The preprocessing state s is accepted for the
+%   hosted-converter interface.
 %
 %   Inline and display math spans are replaced with dollar-delimited text
 %   in "off" and "plain" modes. In "typeset", recognized math spans and
@@ -17,15 +18,9 @@ function gitlabpost( doc, s, options )
 
 arguments
     doc (1,1) matlab.io.xml.dom.Document
-    s (1,1) struct
+    s (1,1) struct %#ok<INUSA>
     options.MathMode (1,1) string {mustBeMember( ...
         options.MathMode, ["off", "plain", "typeset"])} = "off"
-end
-
-% Restore dollar placeholders
-if isfield( s, "mathDollarPlaceholder" ) && ...
-        s.mathDollarPlaceholder ~= ""
-    restorePlaceholder( doc, s.mathDollarPlaceholder )
 end
 
 % Promote image URLs out of GitLab's lazy-loading attributes
@@ -125,32 +120,6 @@ for ii = 1:numel( elements )
 end
 
 end % normalizeMath
-
-function restorePlaceholder( node, placeholder )
-%restorePlaceholder  Restore masked dollar signs in XML content
-
-nodeType = node.getNodeType();
-if nodeType == 3 || nodeType == 4 || nodeType == 8
-    node.setData( char( replace( string( node.getData() ), ...
-        placeholder, "$" ) ) )
-    return
-elseif nodeType == 2
-    node.setNodeValue( char( replace( string( node.getNodeValue() ), ...
-        placeholder, "$" ) ) )
-    return
-elseif nodeType == 1
-    attributes = node.getAttributes();
-    for ii = 0:attributes.Length-1
-        restorePlaceholder( attributes.item( ii ), placeholder )
-    end
-end
-
-children = node.getChildNodes();
-for ii = 0:children.Length-1
-    restorePlaceholder( children.item( ii ), placeholder )
-end
-
-end % restorePlaceholder
 
 function removeLazyClass( image )
 %removeLazyClass  Remove the GitLab lazy-load class from an image

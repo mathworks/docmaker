@@ -150,7 +150,9 @@ Converters differ in how they recognize math and represent it in HTML. `MathMode
 
 ### MathMode="off"
 
-Math-like text is handled as ordinary Markdown, so it may be interpreted as Markdown formatting. cmark-gfm disables its math extension, and the GitHub Markdown API does not recognize math. The GitLab Markdown API recognizes math by default, so DocMaker masks dollar signs before sending input to prevent math recognition in this mode.
+Math-like text is handled as ordinary Markdown, so it may be interpreted as Markdown formatting. cmark-gfm disables its math extension, and the GitHub Markdown API does not recognize math.
+
+The GitLab Markdown API recognizes math automatically and offers no option to disable it. DocMaker sends Markdown unchanged and warns if it contains unescaped dollar signs in this mode. Escape dollar signs, such as `\$5` or `\$a*b*c\$`, where ordinary Markdown behavior is required, and avoid fenced `math` blocks. The warning checks backslash escaping without parsing Markdown contexts, so unescaped dollars in code and URLs can also trigger it. GitLab may still recognize math, although DocMaker does not typeset it.
 
 ### MathMode="plain"
 
