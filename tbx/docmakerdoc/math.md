@@ -1,6 +1,6 @@
 # Math support :1234:
 
-DocMaker can preserve math source or render expressions with [KaTeX](https://katex.org/). Math recognition depends on the [Markdown converter](conversion.md).
+DocMaker can preserve recognized math source or typeset recognized expressions with [KaTeX](https://katex.org/). Recognition depends on the [Markdown converter](conversion.md).
 
 ## MathMode
 
@@ -8,9 +8,9 @@ The `MathMode` option in `docconvert` and `DocMakerTask` controls how math is ha
 
 | MathMode | Behavior |
 | --- | --- |
-| `off` (default) | Treats math as ordinary Markdown. Math notation can be interpreted as Markdown formatting. |
-| `plain` | Preserves math without typesetting, including the dollar/backtick delimiters. |
-| `typeset` | Renders math with KaTeX. Scripts, stylesheets, and fonts are included locally, so rendering works offline. |
+| `off` (default) | Treats math as ordinary Markdown without math recognition. Math notation can be interpreted as Markdown formatting. |
+| `plain` | Recognizes math and preserves its source, including the dollar/backtick delimiters, as visible text without typesetting. |
+| `typeset` | Recognizes math and typesets it with KaTeX. Scripts, stylesheets, and fonts are included locally, so typesetting works offline. |
 
 For example:
 
@@ -82,7 +82,7 @@ Rendered result:
 
 The total is $`\text{price: \$5} + x_i`$.
 
-The inline form permits a digit immediately after the closing delimiter, so ``$`x`$2`` renders mathematical x followed by an ordinary 2. One enclosing backtick pair is syntax and is removed before typesetting; additional backticks remain formula text. Inline contents must be nonempty. Whitespace and line breaks are preserved, but blank lines and Markdown container boundaries end an expression. Literal dollars still use `\$` in the LaTeX source passed to KaTeX.
+The inline form permits a digit immediately after the closing delimiter, so ``$`x`$2`` typesets x followed by an ordinary 2. One enclosing backtick pair is syntax and is removed before typesetting; additional backticks remain formula text. Inline contents must be nonempty. Whitespace and line breaks are preserved, but blank lines and Markdown container boundaries end an expression. Literal dollars still use `\$` in the LaTeX source passed to KaTeX.
 
 ### Fenced math blocks
 
@@ -107,7 +107,7 @@ x-y &= 1
 \end{aligned}
 $$
 
-Backtick and tilde fences are supported, including fences longer than three characters. Blank lines are allowed inside the block. An unclosed fence extends to the end of its Markdown container. In plain mode, the block is emitted as dollar-delimited display source; in typeset mode, KaTeX renders it as display math.
+Backtick and tilde fences are supported, including fences longer than three characters. Blank lines are allowed inside the block. An unclosed fence extends to the end of its Markdown container. In plain mode, the block is emitted as dollar-delimited display source; in typeset mode, KaTeX typesets it as display math.
 
 ### Markdown contexts
 
@@ -152,7 +152,7 @@ html = docmaker.cmarkmd2html("Inline: $x_i$", 3);
 
 Structured output represents that expression as `<span class="math" data-math-style="inline">x_i</span>`. Display expressions use `data-math-style="display"`. Span text preserves the LaTeX source without dollar delimiters or an enclosing backtick pair, with HTML escaping where needed. For example, ``$`x$y`$`` becomes `<span class="math" data-math-style="inline">x$y</span>`. A consumer must interpret structured spans to typeset them. Modes `1` and `2` preserve the original backtick/dollar delimiters. Mode `2` is retained for direct callers using a dollar-scanning consumer; DocMaker publishing uses structured output. Escapes inside formulas and ordinary code are preserved in all enabled modes.
 
-DocMaker publishing maps `MathMode="off"` to mode `0`, `MathMode="plain"` to `1`, and `MathMode="typeset"` to mode `3`; see [math options](docconvert.md#math). KaTeX renders the structured spans using bundled scripts, CSS, and fonts, without scanning ordinary prose dollars or fetching runtime assets from a CDN. The native renderer emits prose dollars directly; no temporary dollar-marker spans or math postprocessing are needed. Structured output previously used mode `2`; direct callers must now select `3`.
+DocMaker publishing maps `MathMode="off"` to mode `0`, `MathMode="plain"` to `1`, and `MathMode="typeset"` to mode `3`; see [math options](docconvert.md#math). KaTeX typesets the structured spans using bundled scripts, CSS, and fonts, without scanning ordinary prose dollars or fetching runtime assets from a CDN. Cmark's HTML renderer emits prose dollars directly; no temporary dollar-marker spans or math postprocessing are needed. Structured output previously used mode `2`; direct callers must now select `3`.
 
 ### Comparison with GitLab output
 

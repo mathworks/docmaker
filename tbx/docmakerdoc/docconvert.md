@@ -16,7 +16,7 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 `docconvert(...,"Root",r)` publishes to the root folder `r`, placing stylesheets and scripts in the subfolder `resources`. The root folder must be a common ancestor of the Markdown documents. If not specified, the root folder is the lowest common ancestor.
 
-`docconvert(...,"MathMode",m)` selects how mathematical notation is handled. `MathMode="off"` (default) treats math as ordinary Markdown, `MathMode="plain"` preserves math source without typesetting, and `MathMode="typeset"` renders math in the generated HTML. Use single dollar signs `$...$` for inline math, and double dollar signs `$$...$$` for display math.
+`docconvert(...,"MathMode",m)` selects how mathematical expressions in Markdown are handled. `MathMode="off"` (default) treats them as ordinary Markdown, `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes math and typesets it with KaTeX. Use single dollar signs `$...$` for inline math, and double dollar signs `$$...$$` for display math.
 
 `docconvert(...,"Converter",c)` selects the Markdown converter `c`. `Converter="cmark"` (default) uses bundled cmark-gfm; `Converter="github"` uses the GitHub Markdown API; and `Converter="gitlab"` uses the GitLab Markdown API. See [Markdown conversion](conversion.md) for converter details, setup, platform support, and version details.
 
@@ -38,9 +38,9 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 The local `cmark` converter recognizes math natively when `MathMode="plain"` or `MathMode="typeset"`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `MathMode="off"` disables recognition for that conversion.
 
-Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar. The native renderer emits `$` in both plain and typeset modes.
+Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar. Cmark outputs escaped dollars as `$` in both plain and typeset modes.
 
-`typeset` renders structured math spans with [KaTeX](https://katex.org/). The scripts, stylesheet, fonts, and license are copied into the output resources folder, so rendering works offline. The browser renders only recognized expressions; it does not scan ordinary prose for dollar delimiters. GitHub's recognized equation tokens become structured spans, and GitLab's recognized math wrappers are normalized to the same convention. GitHub recognition remains best-effort and does not support every cmark construct.
+`typeset` typesets recognized math spans with [KaTeX](https://katex.org/). The scripts, stylesheet, fonts, and license are copied into the output resources folder, so typesetting works offline. KaTeX typesets only recognized expressions; it does not scan ordinary prose for dollar delimiters. GitHub's recognized equation tokens become structured spans, and GitLab's recognized math wrappers are normalized to the same convention. GitHub recognition remains best-effort and does not support every cmark construct.
 
 Display math uses `$$...$$` within prose, or `$$` on separate delimiter-only lines. Dedicated display blocks preserve their contents as LaTeX even when lines resemble Markdown headings or lists. They require nonblank content, a closing delimiter, and no blank line inside. Invalid blocks fall back to ordinary Markdown.
 

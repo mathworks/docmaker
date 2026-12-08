@@ -21,11 +21,12 @@ function varargout = docconvert( sMd, options )
 %   must be a common ancestor of the Markdown documents.  If not specified,
 %   the root folder is the lowest common ancestor.
 %
-%   docconvert(...,"MathMode",m) selects how mathematical notation is
-%   handled. Available modes are "off" (default), "plain", and "typeset".
-%   "off" treats the input as ordinary Markdown, "plain" preserves math
-%   source without typesetting, and "typeset" renders math in the generated
-%   HTML using KaTeX with local scripts, stylesheets, and fonts.
+%   docconvert(...,"MathMode",m) selects how mathematical expressions in
+%   Markdown are handled. "off" (default) treats them as ordinary Markdown.
+%   "plain" recognizes math and preserves its source as visible text
+%   without typesetting.
+%   "typeset" recognizes math and typesets it with KaTeX in the generated
+%   HTML, using local scripts, stylesheets, and fonts.
 %
 %   docconvert(...,"Converter",c) selects the Markdown converter. Available
 %   converters are "cmark" (default), "github", and "gitlab". GitHub and

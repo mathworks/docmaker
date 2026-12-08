@@ -44,7 +44,7 @@ The GitLab Markdown API requires network access and sends document contents to G
 
 ### Math support
 
-GitLab Markdown API [recognizes math](https://docs.gitlab.com/user/markdown/#math-equations). DocMaker masks dollar signs in `off` mode, restores recognized math spans to dollar-delimited text in `plain` mode, and adapts GitLab's math output for KaTeX in `typeset` mode. See [Math support](math.md) for output details.
+GitLab Markdown API [recognizes math](https://docs.gitlab.com/user/markdown/#math-equations). DocMaker masks dollar signs in `off` mode, restores recognized math spans to dollar-delimited text in `plain` mode, and normalizes GitLab's math output to structured spans for KaTeX typesetting in `typeset` mode. See [Math support](math.md) for output details.
 
 ### Emoji support
 

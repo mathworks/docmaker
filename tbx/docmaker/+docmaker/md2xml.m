@@ -5,10 +5,10 @@ function doc = md2xml( md, options )
 %   This is the default and runs offline.
 %
 %   doc = docmaker.md2xml(md,...,"MathMode",m) selects how mathematical
-%   notation is handled. Available modes are "off" (default), "plain", and
-%   "typeset". "off" treats the input as ordinary Markdown, "plain"
-%   preserves math source without typesetting, and "typeset" renders
-%   structured math spans with KaTeX in the generated HTML.
+%   expressions in Markdown are handled. "off" (default) treats them as
+%   ordinary Markdown. "plain" recognizes math and preserves its source for
+%   display as text without typesetting. "typeset" recognizes math
+%   and emits structured spans for KaTeX to typeset downstream.
 %
 %   doc = docmaker.md2xml(md,...,"Converter",c) selects the Markdown
 %   converter. Available converters are "cmark" (default), "github", and
