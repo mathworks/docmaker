@@ -2,7 +2,7 @@ function doc = md2xml( md, options )
 %docmaker.md2xml  Convert Markdown to XML
 %
 %   doc = docmaker.md2xml(md) converts Markdown md using the cmark-gfm MEX.
-%   This is the default and runs offline.
+%   Conversion runs offline using the bundled converter.
 %
 %   doc = docmaker.md2xml(md,...,"MathMode",m) selects how mathematical
 %   expressions in Markdown are handled. "off" (default) treats them as
@@ -10,22 +10,7 @@ function doc = md2xml( md, options )
 %   display as text without typesetting. "typeset" recognizes math
 %   and emits structured spans for KaTeX to typeset downstream.
 %
-%   doc = docmaker.md2xml(md,...,"Converter",c) selects the Markdown
-%   converter. Available converters are "cmark" (default), "github", and
-%   "gitlab". GitHub and GitLab conversion send Markdown to their APIs and
-%   require network access.
-%
-%   Converter "github" uses GitHub Markdown API. The hostname defaults to
-%   "api.github.com"; set DOCMAKER_GITHUB_HOSTNAME to override it. The
-%   token DOCMAKER_GITHUB_TOKEN is optional.
-%
-%   Converter "gitlab" uses GitLab Markdown API. The hostname defaults to
-%   "gitlab.com"; set DOCMAKER_GITLAB_HOSTNAME to override it. The token
-%   DOCMAKER_GITLAB_TOKEN is required. GitLab's math recognition remains
-%   active in "off" mode; unescaped dollar signs trigger a warning.
-%   Escape dollar signs where ordinary Markdown behavior is required.
-%
-%   See also: docconvert, docmaker.apimd2html
+%   See also docconvert, docmaker.html2xml, docmaker.cmarkpost
 
 %   Copyright 2026 The MathWorks, Inc.
 

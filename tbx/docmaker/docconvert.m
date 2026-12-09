@@ -3,7 +3,7 @@ function varargout = docconvert( sMd, options )
 %
 %   docconvert(md) converts the Markdown document(s) md to HTML.  md can be
 %   a char or string including wildcards, a cellstr or string array, or a
-%   dir struct.
+%   dir struct. Conversion uses bundled cmark-gfm and runs offline.
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
@@ -27,11 +27,6 @@ function varargout = docconvert( sMd, options )
 %   without typesetting.
 %   "typeset" recognizes math and typesets it with KaTeX in the generated
 %   HTML, using local scripts, stylesheets, and fonts.
-%
-%   docconvert(...,"Converter",c) selects the Markdown converter. Available
-%   converters are "cmark" (default), "github", and "gitlab". GitHub and
-%   GitLab conversion send Markdown to their APIs and require network
-%   access.
 %
 %   [html, res] = docconvert(...) returns the names of the HTML document(s)
 %   html and the resources folder res created.

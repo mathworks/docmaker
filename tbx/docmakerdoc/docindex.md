@@ -4,16 +4,13 @@ Create documentation index files
 
 ## Syntax
 
-`docindex(d)` creates documentation index files `info.xml` and `helptoc.xml` and search database `helpsearch_v4` in the folder `d`.
-
-`docindex(...,"Converter",c)` selects the Markdown converter `c` to convert `helptoc.md`. `Converter="cmark"` (default) uses bundled cmark-gfm; `Converter="github"` uses the GitHub Markdown API; and `Converter="gitlab"` uses the GitLab Markdown API. See [Markdown conversion](conversion.md) for converter details, setup, platform support, and version details.
+`docindex(d)` creates documentation index files `info.xml` and `helptoc.xml` and search database `helpsearch_v4` in the folder `d`. It converts `helptoc.md` locally using bundled [cmark-gfm](conversion.md).
 
 `[xml,db] = docindex(...)` returns the names of the index files `xml` and search database folder `db` created.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `d`:arrow_right: | documentation folder, as an absolute or relative path | string | yes |
-| `c`:arrow_right: | Markdown converter: `cmark`, `github`, or `gitlab`; default is `cmark` | string | |
 | :arrow_right:`xml` | index files created, as an absolute path | strings | |
 | :arrow_right:`db` | search database folder created, as an absolute path | string | |
 

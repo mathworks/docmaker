@@ -3,11 +3,7 @@ function varargout = docindex( pRoot )
 %
 %   docindex(d) creates documentation index files "info.xml" and
 %   "helptoc.xml" and search database "helpsearch-v4" in the folder d.
-%
-%   docindex(...,"Converter",c) selects the Markdown converter. Available
-%   converters are "cmark" (default), "github", and "gitlab". GitHub and
-%   GitLab conversion send Markdown to their APIs and require network
-%   access.
+%   It converts helptoc.md locally using bundled cmark-gfm.
 %
 %   [xml,db] = docindex(...) returns the names of the index files xml and
 %   the search database folder db created.
