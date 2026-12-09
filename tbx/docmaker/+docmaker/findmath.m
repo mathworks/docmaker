@@ -1,37 +1,36 @@
-function [outerPos, content, mathType] = findmath( md )
+function [range, content, mathType] = findmath( md )
 %docmaker.findmath  Find mathematical expressions in Markdown
 %
-%   outerPos = docmaker.findmath(md) returns source ranges of recognized
+%   range = docmaker.findmath(md) returns source ranges of recognized
 %   mathematical expressions in md. Each row is [start,end], with
 %   inclusive indices into char(md). Ranges include math delimiters and
 %   intervening Markdown container prefixes. They are ordered and do not
 %   overlap.
 %
-%   [outerPos,content] = docmaker.findmath(md) also returns a string column
+%   [range,content] = docmaker.findmath(md) also returns a string column
 %   vector of formula contents, excluding delimiters, container prefixes,
 %   and fence indentation. Empty formulas are empty strings. Normalize CR
 %   to LF; a nonempty fenced formula may need a final LF when its source
 %   ends without one.
 %
-%   [outerPos,content,mathType] = docmaker.findmath(md) also returns a
+%   [range,content,mathType] = docmaker.findmath(md) also returns a
 %   string column vector containing "inline" or "display" for each
 %   expression. All three outputs have one row per recognized expression.
 %
 %   The recognizer follows native cmark math: $...$, $$...$$,
 %   dollar-backtick math, dedicated $$ blocks, and fences whose first info
-%   word is "math".
-%   Ordinary inline dollar boundaries exclude whitespace and a following
-%   ASCII digit. Backtick math protects interior dollars and relaxes these
-%   boundaries. LF, CRLF, and CR retain their original source indices.
+%   word is "math". Ordinary inline dollar boundaries exclude whitespace
+%   and a following ASCII digit. Backtick math protects interior dollars
+%   and relaxes these boundaries. LF, CRLF, and CR retain their original
+%   source indices.
 %
 %   Paragraphs, headings, lists, blockquotes, and table cells provide the
 %   context. Ordinary code, link destinations, image descriptions,
 %   reference definitions, autolinks, and HTML blocks are excluded. Math
 %   in link labels and ordinary inline HTML is allowed.
 %
-%   With no matches, outerPos is a 0-by-2 double matrix, and content and
-%   mathType are 0-by-1 string vectors. Source text is not replaced, and
-%   the cmark MEX is not required.
+%   With no matches, range is a 0-by-2 double matrix, and content and
+%   mathType are 0-by-1 string vectors.
 %
 %   See also docmaker.githubpre, docmaker.md2xml
 
@@ -51,7 +50,7 @@ for ii = 1:numel( chunks )
     contentIndices = [contentIndices; inlineContents]; %#ok<AGROW>
 end
 [ranges, order] = sortrows( ranges, 1 );
-outerPos = ranges(:, 1:2);
+range = ranges(:, 1:2);
 content = strings( size( ranges, 1 ), 1 );
 for ii = 1:numel( order )
     content(ii) = string( source(contentIndices{order(ii)}) );

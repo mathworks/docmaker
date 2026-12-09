@@ -150,16 +150,16 @@ classdef tFindmath < matlab.unittest.TestCase
         function tRecognitionMatchesCmark( testCase, mathCase, context )
 
             markdown = replace( context, "%s", mathCase );
-            [outerPos, content, mathType] = docmaker.findmath( markdown );
+            [range, content, mathType] = docmaker.findmath( markdown );
             expected = testCase.nativeMathTypes( markdown );
 
             testCase.verifyEqual( mathType, expected )
-            testCase.verifySize( outerPos, [numel( expected ), 2] )
+            testCase.verifySize( range, [numel( expected ), 2] )
             testCase.verifySize( content, [numel( expected ), 1] )
             testCase.verifyClass( content, 'string' )
-            testCase.verifyTrue( all( outerPos(:, 1) >= 1 & outerPos(:, 2) <= strlength( markdown ) ) )
-            testCase.verifyTrue( all( outerPos(:, 1) <= outerPos(:, 2) ) )
-            testCase.verifyTrue( all( outerPos(2:end, 1) > outerPos(1:end-1, 2) ) )
+            testCase.verifyTrue( all( range(:, 1) >= 1 & range(:, 2) <= strlength( markdown ) ) )
+            testCase.verifyTrue( all( range(:, 1) <= range(:, 2) ) )
+            testCase.verifyTrue( all( range(2:end, 1) > range(1:end-1, 2) ) )
 
         end % tRecognitionMatchesCmark
 
@@ -225,14 +225,14 @@ classdef tFindmath < matlab.unittest.TestCase
 
             source = char( sourceCase{1} );
             expectedSources = sourceCase{2};
-            [outerPos, ~, mathType] = docmaker.findmath( sourceCase{1} );
+            [range, ~, mathType] = docmaker.findmath( sourceCase{1} );
             actualSources = arrayfun( ...
-                @(first,last) string( source(first:last) ), outerPos(:, 1), outerPos(:, 2) );
+                @(first,last) string( source(first:last) ), range(:, 1), range(:, 2) );
             expectedStarts = arrayfun( ...
                 @(expression) strfind( source, char( expression ) ), expectedSources );
 
             testCase.verifyEqual( actualSources, expectedSources )
-            testCase.verifyEqual( outerPos, ...
+            testCase.verifyEqual( range, ...
                 [expectedStarts, expectedStarts + strlength( expectedSources ) - 1] )
             testCase.verifyEqual( mathType, sourceCase{3} )
 
@@ -240,8 +240,8 @@ classdef tFindmath < matlab.unittest.TestCase
 
         function tRepeatedExpressionsHaveDistinctRanges( testCase )
 
-            [outerPos, content, mathType] = docmaker.findmath( "$x$ and $x$" );
-            testCase.verifyEqual( outerPos, [1 3; 9 11] )
+            [range, content, mathType] = docmaker.findmath( "$x$ and $x$" );
+            testCase.verifyEqual( range, [1 3; 9 11] )
             testCase.verifyEqual( content, ["x"; "x"] )
             testCase.verifyEqual( mathType, ["inline"; "inline"] )
 

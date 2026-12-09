@@ -40,13 +40,13 @@ if options.MathMode == "off"
     return
 end
 
-[outerPos, content, mathType] = docmaker.findmath( md );
-if isempty( outerPos )
+[range, content, mathType] = docmaker.findmath( md );
+if isempty( range )
     return
 end
 
 source = char( md );
-numEquations = size( outerPos, 1 );
+numEquations = size( range, 1 );
 % Use one ID width for the whole document; equal-length tokens cannot
 % contain one another as substrings.
 tokenWidth = 1 + ceil( log10( numEquations ) );
@@ -55,8 +55,8 @@ tokens = generateTokens( md, numEquations, tokenWidth );
 outputParts = cell( 1, 2 * numEquations + 1 );
 lastPosition = 1;
 for ii = 1:numEquations
-    first = outerPos(ii, 1);
-    last = outerPos(ii, 2);
+    first = range(ii, 1);
+    last = range(ii, 2);
     outputParts{2*ii - 1} = source(lastPosition:first-1);
 
     token = tokens{ii};

@@ -8,9 +8,9 @@ classdef tprepost < matlab.unittest.TestCase
         function tFindmathReturnsAlignedOutputs( testCase )
 
             markdown = "A $x$ then $$y^2$$.";
-            [outerPos, content, mathType] = docmaker.findmath( markdown );
+            [range, content, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [3 5; 12 18] )
+            testCase.verifyEqual( range, [3 5; 12 18] )
             testCase.verifyEqual( content, ["x"; "y^2"] )
             testCase.verifyEqual( mathType, ["inline"; "display"] )
 
@@ -18,9 +18,9 @@ classdef tprepost < matlab.unittest.TestCase
 
         function tFindmathReturnsEmptyOutputs( testCase )
 
-            [outerPos, content, mathType] = docmaker.findmath( "no math" );
+            [range, content, mathType] = docmaker.findmath( "no math" );
 
-            testCase.verifyEqual( outerPos, zeros( 0, 2 ) )
+            testCase.verifyEqual( range, zeros( 0, 2 ) )
             testCase.verifyEqual( content, strings( 0, 1 ) )
             testCase.verifyEqual( mathType, strings( 0, 1 ) )
 
@@ -28,9 +28,9 @@ classdef tprepost < matlab.unittest.TestCase
 
         function tFindmathAcceptsEmptyMarkdown( testCase )
 
-            [outerPos, content, mathType] = docmaker.findmath( "" );
+            [range, content, mathType] = docmaker.findmath( "" );
 
-            testCase.verifyEqual( outerPos, zeros( 0, 2 ) )
+            testCase.verifyEqual( range, zeros( 0, 2 ) )
             testCase.verifyEqual( content, strings( 0, 1 ) )
             testCase.verifyEqual( mathType, strings( 0, 1 ) )
 
@@ -39,9 +39,9 @@ classdef tprepost < matlab.unittest.TestCase
         function tFindmathSeparatesCurrencyFromMath( testCase )
 
             markdown = "$2390985 and $2+2$";
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [14, 18] )
+            testCase.verifyEqual( range, [14, 18] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathSeparatesCurrencyFromMath
@@ -49,9 +49,9 @@ classdef tprepost < matlab.unittest.TestCase
         function tFindmathReconsidersInvalidClosers( testCase )
 
             markdown = "$bad $good$";
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [6, 11] )
+            testCase.verifyEqual( range, [6, 11] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathReconsidersInvalidClosers
@@ -60,9 +60,9 @@ classdef tprepost < matlab.unittest.TestCase
 
             markdown = "$ x$" + newline() + newline() + ...
                 "$x $" + newline() + newline() + "$x$2";
-            [outerPos, content, mathType] = docmaker.findmath( markdown );
+            [range, content, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEmpty( outerPos )
+            testCase.verifyEmpty( range )
             testCase.verifyEmpty( content )
             testCase.verifyEmpty( mathType )
 
@@ -70,9 +70,9 @@ classdef tprepost < matlab.unittest.TestCase
 
         function tFindmathAllowsDigitAfterDisplayMath( testCase )
 
-            [outerPos, ~, mathType] = docmaker.findmath( "$$x$$2" );
+            [range, ~, mathType] = docmaker.findmath( "$$x$$2" );
 
-            testCase.verifyEqual( outerPos, [1, 5] )
+            testCase.verifyEqual( range, [1, 5] )
             testCase.verifyEqual( mathType, "display" )
 
         end % tFindmathAllowsDigitAfterDisplayMath
@@ -81,9 +81,9 @@ classdef tprepost < matlab.unittest.TestCase
 
             markdown = "$a_i +" + newline() + " b_j +" + ...
                 newline() + " c$";
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [1, numel( char( markdown ) )] )
+            testCase.verifyEqual( range, [1, numel( char( markdown ) )] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathPreservesMultilineInlineSource
@@ -93,9 +93,9 @@ classdef tprepost < matlab.unittest.TestCase
             lineBreak = string( char( 13 ) ) + newline();
             markdown = "$$" + lineBreak + "\frac{a_i}{b_j}" + ...
                 lineBreak + "$$";
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [1, numel( char( markdown ) )] )
+            testCase.verifyEqual( range, [1, numel( char( markdown ) )] )
             testCase.verifyEqual( mathType, "display" )
 
         end % tFindmathPreservesDisplaySourceWithCRLF
@@ -105,9 +105,9 @@ classdef tprepost < matlab.unittest.TestCase
             markdown = "$a" + newline() + newline() + "b$" + ...
                 newline() + newline() + "$$a" + newline() + ...
                 " " + string( char( 9 ) ) + newline() + "b$$";
-            [outerPos, content, mathType] = docmaker.findmath( markdown );
+            [range, content, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEmpty( outerPos )
+            testCase.verifyEmpty( range )
             testCase.verifyEmpty( content )
             testCase.verifyEmpty( mathType )
 
@@ -117,9 +117,9 @@ classdef tprepost < matlab.unittest.TestCase
 
             markdown = "$a" + newline() + "````text" + newline() + ...
                 "code" + newline() + "`````" + newline() + "b$";
-            [outerPos, content, mathType] = docmaker.findmath( markdown );
+            [range, content, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEmpty( outerPos )
+            testCase.verifyEmpty( range )
             testCase.verifyEmpty( content )
             testCase.verifyEmpty( mathType )
 
@@ -129,9 +129,9 @@ classdef tprepost < matlab.unittest.TestCase
 
             markdown = "$$a" + newline() + "~~~text" + newline() + ...
                 "code" + newline() + "~~~" + newline() + "b$$";
-            [outerPos, content, mathType] = docmaker.findmath( markdown );
+            [range, content, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEmpty( outerPos )
+            testCase.verifyEmpty( range )
             testCase.verifyEmpty( content )
             testCase.verifyEmpty( mathType )
 
@@ -140,9 +140,9 @@ classdef tprepost < matlab.unittest.TestCase
         function tFindmathBackslashDoesNotEscapeCodeCloser( testCase )
 
             markdown = "`$hidden$\` $visible$";
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [13, 21] )
+            testCase.verifyEqual( range, [13, 21] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathBackslashDoesNotEscapeCodeCloser
@@ -151,9 +151,9 @@ classdef tprepost < matlab.unittest.TestCase
 
             markdown = "``$hidden$`still hidden`` $visible$";
             expectedStart = strfind( char( markdown ), '$visible$' );
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [expectedStart, expectedStart + 8] )
+            testCase.verifyEqual( range, [expectedStart, expectedStart + 8] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathCodeSpanRequiresMatchingRun
@@ -163,9 +163,9 @@ classdef tprepost < matlab.unittest.TestCase
             markdown = "`text" + newline() + newline() + ...
                 "$x$" + newline() + "`";
             expectedStart = strfind( char( markdown ), '$x$' );
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [expectedStart, expectedStart + 2] )
+            testCase.verifyEqual( range, [expectedStart, expectedStart + 2] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathCodeSpanDoesNotCrossBlankLines
@@ -176,9 +176,9 @@ classdef tprepost < matlab.unittest.TestCase
                 "code" + newline() + "~~~" + newline() + ...
                 "$x$" + newline() + "`";
             expectedStart = strfind( char( markdown ), '$x$' );
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [expectedStart, expectedStart + 2] )
+            testCase.verifyEqual( range, [expectedStart, expectedStart + 2] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathCodeSpanDoesNotCrossCodeBlocks
@@ -189,9 +189,9 @@ classdef tprepost < matlab.unittest.TestCase
                 newline() + "    $hidden$" + newline() + ...
                 newline() + "$visible$";
             expectedStart = strfind( char( markdown ), '$visible$' );
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [expectedStart, expectedStart + 8] )
+            testCase.verifyEqual( range, [expectedStart, expectedStart + 8] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathTabOnlyLineSeparatesIndentedCode
@@ -202,9 +202,9 @@ classdef tprepost < matlab.unittest.TestCase
             markdown = " " + tab + " " + tab + "$hidden$" + ...
                 newline() + newline() + "$visible$";
             expectedStart = strfind( char( markdown ), '$visible$' );
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [expectedStart, expectedStart + 8] )
+            testCase.verifyEqual( range, [expectedStart, expectedStart + 8] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathSkipsMixedIndentedCode
@@ -215,9 +215,9 @@ classdef tprepost < matlab.unittest.TestCase
                 newline() + "```" + newline() + "$alsoHidden$" + ...
                 newline() + "`````" + newline() + "$visible$";
             expectedStart = strfind( char( markdown ), '$visible$' );
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [expectedStart, expectedStart + 8] )
+            testCase.verifyEqual( range, [expectedStart, expectedStart + 8] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathRequiresSufficientFenceCloser
@@ -227,9 +227,9 @@ classdef tprepost < matlab.unittest.TestCase
             markdown = "\$a\$ and \\$b$ and \\\$c\\\$ and \\\\$d$";
             expectedStart = [strfind( char( markdown ), '$b$' ); ...
                 strfind( char( markdown ), '$d$' )];
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [expectedStart, expectedStart + 2] )
+            testCase.verifyEqual( range, [expectedStart, expectedStart + 2] )
             testCase.verifyEqual( mathType, ["inline"; "inline"] )
 
         end % tFindmathRespectsDollarEscapeParity
@@ -237,9 +237,9 @@ classdef tprepost < matlab.unittest.TestCase
         function tFindmathPreservesEscapedDollarInsideMath( testCase )
 
             markdown = "$a+\$b$";
-            [outerPos, ~, mathType] = docmaker.findmath( markdown );
+            [range, ~, mathType] = docmaker.findmath( markdown );
 
-            testCase.verifyEqual( outerPos, [1, numel( char( markdown ) )] )
+            testCase.verifyEqual( range, [1, numel( char( markdown ) )] )
             testCase.verifyEqual( mathType, "inline" )
 
         end % tFindmathPreservesEscapedDollarInsideMath
