@@ -141,6 +141,21 @@ classdef tdocconvert < tDocMaker
 
         end % tConversionProducesHTMLFile
 
+        function tCmarkConversionPreservesNonBreakingSpace( testCase )
+
+            markdown = "a" + string( char( 160 ) ) + "b";
+            markdownFile = fullfile( testCase.Folder, "NonBreakingSpace.md" );
+            testCase.writeLines( markdown, markdownFile )
+
+            output = docconvert( markdownFile, ...
+                "Root", testCase.Folder, "Converter", "cmark" );
+            html = fileread( output );
+
+            testCase.verifyTrue( contains( html, "<p>" + markdown + "</p>" ), ...
+                "cmark conversion did not preserve the non-breaking space." )
+
+        end % tCmarkConversionPreservesNonBreakingSpace
+
         function tLaTeXConversionProducesCorrectHTMLFile( testCase )
 
             output = docconvert( testCase.ExampleLaTeXFile, ...
