@@ -37,9 +37,14 @@ arguments
         options.Converter, ["cmark", "github", "gitlab"])} = "cmark"
 end
 
-% Check for math for GitLab MathMode "off"
+% Check for unescaped dollars for GitLab MathMode "off"
 if options.Converter == "gitlab" && options.MathMode == "off"
-    docmaker.gitlabwarnmath( md )
+    if docmaker.hasunescapeddollar( md )
+        warning( "docmaker:UnsupportedOperation", ...
+            "GitLab may recognize math despite MathMode=""off"". " + ...
+            "Escape dollar signs where ordinary Markdown behavior " + ...
+            "is required." )
+    end
 end
 
 % Need math protection for some GitHub and GitLab MathModes

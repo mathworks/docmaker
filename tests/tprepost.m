@@ -377,66 +377,54 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tMathpreLeavesEscapedDollarTextAlone
 
-        function tGitlabwarnmathWarnsOnce( testCase )
+        function tHasUnescapedDollarDetectsUnescapedMath( testCase )
 
             markdown = "escaped \$5 and math $x$";
-            testCase.verifyWarning( ...
-                @() docmaker.gitlabwarnmath( markdown ), ...
-                "docmaker:UnsupportedOperation" )
+            testCase.verifyTrue( docmaker.hasunescapeddollar( markdown ) )
 
-        end % tGitlabwarnmathWarnsOnce
+        end % tHasUnescapedDollarDetectsUnescapedMath
 
-        function tGitlabwarnmathWarnsForCurrency( testCase )
+        function tHasUnescapedDollarDetectsCurrency( testCase )
 
             markdown = "Price $5";
-            testCase.verifyWarning( ...
-                @() docmaker.gitlabwarnmath( markdown ), ...
-                "docmaker:UnsupportedOperation" )
+            testCase.verifyTrue( docmaker.hasunescapeddollar( markdown ) )
 
-        end % tGitlabwarnmathWarnsForCurrency
+        end % tHasUnescapedDollarDetectsCurrency
 
-        function tGitlabwarnmathIgnoresOddBackslashRuns( testCase )
+        function tHasUnescapedDollarIgnoresOddBackslashRuns( testCase )
 
             markdown = "one \$5 and three \\\$5";
-            testCase.verifyWarningFree( ...
-                @() docmaker.gitlabwarnmath( markdown ) )
+            testCase.verifyFalse( docmaker.hasunescapeddollar( markdown ) )
 
-        end % tGitlabwarnmathIgnoresOddBackslashRuns
+        end % tHasUnescapedDollarIgnoresOddBackslashRuns
 
-        function tGitlabwarnmathWarnsForTwoBackslashes( testCase )
+        function tHasUnescapedDollarDetectsTwoBackslashes( testCase )
 
             markdown = "two \\$5";
-            testCase.verifyWarning( ...
-                @() docmaker.gitlabwarnmath( markdown ), ...
-                "docmaker:UnsupportedOperation" )
+            testCase.verifyTrue( docmaker.hasunescapeddollar( markdown ) )
 
-        end % tGitlabwarnmathWarnsForTwoBackslashes
+        end % tHasUnescapedDollarDetectsTwoBackslashes
 
-        function tGitlabwarnmathWarnsForFourBackslashes( testCase )
+        function tHasUnescapedDollarDetectsFourBackslashes( testCase )
 
             markdown = "four \\\\$5";
-            testCase.verifyWarning( ...
-                @() docmaker.gitlabwarnmath( markdown ), ...
-                "docmaker:UnsupportedOperation" )
+            testCase.verifyTrue( docmaker.hasunescapeddollar( markdown ) )
 
-        end % tGitlabwarnmathWarnsForFourBackslashes
+        end % tHasUnescapedDollarDetectsFourBackslashes
 
-        function tGitlabwarnmathWarnsForDollarsInCodeAndUrls( testCase )
+        function tHasUnescapedDollarDetectsDollarsInCodeAndUrls( testCase )
 
             markdown = "`$foo` [link](https://example.test/a$b)";
-            testCase.verifyWarning( ...
-                @() docmaker.gitlabwarnmath( markdown ), ...
-                "docmaker:UnsupportedOperation" )
+            testCase.verifyTrue( docmaker.hasunescapeddollar( markdown ) )
 
-        end % tGitlabwarnmathWarnsForDollarsInCodeAndUrls
+        end % tHasUnescapedDollarDetectsDollarsInCodeAndUrls
 
-        function tGitlabwarnmathIgnoresDollarFreeMarkdown( testCase )
+        function tHasUnescapedDollarIgnoresDollarFreeMarkdown( testCase )
 
             markdown = "price,; no dollar signs";
-            testCase.verifyWarningFree( ...
-                @() docmaker.gitlabwarnmath( markdown ) )
+            testCase.verifyFalse( docmaker.hasunescapeddollar( markdown ) )
 
-        end % tGitlabwarnmathIgnoresDollarFreeMarkdown
+        end % tHasUnescapedDollarIgnoresDollarFreeMarkdown
 
         function tMathpreAvoidsTokenCollisions( testCase )
 
