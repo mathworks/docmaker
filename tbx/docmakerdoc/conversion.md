@@ -10,7 +10,7 @@ DocMaker recognizes math via a custom cmark-gfm extension based on the behavior 
 
 DocMaker recognizes emoji shortcodes via a custom cmark-gfm extension based on the [gemoji](https://github.com/github/gemoji) database. See [Emoji support](emoji.md) for supported syntax and examples.
 
-## Migrating to version 0.10.0
+## Migrating from GitHub and GitLab Markdown API
 
 Version 0.10.0 removes GitHub and GitLab Markdown API conversion and the `Converter` option. All Markdown conversion uses bundled cmark-gfm.
 
