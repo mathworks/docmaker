@@ -22,11 +22,11 @@ With `Converter="cmark"`, recognized aliases expand automatically to Unicode emo
 
 ## Interaction with math support
 
-The following examples apply to the cmark-gfm converter.
+cmark-gfm treats math notation as ordinary Markdown with `MathMode="off"`, so `$:smile:$` expands the shortcode to an emoji between two visible dollar signs. With `MathMode="plain"` or `MathMode="typeset"`, it preserves shortcodes inside recognized [math](math.md) as part of the formula source. For example, `$:smile:$` retains the characters `:smile:`.
 
-With `MathMode="off"`, the cmark-gfm converter treats math notation as ordinary Markdown, so `$:smile:$` expands the shortcode to an emoji between two visible dollar signs.
+GitHub's Markdown API uses its own shortcode boundary rules. `$:smile:$` remains literal, while `$x + :smile: + y$` expands the shortcode to an emoji. With `MathMode="plain"` or `MathMode="typeset"`, DocMaker recognizes math and protects its source before conversion, preserving shortcodes as part of the formula source.
 
-With `MathMode="plain"` or `MathMode="typeset"`, the cmark-gfm converter preserves shortcodes inside recognized [math](math.md) as part of the formula source. It does not convert the shortcode to an emoji. For example, `$:smile:$` retains the characters `:smile:`.
+GitLab's Markdown API expands recognized shortcodes inside ordinary dollar and display backtick math. Both `$:smile:$` and `$x + :smile: + y$` expand the shortcode to an emoji. It preserves shortcodes inside inline backtick math and fenced `math` blocks. With `MathMode="plain"`, DocMaker recognizes math and protects its source before conversion, preserving shortcodes as part of the formula source. Otherwise, DocMaker uses GitLab's math output.
 
 ## Editor preview
 
