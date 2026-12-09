@@ -194,6 +194,24 @@ classdef tFindmath < matlab.unittest.TestCase
 
         end % tGithubPlainRetainsOriginalTokenSources
 
+        function tGitlabPlainRetainsOriginalTokenSources( testCase, sourceCase )
+
+            markdown = sourceCase{1};
+            [protected, tokens] = docmaker.gitlabpre( markdown, "MathMode", "plain" );
+            actualSources = reshape( string( struct2cell( tokens ) ), [], 1 );
+            % Local Markdown conversion exercises protection without an API.
+            doc = docmaker.html2xml( docmaker.cmarkmd2html( protected, 0 ) );
+            docmaker.gitlabpost( doc, tokens, "MathMode", "plain" )
+
+            testCase.verifyEqual( actualSources, sourceCase{2} )
+            testCase.verifyTrue( all( contains( ...
+                string( doc.getDocumentElement().TextContent ), actualSources ) ) )
+            testCase.verifyFalse( contains( ...
+                string( doc.getDocumentElement().TextContent ), "DOCMAKER_EQUATION_" ) )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).getLength(), 0 )
+
+        end % tGitlabPlainRetainsOriginalTokenSources
+
         function tContentExcludesDelimitersAndPrefixes( testCase, contentCase )
 
             [~, content] = docmaker.findmath( contentCase{1} );

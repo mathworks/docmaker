@@ -456,16 +456,39 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGitlabpreLeavesDollarFreeMarkdownUnchanged
 
-        function tGitlabpreLeavesPlainModeMarkdownUnchanged( testCase )
+        function tGitlabpreProtectsPlainModeMath( testCase )
 
             markdown = "price $5 and $x$";
+            [actual, s] = testCase.verifyWarningFree( ...
+                @() docmaker.gitlabpre( markdown, "MathMode", "plain" ) );
+
+            testCase.verifyEqual( actual, "price $5 and DOCMAKER_EQUATION_1" )
+            testCase.verifyEqual( s.DOCMAKER_EQUATION_1, "$x$" )
+
+        end % tGitlabpreProtectsPlainModeMath
+
+        function tGitlabprePlainSkipsCodeAndEscapedDollars( testCase )
+
+            markdown = "Price \$5, `$x$`, and [link](https://example.test/$x$).";
             [actual, s] = testCase.verifyWarningFree( ...
                 @() docmaker.gitlabpre( markdown, "MathMode", "plain" ) );
 
             testCase.verifyEqual( actual, markdown )
             testCase.verifyEmpty( fieldnames( s ) )
 
-        end % tGitlabpreLeavesPlainModeMarkdownUnchanged
+        end % tGitlabprePlainSkipsCodeAndEscapedDollars
+
+        function tGitlabprePlainAvoidsTokenCollisions( testCase )
+
+            markdown = "DOCMAKER_EQUATION_01 $x$ and $y$";
+            [actual, s] = docmaker.gitlabpre( markdown, "MathMode", "plain" );
+
+            testCase.verifyEqual( actual, ...
+                "DOCMAKER_EQUATION_01 DOCMAKER_EQUATION_02 and DOCMAKER_EQUATION_03" )
+            testCase.verifyEqual( s.DOCMAKER_EQUATION_02, "$x$" )
+            testCase.verifyEqual( s.DOCMAKER_EQUATION_03, "$y$" )
+
+        end % tGitlabprePlainAvoidsTokenCollisions
 
         function tGitlabpreLeavesTypesetModeMarkdownUnchanged( testCase )
 
@@ -745,6 +768,42 @@ classdef tprepost < matlab.unittest.TestCase
                 "display $$x^2$$" )
 
         end % tGitlabpostRestoresMathForOff
+
+        function tGitlabpostPlainRestoresExactSourceAsXmlText( testCase )
+
+            html = "<p title=""INLINE"">INLINE <em>outside</em> " + ...
+                "<span data-escaped-char=""true"">$</span></p>" + ...
+                "<p>DISPLAY</p><a href=""INLINE"">link</a><!--DISPLAY-->";
+            s.INLINE = "$`  x < y & \$5" + newline() + " z_i  `$";
+            s.DISPLAY = "```math" + newline() + "a_i" + newline() + "```";
+            doc = testCase.parseTestXml( html );
+            docmaker.gitlabpost( doc, s, "MathMode", "plain" )
+
+            paragraphs = doc.getElementsByTagName( "p" );
+            testCase.verifyEqual( string( paragraphs.item( 0 ).TextContent ), ...
+                s.INLINE + " outside $" )
+            testCase.verifyEqual( string( paragraphs.item( 1 ).TextContent ), s.DISPLAY )
+            testCase.verifyEqual( string( paragraphs.item( 0 ).getAttribute( "title" ) ), s.INLINE )
+            testCase.verifyEqual( string( ...
+                doc.getElementsByTagName( "a" ).item( 0 ).getAttribute( "href" ) ), s.INLINE )
+            testCase.verifyEqual( string( ...
+                doc.getDocumentElement().getLastChild().getData() ), s.DISPLAY )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).getLength(), 0 )
+            testCase.verifyEqual( doc.getElementsByTagName( "em" ).getLength(), 1 )
+
+        end % tGitlabpostPlainRestoresExactSourceAsXmlText
+
+        function tGitlabpostPlainLeavesUnprotectedMarkdownEmphasis( testCase )
+
+            html = "<p>$<em>x</em>$2</p>";
+            doc = testCase.parseTestXml( html );
+            docmaker.gitlabpost( doc, struct(), "MathMode", "plain" )
+
+            testCase.verifyEqual( doc.getElementsByTagName( "em" ).getLength(), 1 )
+            testCase.verifyEqual( ...
+                string( doc.getElementsByTagName( "p" ).item( 0 ).TextContent ), "$x$2" )
+
+        end % tGitlabpostPlainLeavesUnprotectedMarkdownEmphasis
 
         function tGitlabpostRestoresEscapedDollarForTypeset( testCase )
 

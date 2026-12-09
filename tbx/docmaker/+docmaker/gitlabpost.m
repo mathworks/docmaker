@@ -3,8 +3,8 @@ function gitlabpost( doc, s, options )
 %
 %   docmaker.gitlabpost(doc,s) modifies the XML DOM document doc in place.
 %   It removes lazy loading of images and empty anchors, and normalizes
-%   MATLAB code blocks. The preprocessing state s is accepted for the
-%   hosted-converter interface.
+%   MATLAB code blocks. In plain mode, it restores equation tokens from
+%   the token-to-source map s returned by docmaker.gitlabpre.
 %
 %   Inline and display math spans are replaced with dollar-delimited text
 %   in "off" and "plain" modes. In "typeset", recognized math spans and
@@ -18,7 +18,7 @@ function gitlabpost( doc, s, options )
 
 arguments
     doc (1,1) matlab.io.xml.dom.Document
-    s (1,1) struct %#ok<INUSA>
+    s (1,1) struct
     options.MathMode (1,1) string {mustBeMember( ...
         options.MathMode, ["off", "plain", "typeset"])} = "off"
 end
@@ -85,6 +85,11 @@ for ii = 1:numel( spans )
         text = doc.createTextNode( delimiter + math + delimiter );
         span.getParentNode().replaceChild( text, span );
     end
+end
+
+if options.MathMode == "plain"
+    % Restore exact source after GitLab-specific XML processing.
+    docmaker.mathpost( doc, s, "MathMode", "plain" )
 end
 
 end % gitlabpost
