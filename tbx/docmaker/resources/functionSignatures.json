@@ -64,15 +64,6 @@
                     "choices={'off','plain','typeset'}"
                 ],
                 "purpose": "math handling mode"
-            },
-            {
-                "name": "Converter",
-                "kind": "namevalue",
-                "type": [
-                    "char",
-                    "choices={'cmark','github','gitlab'}"
-                ],
-                "purpose": "Markdown converter"
             }
         ]
     },
@@ -83,15 +74,6 @@
                 "kind": "required",
                 "type": "folder",
                 "purpose": "documentation folder"
-            },
-            {
-                "name": "Converter",
-                "kind": "namevalue",
-                "type": [
-                    "char",
-                    "choices={'cmark','github','gitlab'}"
-                ],
-                "purpose": "Markdown converter"
             }
         ]
     },
@@ -214,15 +196,6 @@
                     "choices={'off','plain','typeset'}"
                 ],
                 "purpose": "math handling mode"
-            },
-            {
-                "name": "Converter",
-                "kind": "namevalue",
-                "type": [
-                    "char",
-                    "choices={'cmark','github','gitlab'}"
-                ],
-                "purpose": "Markdown converter"
             },
             {
                 "name": "Level",

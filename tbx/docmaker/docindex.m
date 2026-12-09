@@ -1,4 +1,4 @@
-function varargout = docindex( pRoot, options )
+function varargout = docindex( pRoot )
 %docindex  Create info.xml and helptoc.xml from helptoc.md
 %
 %   docindex(d) creates documentation index files "info.xml" and
@@ -18,8 +18,6 @@ function varargout = docindex( pRoot, options )
 
 arguments
     pRoot (1,1) string {mustBeFolder}
-    options.Converter (1,1) string {mustBeMember( ...
-        options.Converter, ["cmark", "github", "gitlab"])} = "cmark"
 end
 
 % Canonicalize
@@ -29,7 +27,7 @@ pRoot = sRoot(1).folder; % absolute
 % Read helptoc.md
 fToc = fullfile( pRoot, "helptoc.md" ); % source
 mToc = fileread( fToc ); % Markdown
-xToc = docmaker.md2xml( mToc, "Converter", options.Converter ); % convert
+xToc = docmaker.md2xml( mToc ); % convert
 docmaker.replacelinks( xToc, ".md", ".html" ) % replace links
 
 % Extract name

@@ -277,31 +277,19 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tApiHostDefaults
 
-        function tMd2xmlDispatchesGithubToApiHelper( testCase )
+        function tMd2xmlRejectsRemovedConverter( testCase )
 
-            name = 'DOCMAKER_GITHUB_HOSTNAME';
-            previous = getenv( name );
-            testCase.addTeardown( @() setenv( name, previous ) )
-            setenv( name, "https://api.github.com" )
-
+            testCase.verifyError( ...
+                @() docmaker.md2xml( "test", "Converter", "cmark" ), ...
+                "MATLAB:TooManyInputs" )
             testCase.verifyError( ...
                 @() docmaker.md2xml( "test", "Converter", "github" ), ...
-                "docmaker:InvalidValue" )
-
-        end % tMd2xmlDispatchesGithubToApiHelper
-
-        function tMd2xmlDispatchesGitlabToApiHelper( testCase )
-
-            name = 'DOCMAKER_GITLAB_HOSTNAME';
-            previous = getenv( name );
-            testCase.addTeardown( @() setenv( name, previous ) )
-            setenv( name, "gitlab.com/api/v4" )
-
+                "MATLAB:TooManyInputs" )
             testCase.verifyError( ...
                 @() docmaker.md2xml( "test", "Converter", "gitlab" ), ...
-                "docmaker:InvalidValue" )
+                "MATLAB:TooManyInputs" )
 
-        end % tMd2xmlDispatchesGitlabToApiHelper
+        end % tMd2xmlRejectsRemovedConverter
 
         function tApiMd2HtmlRejectsInvalidService( testCase )
 

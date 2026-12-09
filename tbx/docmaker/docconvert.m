@@ -52,8 +52,6 @@ arguments
     options.Root (1,1) string {mustBeFolder}
     options.MathMode (1,1) string {mustBeMember( ...
         options.MathMode, ["off", "plain", "typeset"] )} = "off"
-    options.Converter (1,1) string {mustBeMember( ...
-        options.Converter, ["cmark", "github", "gitlab"] )} = "cmark"
 end
 
 % Initialize output
@@ -143,7 +141,7 @@ for ii = 1:numel( sMd ) % loop over files
     [pMd, nMd, ~] = fileparts( fMd );
     fHtml = fullfile( pMd, nMd + ".html" );
     xml = docmaker.md2xml( fileread( fMd ), ...
-        "MathMode", options.MathMode, "Converter", options.Converter );
+        "MathMode", options.MathMode );
 
     % Has typeset math?
     hasMath = options.MathMode == "typeset" && containsMath( xml );

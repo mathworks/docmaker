@@ -18,9 +18,6 @@ classdef DocMakerTask < matlab.buildtool.Task
         % Math handling mode.
         MathMode(1, 1) string {mustBeMember( ...
             MathMode, ["off", "plain", "typeset"] )} = "off"
-        % Markdown converter.
-        Converter(1, 1) string {mustBeMember( ...
-            Converter, ["cmark", "github", "gitlab"] )} = "cmark"
         % Batching level.
         Level(1, 1) double {mustBeInteger, ...
             mustBeInRange( Level, 0, 7 )} = 0
@@ -136,7 +133,6 @@ classdef DocMakerTask < matlab.buildtool.Task
             html = docconvert( task.MarkdownFiles.paths(), ...
                 "Theme", task.Theme, ...
                 "MathMode", task.MathMode, ...
-                "Converter", task.Converter, ...
                 convertArgs{:} );
             fprintf( 1, "** Converted Markdown doc to HTML\n" )
 
@@ -155,7 +151,7 @@ classdef DocMakerTask < matlab.buildtool.Task
                 pMd = reshape( {sMd.folder}, size( sMd ) );
                 pRoot = docmaker.superfolder( pMd{:} );
             end % if
-            docindex( pRoot, "Converter", task.Converter )
+            docindex( pRoot )
             fprintf( 1, "** Indexed doc\n" )
 
         end % buildDoc

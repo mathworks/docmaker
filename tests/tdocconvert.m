@@ -148,7 +148,7 @@ classdef tdocconvert < tDocMaker
             testCase.writeLines( markdown, markdownFile )
 
             output = docconvert( markdownFile, ...
-                "Root", testCase.Folder, "Converter", "cmark" );
+                "Root", testCase.Folder );
             html = fileread( output );
 
             testCase.verifyTrue( contains( html, "<p>" + markdown + "</p>" ), ...
@@ -314,7 +314,7 @@ classdef tdocconvert < tDocMaker
                 strfind( html, "resources/custom.js" ) )
 
         end % tKaTeXPreservesCustomResources
-        
+
     end % methods ( Test )
 
     methods ( Access = private )
