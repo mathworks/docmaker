@@ -37,25 +37,19 @@ arguments
         options.Converter, ["cmark", "github", "gitlab"])} = "cmark"
 end
 
-pmd = md;
-token = strings( 0, 1 );
-source = strings( 0, 1 );
-content = strings( 0, 1 );
-mathType = strings( 0, 1 );
+% Check for math for GitLab MathMode "off"
+if options.Converter == "gitlab" && options.MathMode == "off"
+    docmaker.gitlabwarnmath( md )
+end
 
-% Prepare Markdown for the selected converter.
-switch options.Converter
-    case "github"
-        if options.MathMode ~= "off"
-            [pmd, token, source, content, mathType] = ...
-                docmaker.mathpre( pmd );
-        end
-    case "gitlab"
-        pmd = docmaker.gitlabpre( pmd, "MathMode", options.MathMode );
-        if options.MathMode == "plain"
-            [pmd, token, source, content, mathType] = ...
-                docmaker.mathpre( pmd );
-        end
+% Need math protection for some GitHub and GitLab MathModes
+protectMath = ...
+    (options.Converter == "github" && options.MathMode ~= "off") || ...
+    (options.Converter == "gitlab" && options.MathMode == "plain");
+
+% Protect math
+if protectMath
+    [md, token, source, content, mathType] = docmaker.mathpre( md );
 end
 
 % Convert Markdown to HTML
@@ -74,7 +68,7 @@ switch options.Converter
         html = string( docmaker.cmarkmd2html( ...
             md, mathModes.(options.MathMode) ) );
     case {"github", "gitlab"}
-        html = docmaker.apimd2html( pmd, options.Converter );
+        html = docmaker.apimd2html( md, options.Converter );
 end
 
 % Convert HTML to XML
@@ -90,8 +84,8 @@ switch options.Converter
         docmaker.gitlabpost( doc, "MathMode", options.MathMode )
 end
 
-% Restore protected math after converter-specific XML processing.
-if ~isempty( token )
+% Restore math
+if protectMath
     docmaker.mathpost( doc, token, source, content, mathType, ...
         "MathMode", options.MathMode )
 end

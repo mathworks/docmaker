@@ -377,94 +377,66 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tMathpreLeavesEscapedDollarTextAlone
 
-        function tGitlabpreWarnsOnceAndLeavesMarkdownUnchanged( testCase )
+        function tGitlabwarnmathWarnsOnce( testCase )
 
             markdown = "escaped \$5 and math $x$";
-            actual = testCase.verifyWarning( ...
-                @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:UnsupportedOperation" );
-            testCase.verifyEqual( actual, markdown )
+            testCase.verifyWarning( ...
+                @() docmaker.gitlabwarnmath( markdown ), ...
+                "docmaker:UnsupportedOperation" )
 
-        end % tGitlabpreWarnsOnceAndLeavesMarkdownUnchanged
+        end % tGitlabwarnmathWarnsOnce
 
-        function tGitlabpreWarnsForCurrency( testCase )
+        function tGitlabwarnmathWarnsForCurrency( testCase )
 
             markdown = "Price $5";
-            actual = testCase.verifyWarning( ...
-                @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:UnsupportedOperation" );
-            testCase.verifyEqual( actual, markdown )
+            testCase.verifyWarning( ...
+                @() docmaker.gitlabwarnmath( markdown ), ...
+                "docmaker:UnsupportedOperation" )
 
-        end % tGitlabpreWarnsForCurrency
+        end % tGitlabwarnmathWarnsForCurrency
 
-        function tGitlabpreLeavesOddBackslashRunsUnchanged( testCase )
+        function tGitlabwarnmathIgnoresOddBackslashRuns( testCase )
 
             markdown = "one \$5 and three \\\$5";
-            actual = testCase.verifyWarningFree( ...
-                @() docmaker.gitlabpre( markdown ) );
-            testCase.verifyEqual( actual, markdown )
+            testCase.verifyWarningFree( ...
+                @() docmaker.gitlabwarnmath( markdown ) )
 
-        end % tGitlabpreLeavesOddBackslashRunsUnchanged
+        end % tGitlabwarnmathIgnoresOddBackslashRuns
 
-        function tGitlabpreWarnsForTwoBackslashes( testCase )
+        function tGitlabwarnmathWarnsForTwoBackslashes( testCase )
 
             markdown = "two \\$5";
-            actual = testCase.verifyWarning( ...
-                @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:UnsupportedOperation" );
-            testCase.verifyEqual( actual, markdown )
+            testCase.verifyWarning( ...
+                @() docmaker.gitlabwarnmath( markdown ), ...
+                "docmaker:UnsupportedOperation" )
 
-        end % tGitlabpreWarnsForTwoBackslashes
+        end % tGitlabwarnmathWarnsForTwoBackslashes
 
-        function tGitlabpreWarnsForFourBackslashes( testCase )
+        function tGitlabwarnmathWarnsForFourBackslashes( testCase )
 
             markdown = "four \\\\$5";
-            actual = testCase.verifyWarning( ...
-                @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:UnsupportedOperation" );
-            testCase.verifyEqual( actual, markdown )
+            testCase.verifyWarning( ...
+                @() docmaker.gitlabwarnmath( markdown ), ...
+                "docmaker:UnsupportedOperation" )
 
-        end % tGitlabpreWarnsForFourBackslashes
+        end % tGitlabwarnmathWarnsForFourBackslashes
 
-        function tGitlabpreWarnsForDollarsInCodeAndUrls( testCase )
+        function tGitlabwarnmathWarnsForDollarsInCodeAndUrls( testCase )
 
             markdown = "`$foo` [link](https://example.test/a$b)";
-            actual = testCase.verifyWarning( ...
-                @() docmaker.gitlabpre( markdown ), ...
-                "docmaker:UnsupportedOperation" );
-            testCase.verifyEqual( actual, markdown )
+            testCase.verifyWarning( ...
+                @() docmaker.gitlabwarnmath( markdown ), ...
+                "docmaker:UnsupportedOperation" )
 
-        end % tGitlabpreWarnsForDollarsInCodeAndUrls
+        end % tGitlabwarnmathWarnsForDollarsInCodeAndUrls
 
-        function tGitlabpreLeavesDollarFreeMarkdownUnchanged( testCase )
+        function tGitlabwarnmathIgnoresDollarFreeMarkdown( testCase )
 
             markdown = "price,; no dollar signs";
-            actual = testCase.verifyWarningFree( ...
-                @() docmaker.gitlabpre( markdown ) );
+            testCase.verifyWarningFree( ...
+                @() docmaker.gitlabwarnmath( markdown ) )
 
-            testCase.verifyEqual( actual, markdown )
-
-        end % tGitlabpreLeavesDollarFreeMarkdownUnchanged
-
-        function tGitlabpreLeavesPlainModeMarkdownUnchanged( testCase )
-
-            markdown = "price $5 and $x$";
-            actual = testCase.verifyWarningFree( ...
-                @() docmaker.gitlabpre( markdown, "MathMode", "plain" ) );
-
-            testCase.verifyEqual( actual, markdown )
-
-        end % tGitlabpreLeavesPlainModeMarkdownUnchanged
-
-        function tGitlabprePlainSkipsCodeAndEscapedDollars( testCase )
-
-            markdown = "Price \$5, `$x$`, and [link](https://example.test/$x$).";
-            actual = testCase.verifyWarningFree( ...
-                @() docmaker.gitlabpre( markdown, "MathMode", "plain" ) );
-
-            testCase.verifyEqual( actual, markdown )
-
-        end % tGitlabprePlainSkipsCodeAndEscapedDollars
+        end % tGitlabwarnmathIgnoresDollarFreeMarkdown
 
         function tMathpreAvoidsTokenCollisions( testCase )
 
@@ -476,16 +448,6 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyEqual( source, ["$x$"; "$y$"] )
 
         end % tMathpreAvoidsTokenCollisions
-
-        function tGitlabpreLeavesTypesetModeMarkdownUnchanged( testCase )
-
-            markdown = "price $5 and $x$";
-            actual = testCase.verifyWarningFree( ...
-                @() docmaker.gitlabpre( markdown, "MathMode", "typeset" ) );
-
-            testCase.verifyEqual( actual, markdown )
-
-        end % tGitlabpreLeavesTypesetModeMarkdownUnchanged
 
         function tMathpostRestoresTokensAsXmlText( testCase )
 

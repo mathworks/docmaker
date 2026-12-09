@@ -198,9 +198,8 @@ classdef tFindmath < matlab.unittest.TestCase
         function tGitlabPlainRetainsOriginalTokenSources( testCase, sourceCase )
 
             markdown = sourceCase{1};
-            preprocessed = docmaker.gitlabpre( markdown, "MathMode", "plain" );
             [protected, token, actualSources, content, mathType] = ...
-                docmaker.mathpre( preprocessed );
+                docmaker.mathpre( markdown );
             % Local Markdown conversion exercises protection without an API.
             doc = docmaker.html2xml( docmaker.cmarkmd2html( protected, 0 ) );
             docmaker.gitlabpost( doc, "MathMode", "plain" )

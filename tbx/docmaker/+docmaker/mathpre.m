@@ -46,7 +46,7 @@ lastPosition = 1;
 for ii = 1:numEquations
     first = range(ii, 1);
     last = range(ii, 2);
-    outputParts{2*ii - 1} = source(lastPosition:first-1);
+    outputParts{2*ii - 1} = sourceText(lastPosition:first-1);
 
     tokenText = tokens{ii};
     equation = regexprep( foundContent(ii), '\r\n|\r', newline() );
