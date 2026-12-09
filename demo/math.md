@@ -1,7 +1,7 @@
 # Math playground
 
 This page mixes mathematics with ordinary Markdown so that spacing, wrapping,
-parsing, and rendering can be compared across converters and math modes.
+parsing and rendering can be checked with cmark-gfm across math modes.
 Most examples are valid LaTeX. The final sections contain deliberate literal
 text and parser-boundary probes.
 
@@ -454,7 +454,7 @@ signs in every mode. In `typeset` mode, their protecting backslashes have
 already been removed by cmark; KaTeX does not scan the prose dollars.
 
 The two unescaped-currency examples deliberately expose a limitation of the
-former MathJax delimiter scanner. Cmark treats the prices as ordinary text,
+former MathJax delimiter scanner. cmark-gfm treats the prices as ordinary text,
 but MathJax pairs the dollar before the first price with the dollar before
 the next number. It then tries to typeset the intervening price and the word
 "and". That produced incorrect currency formatting with unstructured
