@@ -1,5 +1,9 @@
 # Release notes
 
+## Version 0.10.0
+
+* To be added
+
 ## Version 0.9.0
 
 * Added support for local Markdown conversion using [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji)
