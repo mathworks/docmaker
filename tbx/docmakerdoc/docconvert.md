@@ -36,11 +36,11 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 ## Math
 
-The local `cmark` converter recognizes math natively when `MathMode="plain"` or `MathMode="typeset"`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `MathMode="off"` disables recognition for that conversion.
+The local cmark-gfm converter, selected with `Converter="cmark"`, recognizes math natively when `MathMode="plain"` or `MathMode="typeset"`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `MathMode="off"` disables recognition for that conversion.
 
-Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar. Cmark outputs escaped dollars as `$` in both plain and typeset modes.
+Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar. The cmark-gfm converter outputs escaped dollars as `$` in both plain and typeset modes.
 
-`typeset` typesets recognized math spans with [KaTeX](https://katex.org/). The scripts, stylesheet, fonts, and license are copied into the output resources folder, so typesetting works offline. KaTeX typesets only recognized expressions; it does not scan ordinary prose for dollar delimiters. GitHub's recognized equation tokens become structured spans, and GitLab's recognized math wrappers are normalized to the same convention. GitHub recognition remains best-effort and does not support every cmark construct.
+`typeset` typesets recognized math spans with [KaTeX](https://katex.org/). The scripts, stylesheet, fonts, and license are copied into the output resources folder, so typesetting works offline. KaTeX typesets only recognized expressions; it does not scan ordinary prose for dollar delimiters. GitHub's recognized equation tokens become structured spans, and GitLab's recognized math wrappers are normalized to the same convention. GitHub recognition remains best-effort and does not support all syntax recognized by cmark-gfm.
 
 Display math uses `$$...$$` within prose, or `$$` on separate delimiter-only lines. Dedicated display blocks preserve their contents as LaTeX even when lines resemble Markdown headings or lists. They require nonblank content, a closing delimiter, and no blank line inside. Invalid blocks fall back to ordinary Markdown.
 
@@ -56,7 +56,7 @@ $$
 $$
 ```
 
-Math source retains whitespace and line breaks, with line endings normalized to LF by cmark. Inside table cells, escape pipe characters as `\|`; native math preserves that backslash as part of the LaTeX source. Backticks inside ordinary dollar math remain literal source unless they form the enclosing backtick pair described above. The `\(...\)` and `\[...\]` delimiters are not recognized. GitHub support remains best-effort; GitLab uses its own math syntax and converter output.
+Math source retains whitespace and line breaks, with line endings normalized to LF by the cmark-gfm converter. Inside table cells, escape pipe characters as `\|`; the cmark-gfm math extension preserves that backslash as part of the LaTeX source. Backticks inside ordinary dollar math remain literal source unless they form the enclosing backtick pair described above. The `\(...\)` and `\[...\]` delimiters are not recognized. GitHub support remains best-effort; GitLab uses its own math syntax and converter output.
 
 ## Examples
 

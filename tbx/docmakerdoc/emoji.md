@@ -1,6 +1,6 @@
 # Emoji support :smile:
 
-The local [cmark converter](conversion.md#cmark-gfm) converts recognized `:shortcode:` aliases from the bundled [gemoji](https://github.com/github/gemoji) database to Unicode emoji. This is enabled automatically and works offline; no emoji images or browser scripts are needed. Appearance depends on the browser and available fonts.
+The local [cmark-gfm converter](conversion.md#cmark-gfm) converts recognized `:shortcode:` aliases from the bundled [gemoji](https://github.com/github/gemoji) database to Unicode emoji. This is enabled automatically and works offline; no emoji images or browser scripts are needed. Appearance depends on the browser and available fonts.
 
 | Markdown | Output |
 | --- | --- |
@@ -14,9 +14,9 @@ Shortcodes expand in ordinary Markdown text, including headings, lists, blockquo
 
 ## Interaction with math support
 
-With `MathMode="off"`, cmark treats math notation as ordinary Markdown, so `$:smile:$` expands the shortcode to an emoji between two visible dollar signs.
+With `MathMode="off"`, the cmark-gfm converter treats math notation as ordinary Markdown, so `$:smile:$` expands the shortcode to an emoji between two visible dollar signs.
 
-With `MathMode="plain"` or `MathMode="typeset"`, cmark preserves shortcodes inside recognized [math](math.md) as part of the formula source. It does not convert the shortcode to an emoji. For example, `$:smile:$` retains the characters `:smile:`.
+With `MathMode="plain"` or `MathMode="typeset"`, the cmark-gfm converter preserves shortcodes inside recognized [math](math.md) as part of the formula source. It does not convert the shortcode to an emoji. For example, `$:smile:$` retains the characters `:smile:`.
 
 ___
 
