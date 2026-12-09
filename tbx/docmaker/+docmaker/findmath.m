@@ -32,7 +32,7 @@ function [range, content, mathType] = findmath( md )
 %   With no matches, range is a 0-by-2 double matrix, and content and
 %   mathType are 0-by-1 string vectors.
 %
-%   See also docmaker.githubpre, docmaker.md2xml
+%   See also docmaker.mathpre, docmaker.md2xml
 
 %   Copyright 2026 The MathWorks, Inc.
 

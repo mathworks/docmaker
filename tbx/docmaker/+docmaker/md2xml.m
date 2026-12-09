@@ -37,14 +37,24 @@ arguments
         options.Converter, ["cmark", "github", "gitlab"])} = "cmark"
 end
 
-% Preprocess Markdown for hosted converters
-switch options.Converter
-    case "github"
-        [pmd, s, mathInfo] = docmaker.githubpre( md, ...
-            "MathMode", options.MathMode );
-    case "gitlab"
-        [pmd, s] = docmaker.gitlabpre( md, ...
-            "MathMode", options.MathMode );
+pmd = md;
+s = struct();
+mathInfo = struct();
+
+% Apply converter-specific preprocessing.
+if options.Converter == "gitlab"
+    pmd = docmaker.gitlabpre( pmd, "MathMode", options.MathMode );
+end
+
+% Protect math for GitHub plain/typeset and GitLab plain conversion.
+protectMath = (options.Converter == "github" && options.MathMode ~= "off") || ...
+    (options.Converter == "gitlab" && options.MathMode == "plain");
+if protectMath
+    if options.MathMode == "typeset"
+        [pmd, s, mathInfo] = docmaker.mathpre( pmd );
+    else
+        [pmd, s] = docmaker.mathpre( pmd );
+    end
 end
 
 % Convert Markdown to HTML
@@ -74,10 +84,15 @@ switch options.Converter
     case "cmark"
         docmaker.cmarkpost( doc, "MathMode", options.MathMode )
     case "github"
-        docmaker.githubpost( doc, s, "MathMode", options.MathMode, ...
-            "MathInfo", mathInfo )
+        % GitHub code blocks already use the required conventions.
     case "gitlab"
-        docmaker.gitlabpost( doc, s, "MathMode", options.MathMode )
+        docmaker.gitlabpost( doc, "MathMode", options.MathMode )
+end
+
+% Restore protected math after converter-specific XML processing.
+if protectMath
+    docmaker.mathpost( doc, s, "MathMode", options.MathMode, ...
+        "MathInfo", mathInfo )
 end
 
 end % md2xml

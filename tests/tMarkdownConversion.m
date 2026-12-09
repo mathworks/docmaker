@@ -373,8 +373,6 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 "<ul><li><input type=""checkbox"" disabled=""true"">task</li></ul>" ], ...
                 newline() );
             doc = docmaker.html2xml( html );
-            s = struct( "escapedDollarToken", "" );
-            docmaker.githubpost( doc, s )
 
             testCase.verifyEqual( ...
                 doc.getElementsByTagName( "h1" ).getLength(), 1 )
@@ -437,7 +435,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 "<pre class=""highlight language-matlab""><code>" + ...
                 "x = 1</code></pre></div>" ], newline() );
             doc = docmaker.html2xml( html );
-            docmaker.gitlabpost( doc, struct() )
+            docmaker.gitlabpost( doc )
 
             img = doc.getElementsByTagName( "img" ).item( 0 );
             testCase.verifyEqual( ...
@@ -467,7 +465,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 "data-math-style=""display"">\frac{a_i}{b_j}</span></p>";
             doc = docmaker.html2xml( html );
             docmaker.gitlabpost( ...
-                doc, struct(), "MathMode", "typeset" )
+                doc, "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), ...

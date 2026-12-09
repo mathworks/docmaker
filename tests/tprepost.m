@@ -244,23 +244,11 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tFindmathPreservesEscapedDollarInsideMath
 
-        function tGithubpreOffDoesNothing( testCase )
-
-            markdown = "literal \$5 and $x_i$";
-            [actual, s] = docmaker.githubpre( markdown, ...
-                "MathMode", "off" );
-
-            testCase.verifyEqual( actual, markdown )
-            testCase.verifyEmpty( fieldnames( s ) )
-
-        end % tGithubpreOffDoesNothing
-
-        function tGithubpreTokenizesEquations( testCase )
+        function tMathpreTokenizesEquations( testCase )
 
             markdown = ...
                 "DOCMAKER_EQUATION_01 and $x_i$ and $$y^2$$";
-            [actual, s] = docmaker.githubpre( markdown, ...
-                "MathMode", "plain" );
+            [actual, s] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, ...
                 "DOCMAKER_EQUATION_01 and " + ...
@@ -269,17 +257,16 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyEqual( s.DOCMAKER_EQUATION_02, "$x_i$" )
             testCase.verifyEqual( s.DOCMAKER_EQUATION_03, "$$y^2$$" )
 
-        end % tGithubpreTokenizesEquations
+        end % tMathpreTokenizesEquations
 
-        function tGithubprePlainAndTypesetMatch( testCase )
+        function tMathpreOptionalInfoKeepsTokens( testCase )
 
             markdown = "$x_i + y_j$ and $$" + newline() + ...
                 "\\frac{a_i}{b_j}" + newline() + "$$";
-            [plain, plainState] = docmaker.githubpre( markdown, ...
-                "MathMode", "plain" );
-            [typeset, typesetState] = docmaker.githubpre( markdown, ...
-                "MathMode", "typeset" );
+            [plain, plainState] = docmaker.mathpre( markdown );
+            [typeset, typesetState, info] = docmaker.mathpre( markdown );
 
+            testCase.verifyEqual( info.DOCMAKER_EQUATION_01.type, "inline" )
             testCase.verifyEqual( plain, typeset )
             testCase.verifyEqual( plainState, typesetState )
             testCase.verifyEqual( ...
@@ -287,17 +274,16 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyEqual( plainState.DOCMAKER_EQUATION_02, ...
                 "$$" + newline() + "\\frac{a_i}{b_j}" + newline() + "$$" )
 
-        end % tGithubprePlainAndTypesetMatch
+        end % tMathpreOptionalInfoKeepsTokens
 
-        function tGithubpreSkipsCodeAndInvalidDelimiters( testCase )
+        function tMathpreSkipsCodeAndInvalidDelimiters( testCase )
 
             markdown = "$valid$ and `$inline$`" + newline() + newline() + ...
                 "    $indented$" + newline() + newline() + ...
                 "````text" + newline() + "$fenced$" + newline() + ...
                 "````" + newline() + "$x$2" + newline() + newline() + ...
                 "$ x$";
-            [actual, s] = docmaker.githubpre( markdown, ...
-                "MathMode", "typeset" );
+            [actual, s] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, ...
                 "DOCMAKER_EQUATION_1 and `$inline$`" + ...
@@ -308,33 +294,30 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyEqual( s.DOCMAKER_EQUATION_1, "$valid$" )
             testCase.verifyEqual( numel( fieldnames( s ) ), 1 )
 
-        end % tGithubpreSkipsCodeAndInvalidDelimiters
+        end % tMathpreSkipsCodeAndInvalidDelimiters
 
-        function tGithubpreMathNewlineRules( testCase )
+        function tMathpreMathNewlineRules( testCase )
 
             inline = "$a +" + newline() + " b +" + newline() + " c$";
-            [inlinePmd, inlineState] = docmaker.githubpre( inline, ...
-                "MathMode", "plain" );
+            [inlinePmd, inlineState] = docmaker.mathpre( inline );
 
             testCase.verifyEqual( inlinePmd, "DOCMAKER_EQUATION_1" )
             testCase.verifyEqual( inlineState.DOCMAKER_EQUATION_1, inline )
 
             display = "$$" + newline() + "a = b" + newline() + ...
                 newline() + "c = d" + newline() + "$$";
-            [displayPmd, displayState] = docmaker.githubpre( display, ...
-                "MathMode", "typeset" );
+            [displayPmd, displayState] = docmaker.mathpre( display );
 
             testCase.verifyEqual( displayPmd, display )
             testCase.verifyEmpty( fieldnames( displayState ) )
 
-        end % tGithubpreMathNewlineRules
+        end % tMathpreMathNewlineRules
 
-        function tGithubpreRespectsBackslashParity( testCase )
+        function tMathpreRespectsBackslashParity( testCase )
 
             markdown = ...
                 "\$a\$ and \\$b$ and \\\$c\\\$ and \\\\$d$";
-            [actual, s] = docmaker.githubpre( markdown, ...
-                "MathMode", "typeset" );
+            [actual, s] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, ...
                 "\$a\$ and \\DOCMAKER_EQUATION_01 and " + ...
@@ -342,12 +325,12 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyEqual( s.DOCMAKER_EQUATION_01, "$b$" )
             testCase.verifyEqual( s.DOCMAKER_EQUATION_02, "$d$" )
 
-        end % tGithubpreRespectsBackslashParity
+        end % tMathpreRespectsBackslashParity
 
-        function tGithubpreTokensDoNotContainEachOther( testCase )
+        function tMathpreTokensDoNotContainEachOther( testCase )
 
             markdown = join( repmat( "$x$", 1, 13 ), " " );
-            [~, s] = docmaker.githubpre( markdown, "MathMode", "plain" );
+            [~, s] = docmaker.mathpre( markdown );
             token1 = "DOCMAKER_EQUATION_001";
             token11 = "DOCMAKER_EQUATION_011";
 
@@ -359,39 +342,37 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyFalse( contains( token1, token11 ) )
             testCase.verifyFalse( contains( token11, token1 ) )
 
-        end % tGithubpreTokensDoNotContainEachOther
+        end % tMathpreTokensDoNotContainEachOther
 
-        function tGithubpreExpandsTokenWidthForTotalCount( testCase )
+        function tMathpreExpandsTokenWidthForTotalCount( testCase )
 
             markdown = join( repmat( "$x$", 1, 1000 ), " " );
-            [~, s] = docmaker.githubpre( markdown, "MathMode", "plain" );
+            [~, s] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( numel( fieldnames( s ) ), 1000 )
             testCase.verifyTrue( isfield( s, "DOCMAKER_EQUATION_0001" ) )
             testCase.verifyTrue( isfield( s, "DOCMAKER_EQUATION_1000" ) )
             testCase.verifyEqual( s.DOCMAKER_EQUATION_1000, "$x$" )
 
-        end % tGithubpreExpandsTokenWidthForTotalCount
+        end % tMathpreExpandsTokenWidthForTotalCount
 
-        function tGithubpreLeavesEscapedDollarTextAlone( testCase )
+        function tMathpreLeavesEscapedDollarTextAlone( testCase )
 
             markdown = "literal \$5 and \$x\$";
-            [actual, s] = docmaker.githubpre( markdown, ...
-                "MathMode", "plain" );
+            [actual, s] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, markdown )
             testCase.verifyEmpty( fieldnames( s ) )
 
-        end % tGithubpreLeavesEscapedDollarTextAlone
+        end % tMathpreLeavesEscapedDollarTextAlone
 
         function tGitlabpreWarnsOnceAndLeavesMarkdownUnchanged( testCase )
 
             markdown = "escaped \$5 and math $x$";
-            [actual, s] = testCase.verifyWarning( ...
+            actual = testCase.verifyWarning( ...
                 @() docmaker.gitlabpre( markdown ), ...
                 "docmaker:UnsupportedOperation" );
             testCase.verifyEqual( actual, markdown )
-            testCase.verifyEmpty( fieldnames( s ) )
 
         end % tGitlabpreWarnsOnceAndLeavesMarkdownUnchanged
 
@@ -408,10 +389,9 @@ classdef tprepost < matlab.unittest.TestCase
         function tGitlabpreLeavesOddBackslashRunsUnchanged( testCase )
 
             markdown = "one \$5 and three \\\$5";
-            [actual, s] = testCase.verifyWarningFree( ...
+            actual = testCase.verifyWarningFree( ...
                 @() docmaker.gitlabpre( markdown ) );
             testCase.verifyEqual( actual, markdown )
-            testCase.verifyEmpty( fieldnames( s ) )
 
         end % tGitlabpreLeavesOddBackslashRunsUnchanged
 
@@ -448,71 +428,67 @@ classdef tprepost < matlab.unittest.TestCase
         function tGitlabpreLeavesDollarFreeMarkdownUnchanged( testCase )
 
             markdown = "price,; no dollar signs";
-            [actual, s] = testCase.verifyWarningFree( ...
+            actual = testCase.verifyWarningFree( ...
                 @() docmaker.gitlabpre( markdown ) );
 
             testCase.verifyEqual( actual, markdown )
-            testCase.verifyEmpty( fieldnames( s ) )
 
         end % tGitlabpreLeavesDollarFreeMarkdownUnchanged
 
-        function tGitlabpreProtectsPlainModeMath( testCase )
+        function tGitlabpreLeavesPlainModeMarkdownUnchanged( testCase )
 
             markdown = "price $5 and $x$";
-            [actual, s] = testCase.verifyWarningFree( ...
+            actual = testCase.verifyWarningFree( ...
                 @() docmaker.gitlabpre( markdown, "MathMode", "plain" ) );
 
-            testCase.verifyEqual( actual, "price $5 and DOCMAKER_EQUATION_1" )
-            testCase.verifyEqual( s.DOCMAKER_EQUATION_1, "$x$" )
+            testCase.verifyEqual( actual, markdown )
 
-        end % tGitlabpreProtectsPlainModeMath
+        end % tGitlabpreLeavesPlainModeMarkdownUnchanged
 
         function tGitlabprePlainSkipsCodeAndEscapedDollars( testCase )
 
             markdown = "Price \$5, `$x$`, and [link](https://example.test/$x$).";
-            [actual, s] = testCase.verifyWarningFree( ...
+            actual = testCase.verifyWarningFree( ...
                 @() docmaker.gitlabpre( markdown, "MathMode", "plain" ) );
 
             testCase.verifyEqual( actual, markdown )
-            testCase.verifyEmpty( fieldnames( s ) )
 
         end % tGitlabprePlainSkipsCodeAndEscapedDollars
 
-        function tGitlabprePlainAvoidsTokenCollisions( testCase )
+        function tMathpreAvoidsTokenCollisions( testCase )
 
             markdown = "DOCMAKER_EQUATION_01 $x$ and $y$";
-            [actual, s] = docmaker.gitlabpre( markdown, "MathMode", "plain" );
+            [actual, s] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, ...
                 "DOCMAKER_EQUATION_01 DOCMAKER_EQUATION_02 and DOCMAKER_EQUATION_03" )
             testCase.verifyEqual( s.DOCMAKER_EQUATION_02, "$x$" )
             testCase.verifyEqual( s.DOCMAKER_EQUATION_03, "$y$" )
 
-        end % tGitlabprePlainAvoidsTokenCollisions
+        end % tMathpreAvoidsTokenCollisions
 
         function tGitlabpreLeavesTypesetModeMarkdownUnchanged( testCase )
 
             markdown = "price $5 and $x$";
-            [actual, s] = testCase.verifyWarningFree( ...
+            actual = testCase.verifyWarningFree( ...
                 @() docmaker.gitlabpre( markdown, "MathMode", "typeset" ) );
 
             testCase.verifyEqual( actual, markdown )
-            testCase.verifyEmpty( fieldnames( s ) )
 
         end % tGitlabpreLeavesTypesetModeMarkdownUnchanged
 
-        function tGithubpostRestoresTokensAsXmlText( testCase )
+        function tMathpostRestoresTokensAsXmlText( testCase )
 
             html = "<p>DOCMAKER_EQUATION_1</p>";
             source = "$x < y & z_i$";
             s.DOCMAKER_EQUATION_1 = source;
 
             plainDoc = testCase.parseTestXml( html );
-            docmaker.githubpost( plainDoc, s, "MathMode", "plain" )
+            docmaker.mathpost( plainDoc, s, "MathMode", "plain" )
             plainParagraph = plainDoc.getElementsByTagName( "p" ).item( 0 );
 
             typesetDoc = testCase.parseTestXml( html );
-            docmaker.githubpost( typesetDoc, s, "MathMode", "typeset" )
+            docmaker.mathpost( typesetDoc, s, "MathMode", "typeset" )
             typesetParagraph = ...
                 typesetDoc.getElementsByTagName( "p" ).item( 0 );
 
@@ -525,9 +501,9 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyEqual( ...
                 string( span.getAttribute( "data-math-style" ) ), "inline" )
 
-        end % tGithubpostRestoresTokensAsXmlText
+        end % tMathpostRestoresTokensAsXmlText
 
-        function tGithubpostTypesetPreservesContextAndAttributes( testCase )
+        function tMathpostTypesetPreservesContextAndAttributes( testCase )
 
             html = "<p title=""INLINE"">Before INLINE <em>outside</em> " + ...
                 "DISPLAY after INLINE.</p><a href=""INLINE"">INLINE</a>" + ...
@@ -535,7 +511,7 @@ classdef tprepost < matlab.unittest.TestCase
             s.INLINE = "$x < y & z_i$";
             s.DISPLAY = "$$" + newline() + "a_i + b_j" + newline() + "$$";
             doc = testCase.parseTestXml( html );
-            docmaker.githubpost( doc, s, "MathMode", "typeset" )
+            docmaker.mathpost( doc, s, "MathMode", "typeset" )
 
             spans = doc.getElementsByTagName( "span" );
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
@@ -555,58 +531,25 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyEqual( ...
                 string( doc.getDocumentElement().getLastChild().getData() ), s.DISPLAY )
 
-        end % tGithubpostTypesetPreservesContextAndAttributes
+        end % tMathpostTypesetPreservesContextAndAttributes
 
-        function tGithubpostRestoresEmphasisOnlyInsideMath( testCase )
+        function tMathpostLeavesUnrecognizedDollarEmphasis( testCase )
 
-            html = ...
-                "<p>$x<em>i</em>$ outside <em>bold</em></p>";
-            doc = testCase.parseTestXml( html );
-            s = struct();
-            docmaker.githubpost( doc, s, "MathMode", "typeset" )
+            markdown = "$ _x_ $ and *outside*";
+            [protected, tokens] = docmaker.mathpre( markdown );
+            doc = docmaker.html2xml( docmaker.cmarkmd2html( protected, 0 ) );
+            docmaker.mathpost( doc, tokens, "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             emphasis = paragraph.getElementsByTagName( "em" );
+            testCase.verifyEmpty( fieldnames( tokens ) )
             testCase.verifyEqual( ...
-                string( paragraph.TextContent ), "$x_i_$ outside bold" )
-            testCase.verifyEqual( emphasis.getLength(), 1 )
+                string( paragraph.TextContent ), "$ x $ and outside" )
+            testCase.verifyEqual( emphasis.getLength(), 2 )
             testCase.verifyEqual( ...
-                string( emphasis.item( 0 ).TextContent ), "bold" )
+                string( emphasis.item( 0 ).TextContent ), "x" )
 
-        end % tGithubpostRestoresEmphasisOnlyInsideMath
-
-        function tGithubpostPreservesMatlabCodeBlocks( testCase )
-
-            html = ...
-                "<div class=""highlight highlight-source-matlab"">" + ...
-                "<pre>x <span class=""pl-k"">=</span> " + ...
-                "<span class=""pl-c1"">1</span></pre></div>" + ...
-                "<pre lang=""text""><code>y = 2&#10;</code></pre>";
-            doc = testCase.parseTestXml( html );
-            s = struct();
-            docmaker.githubpost( doc, s )
-
-            pres = doc.getElementsByTagName( "pre" );
-            codes = doc.getElementsByTagName( "code" );
-            testCase.verifyEqual( ...
-                string( pres.item( 0 ).TextContent ), "x = 1" )
-            testCase.verifyTrue( docmaker.hasclass( ...
-                pres.item( 0 ).getParentNode(), "highlight-source-matlab" ) )
-            testCase.verifyEqual( ...
-                string( codes.item( 0 ).TextContent ), "y = 2" + newline() )
-            testCase.verifyFalse( docmaker.hasclass( ...
-                pres.item( 1 ).getParentNode(), "highlight-source-matlab" ) )
-            testCase.verifyEqual( ...
-                doc.getElementsByTagName( "span" ).getLength(), 2 )
-            testCase.verifyEqual( string( ...
-                doc.getElementsByTagName( "span" ).item( 0 ).getAttribute( "class" ) ), ...
-                "pl-k" )
-
-            docmaker.githubpost( doc, struct() )
-            testCase.verifyEqual( ...
-                doc.getElementsByTagName( "div" ).getLength(), 1 )
-
-        end % tGithubpostPreservesMatlabCodeBlocks
+        end % tMathpostLeavesUnrecognizedDollarEmphasis
 
         function tNormalizecodeRemovesOnlyOneLfAndPreservesMarkup( testCase )
 
@@ -701,8 +644,8 @@ classdef tprepost < matlab.unittest.TestCase
                 "<pre class=""highlight language-matlab"">" + ...
                 "<code>x = 1&#10;</code></pre></div>";
             doc = testCase.parseTestXml( html );
-            docmaker.gitlabpost( doc, struct() )
-            docmaker.gitlabpost( doc, struct() )
+            docmaker.gitlabpost( doc )
+            docmaker.gitlabpost( doc )
 
             image = doc.getElementsByTagName( "img" ).item( 0 );
             pre = doc.getElementsByTagName( "pre" ).item( 0 );
@@ -734,7 +677,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "<p>Price ^5 <a href=""https://example.test/a^b"">" + ...
                 "link</a> <code>^x^</code></p>";
             doc = testCase.parseTestXml( html );
-            docmaker.gitlabpost( doc, struct() )
+            docmaker.gitlabpost( doc )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             link = doc.getElementsByTagName( "a" ).item( 0 );
@@ -757,7 +700,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "<p>display <span class=""js-render-math"" " + ...
                 "data-math-style=""display"">x^2</span></p>";
             doc = testCase.parseTestXml( html );
-            docmaker.gitlabpost( doc, struct() )
+            docmaker.gitlabpost( doc )
 
             paragraphs = doc.getElementsByTagName( "p" );
             testCase.verifyEqual( ...
@@ -769,7 +712,7 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGitlabpostRestoresMathForOff
 
-        function tGitlabpostPlainRestoresExactSourceAsXmlText( testCase )
+        function tGitlabPlainRestoresExactSourceAsXmlText( testCase )
 
             html = "<p title=""INLINE"">INLINE <em>outside</em> " + ...
                 "<span data-escaped-char=""true"">$</span></p>" + ...
@@ -777,7 +720,8 @@ classdef tprepost < matlab.unittest.TestCase
             s.INLINE = "$`  x < y & \$5" + newline() + " z_i  `$";
             s.DISPLAY = "```math" + newline() + "a_i" + newline() + "```";
             doc = testCase.parseTestXml( html );
-            docmaker.gitlabpost( doc, s, "MathMode", "plain" )
+            docmaker.gitlabpost( doc, "MathMode", "plain" )
+            docmaker.mathpost( doc, s, "MathMode", "plain" )
 
             paragraphs = doc.getElementsByTagName( "p" );
             testCase.verifyEqual( string( paragraphs.item( 0 ).TextContent ), ...
@@ -791,13 +735,13 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyEqual( doc.getElementsByTagName( "span" ).getLength(), 0 )
             testCase.verifyEqual( doc.getElementsByTagName( "em" ).getLength(), 1 )
 
-        end % tGitlabpostPlainRestoresExactSourceAsXmlText
+        end % tGitlabPlainRestoresExactSourceAsXmlText
 
         function tGitlabpostPlainLeavesUnprotectedMarkdownEmphasis( testCase )
 
             html = "<p>$<em>x</em>$2</p>";
             doc = testCase.parseTestXml( html );
-            docmaker.gitlabpost( doc, struct(), "MathMode", "plain" )
+            docmaker.gitlabpost( doc, "MathMode", "plain" )
 
             testCase.verifyEqual( doc.getElementsByTagName( "em" ).getLength(), 1 )
             testCase.verifyEqual( ...
@@ -813,7 +757,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "data-math-style=""inline"">x_i</span></p>";
             doc = testCase.parseTestXml( html );
             docmaker.gitlabpost( ...
-                doc, struct(), "MathMode", "typeset" )
+                doc, "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             testCase.verifyEqual( string( paragraph.TextContent ), ...
@@ -833,7 +777,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "c_i" + newline() + "</pre>" + ...
                 "<pre><code>$ordinary$</code></pre>";
             doc = testCase.parseTestXml( html );
-            docmaker.gitlabpost( doc, struct(), "MathMode", "typeset" )
+            docmaker.gitlabpost( doc, "MathMode", "typeset" )
 
             spans = doc.getElementsByTagName( "span" );
             testCase.verifyEqual( spans.getLength(), 3 )
