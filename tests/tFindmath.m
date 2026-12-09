@@ -120,20 +120,20 @@ classdef tFindmath < matlab.unittest.TestCase
             'unclosedFence', {{"```math" + newline() + "x_i", "```math" + newline() + "x_i", "display"}}, ...
             'quotedFence', {{"> ```math" + newline() + "> x" + newline() + "> ```", "```math" + newline() + "> x" + newline() + "> ```", "display"}} )
         contentCase = struct( ...
-            'inline', {{"$x$", 2, "x"}}, ...
-            'display', {{"$$x$$", 3, "x"}}, ...
-            'backtick', {{"A $`x`$2", 5, "x"}}, ...
-            'extraTicks', {{"$``x``$", 3:5, "`x`"}}, ...
-            'quoted', {{"> $a" + newline() + "> b$", [4 5 8], "a" + newline() + "b"}}, ...
-            'crlf', {{"α $a" + string( char( [13 10] ) ) + "b$", [4 6 7], "a" + newline() + "b"}}, ...
+            'inline', {{"$x$", "x"}}, ...
+            'display', {{"$$x$$", "x"}}, ...
+            'backtick', {{"A $`x`$2", "x"}}, ...
+            'extraTicks', {{"$``x``$", "`x`"}}, ...
+            'quoted', {{"> $a" + newline() + "> b$", "a" + newline() + "b"}}, ...
+            'crlf', {{"α $a" + string( char( [13 10] ) ) + "b$", "a" + newline() + "b"}}, ...
             'displayBlock', {{"> $$" + newline() + "> # x" + newline() + "> $$", ...
-                [5 8 9 10 11], newline() + "# x" + newline()}}, ...
+                newline() + "# x" + newline()}}, ...
             'quotedFence', {{"> ```math" + newline() + "> x" + newline() + "> ```", ...
-                [13 14], "x" + newline()}}, ...
+                "x" + newline()}}, ...
             'indentedFence', {{"  ```math" + newline() + "  x" + newline() + "  ```", ...
-                [13 14], "x" + newline()}}, ...
-            'unclosedFence', {{"```math" + newline() + "x", 9, "x"}}, ...
-            'emptyFence', {{"```math" + newline() + "```", [], ""}} )
+                "x" + newline()}}, ...
+            'unclosedFence', {{"```math" + newline() + "x", "x"}}, ...
+            'emptyFence', {{"```math" + newline() + "```", ""}} )
         postSource = struct( ...
             'backtick', {{"$`x$y`$", "inline", "x$y"}}, ...
             'displayBacktick', {{"$$`x$$y`$$", "display", "x$$y"}}, ...
@@ -150,16 +150,16 @@ classdef tFindmath < matlab.unittest.TestCase
         function tRecognitionMatchesCmark( testCase, mathCase, context )
 
             markdown = replace( context, "%s", mathCase );
-            [startPos, endPos, mathType, contentPos] = docmaker.findmath( markdown );
+            [outerPos, content, mathType] = docmaker.findmath( markdown );
             expected = testCase.nativeMathTypes( markdown );
 
             testCase.verifyEqual( mathType, expected )
-            testCase.verifySize( startPos, [numel( expected ), 1] )
-            testCase.verifySize( endPos, [numel( expected ), 1] )
-            testCase.verifySize( contentPos, [numel( expected ), 1] )
-            testCase.verifyTrue( all( startPos >= 1 & endPos <= strlength( markdown ) ) )
-            testCase.verifyTrue( all( startPos <= endPos ) )
-            testCase.verifyTrue( all( startPos(2:end) > endPos(1:end-1) ) )
+            testCase.verifySize( outerPos, [numel( expected ), 2] )
+            testCase.verifySize( content, [numel( expected ), 1] )
+            testCase.verifyClass( content, 'string' )
+            testCase.verifyTrue( all( outerPos(:, 1) >= 1 & outerPos(:, 2) <= strlength( markdown ) ) )
+            testCase.verifyTrue( all( outerPos(:, 1) <= outerPos(:, 2) ) )
+            testCase.verifyTrue( all( outerPos(2:end, 1) > outerPos(1:end-1, 2) ) )
 
         end % tRecognitionMatchesCmark
 
@@ -194,22 +194,20 @@ classdef tFindmath < matlab.unittest.TestCase
 
         end % tGithubPlainRetainsOriginalTokenSources
 
-        function tContentIndicesExcludeDelimitersAndPrefixes( testCase, contentCase )
+        function tContentExcludesDelimitersAndPrefixes( testCase, contentCase )
 
-            source = char( contentCase{1} );
-            [~, ~, ~, contentPos] = docmaker.findmath( contentCase{1} );
+            [~, content] = docmaker.findmath( contentCase{1} );
 
-            testCase.verifyEqual( contentPos, contentCase(2) )
-            testCase.verifyEqual( string( source(contentPos{1}) ), contentCase{3} )
+            testCase.verifyEqual( content, contentCase{2} )
 
-        end % tContentIndicesExcludeDelimitersAndPrefixes
+        end % tContentExcludesDelimitersAndPrefixes
 
-        function tEmptyMarkdownHasNoContentIndices( testCase )
+        function tEmptyMarkdownHasNoContent( testCase )
 
-            [~, ~, ~, contentPos] = docmaker.findmath( "" );
-            testCase.verifyEqual( contentPos, cell( 0, 1 ) )
+            [~, content] = docmaker.findmath( "" );
+            testCase.verifyEqual( content, strings( 0, 1 ) )
 
-        end % tEmptyMarkdownHasNoContentIndices
+        end % tEmptyMarkdownHasNoContent
 
         function tGithubpostAcceptsOriginalSourceMaps( testCase, postSource )
 
@@ -227,24 +225,24 @@ classdef tFindmath < matlab.unittest.TestCase
 
             source = char( sourceCase{1} );
             expectedSources = sourceCase{2};
-            [startPos, endPos, mathType] = docmaker.findmath( sourceCase{1} );
+            [outerPos, ~, mathType] = docmaker.findmath( sourceCase{1} );
             actualSources = arrayfun( ...
-                @(first,last) string( source(first:last) ), startPos, endPos );
+                @(first,last) string( source(first:last) ), outerPos(:, 1), outerPos(:, 2) );
             expectedStarts = arrayfun( ...
                 @(expression) strfind( source, char( expression ) ), expectedSources );
 
             testCase.verifyEqual( actualSources, expectedSources )
-            testCase.verifyEqual( startPos, expectedStarts )
-            testCase.verifyEqual( endPos, expectedStarts + strlength( expectedSources ) - 1 )
+            testCase.verifyEqual( outerPos, ...
+                [expectedStarts, expectedStarts + strlength( expectedSources ) - 1] )
             testCase.verifyEqual( mathType, sourceCase{3} )
 
         end % tRangesSelectOriginalSource
 
         function tRepeatedExpressionsHaveDistinctRanges( testCase )
 
-            [startPos, endPos, mathType] = docmaker.findmath( "$x$ and $x$" );
-            testCase.verifyEqual( startPos, [1; 9] )
-            testCase.verifyEqual( endPos, [3; 11] )
+            [outerPos, content, mathType] = docmaker.findmath( "$x$ and $x$" );
+            testCase.verifyEqual( outerPos, [1 3; 9 11] )
+            testCase.verifyEqual( content, ["x"; "x"] )
             testCase.verifyEqual( mathType, ["inline"; "inline"] )
 
         end % tRepeatedExpressionsHaveDistinctRanges

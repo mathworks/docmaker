@@ -1,19 +1,21 @@
-function [startPos, endPos, mathType, contentPos] = findmath( md )
+function [outerPos, content, mathType] = findmath( md )
 %docmaker.findmath  Find mathematical expressions in Markdown
 %
-%   [startPos,endPos,mathType] = docmaker.findmath(md) returns the source
-%   positions and types of recognized mathematical expressions in md.
-%   startPos and endPos are column vectors of inclusive indices
-%   into char(md), including dollar, backtick, or fence delimiters.
-%   Ranges are ordered and do not overlap. mathType is a string column
-%   vector containing "inline" or "display" for each expression.
+%   outerPos = docmaker.findmath(md) returns source ranges of recognized
+%   mathematical expressions in md. Each row is [start,end], with
+%   inclusive indices into char(md). Ranges include math delimiters and
+%   intervening Markdown container prefixes. They are ordered and do not
+%   overlap.
 %
-%   [startPos,endPos,mathType,contentPos] = docmaker.findmath(md) also
-%   returns a cell column vector of source indices for each formula's
-%   contents. These exclude delimiters, container prefixes, and fence
-%   indentation. Select char(md) at these indices to extract the formula.
-%   Normalize CR to LF; a nonempty fenced formula may need a final LF when
-%   its source ends without one. Empty formulas have empty index vectors.
+%   [outerPos,content] = docmaker.findmath(md) also returns a string column
+%   vector of formula contents, excluding delimiters, container prefixes,
+%   and fence indentation. Empty formulas are empty strings. Normalize CR
+%   to LF; a nonempty fenced formula may need a final LF when its source
+%   ends without one.
+%
+%   [outerPos,content,mathType] = docmaker.findmath(md) also returns a
+%   string column vector containing "inline" or "display" for each
+%   expression. All three outputs have one row per recognized expression.
 %
 %   The recognizer follows native cmark math: $...$, $$...$$,
 %   dollar-backtick math, dedicated $$ blocks, and fences whose first info
@@ -27,8 +29,8 @@ function [startPos, endPos, mathType, contentPos] = findmath( md )
 %   reference definitions, autolinks, and HTML blocks are excluded. Math
 %   in link labels and ordinary inline HTML is allowed.
 %
-%   With no matches, startPos and endPos are 0-by-1 double vectors and
-%   mathType is a 0-by-1 string vector. Source text is not replaced, and
+%   With no matches, outerPos is a 0-by-2 double matrix, and content and
+%   mathType are 0-by-1 string vectors. Source text is not replaced, and
 %   the cmark MEX is not required.
 %
 %   See also docmaker.githubpre, docmaker.md2xml
@@ -40,18 +42,20 @@ arguments
 end
 
 source = char( md );
-[chunks, ranges, references, contentPos] = markdownBlocks( source );
+[chunks, ranges, references, contentIndices] = markdownBlocks( source );
 for ii = 1:numel( chunks )
     chunk = chunks{ii};
     [inlineRanges, inlineContents] = inlineMath( ...
         chunk.text, chunk.positions, references );
     ranges = [ranges; inlineRanges]; %#ok<AGROW>
-    contentPos = [contentPos; inlineContents]; %#ok<AGROW>
+    contentIndices = [contentIndices; inlineContents]; %#ok<AGROW>
 end
 [ranges, order] = sortrows( ranges, 1 );
-contentPos = contentPos(order);
-startPos = ranges(:, 1);
-endPos = ranges(:, 2);
+outerPos = ranges(:, 1:2);
+content = strings( size( ranges, 1 ), 1 );
+for ii = 1:numel( order )
+    content(ii) = string( source(contentIndices{order(ii)}) );
+end
 types = ["inline"; "display"];
 mathType = types(ranges(:, 3));
 

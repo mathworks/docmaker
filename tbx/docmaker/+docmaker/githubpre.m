@@ -40,13 +40,13 @@ if options.MathMode == "off"
     return
 end
 
-[startPos, endPos, mathType, contentPos] = docmaker.findmath( md );
-if isempty( startPos )
+[outerPos, content, mathType] = docmaker.findmath( md );
+if isempty( outerPos )
     return
 end
 
 source = char( md );
-numEquations = numel( startPos );
+numEquations = size( outerPos, 1 );
 % Use one ID width for the whole document; equal-length tokens cannot
 % contain one another as substrings.
 tokenWidth = 1 + ceil( log10( numEquations ) );
@@ -55,15 +55,17 @@ tokens = generateTokens( md, numEquations, tokenWidth );
 outputParts = cell( 1, 2 * numEquations + 1 );
 lastPosition = 1;
 for ii = 1:numEquations
-    outputParts{2*ii - 1} = source(lastPosition:startPos(ii)-1);
+    first = outerPos(ii, 1);
+    last = outerPos(ii, 2);
+    outputParts{2*ii - 1} = source(lastPosition:first-1);
 
     token = tokens{ii};
     % Preserve the exact delimited source for XML restoration after parsing.
-    s.(token) = string( source(startPos(ii):endPos(ii)) );
+    s.(token) = string( source(first:last) );
     if nargout > 2 && options.MathMode == "typeset"
-        formula = string( source(contentPos{ii}) );
+        formula = content(ii);
         formula = regexprep( formula, '\r\n|\r', newline() );
-        if ismember( source(startPos(ii)), '`~' ) && ...
+        if ismember( source(first), '`~' ) && ...
                 strlength( formula ) > 0 && ~endsWith( formula, newline() )
             % Fenced code has a final LF even when its source ends at EOF.
             formula = formula + newline();
@@ -71,7 +73,7 @@ for ii = 1:numEquations
         mathInfo.(token) = struct( "type", mathType(ii), "formula", formula );
     end
     outputParts{2*ii} = token;
-    lastPosition = endPos(ii) + 1;
+    lastPosition = last + 1;
 end
 
 outputParts{end} = source(lastPosition:end);
