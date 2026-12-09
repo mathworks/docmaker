@@ -87,6 +87,22 @@ The Actions UI can run `docmaker-ci.yml` manually in `test-mini`, `test-full`, `
 
 The submodule commits are pinned by the parent repository. When updating a dependency, select an explicit upstream release, rebuild and test, then review the submodule changes. Keep project integration code in `src`; do not edit files inside `ext/cmark-gfm` or `ext/gemoji`.
 
+### Review checklist
+
+#### Release readiness
+
+* Full CI passes across supported MATLAB releases and all four native platforms.
+* The packaged toolbox contains the required MEX binaries, runtime assets, fonts, generated documentation, and license notices.
+* Root and nested pages render correctly in a browser and MATLAB Help Browser with network access disabled, including math and local font loading.
+* Release notes and migration guidance are complete, and linked release requirements have been verified.
+
+#### Bundled dependencies
+
+* Dependency updates select explicit upstream versions; submodule changes and bundled asset versions have been reviewed.
+* Current upstream security advisories, particularly for [KaTeX](https://github.com/KaTeX/KaTeX/security/advisories), have been reviewed, with versions and findings recorded.
+* The KaTeX adapter retains `trust: false`, `maxExpand: 1000`, and `maxSize: 20`.
+* License notices have been reviewed and affected components rebuilt and tested. DocMaker integration changes remain in `src`, with upstream submodules unmodified.
+
 ## About
 
 DocMaker is developed by [David Sampson](https://www.mathworks.com/matlabcentral/profile/authors/16247) and [Ken Deeley](https://www.mathworks.com/matlabcentral/profile/authors/2987674) from [MathWorks](https://www.mathworks.com/services/consulting.html) on [GitHub](https://github.com/mathworks/docmaker).
