@@ -685,17 +685,19 @@ classdef tprepost < matlab.unittest.TestCase
 
         end % tGitlabpostRestoresMathForOff
 
-        function tGitlabPlainRestoresExactSourceAsXmlText( testCase )
+        function tGitlabPlainRestoresFormulaSourceAsXmlText( testCase )
 
             html = "<p title=""INLINE"">INLINE <em>outside</em> " + ...
                 "<span data-escaped-char=""true"">$</span></p>" + ...
-                "<p>DISPLAY</p><a href=""INLINE"">link</a><!--DISPLAY-->";
+                "<p>DISPLAY</p><p><![CDATA[DISPLAY]]></p>" + ...
+                "<a href=""DISPLAY"">link</a><!--DISPLAY-->";
             source = ["$`  x < y & \$5" + newline() + " z_i  `$"; ...
                 "```math" + newline() + "a_i" + newline() + "```"];
             content = ["  x < y & \$5" + newline() + " z_i  "; ...
                 "a_i" + newline()];
             mathType = ["inline"; "display"];
             token = ["INLINE"; "DISPLAY"];
+            displaySource = "$$" + newline() + content(2) + "$$";
             doc = testCase.parseTestXml( html );
             docmaker.gitlabpost( doc, "MathMode", "plain" )
             docmaker.mathpost( doc, token, source, content, mathType, ...
@@ -705,19 +707,33 @@ classdef tprepost < matlab.unittest.TestCase
             testCase.verifyEqual( string( paragraphs.item( 0 ).TextContent ), ...
                 source(1) + " outside $" )
             testCase.verifyEqual( string( paragraphs.item( 1 ).TextContent ), ...
-                source(2) )
+                displaySource )
+            testCase.verifyEqual( string( paragraphs.item( 2 ).TextContent ), ...
+                displaySource )
             testCase.verifyEqual( ...
                 string( paragraphs.item( 0 ).getAttribute( "title" ) ), ...
                 source(1) )
             testCase.verifyEqual( string( ...
                 doc.getElementsByTagName( "a" ).item( 0 ).getAttribute( "href" ) ), ...
-                source(1) )
+                source(2) )
             testCase.verifyEqual( string( ...
                 doc.getDocumentElement().getLastChild().getData() ), source(2) )
             testCase.verifyEqual( doc.getElementsByTagName( "span" ).getLength(), 0 )
             testCase.verifyEqual( doc.getElementsByTagName( "em" ).getLength(), 1 )
 
-        end % tGitlabPlainRestoresExactSourceAsXmlText
+        end % tGitlabPlainRestoresFormulaSourceAsXmlText
+
+        function tMathpostOffRetainsMathFences( testCase )
+
+            source = "~~~math" + newline() + "x_i" + newline() + "~~~";
+            doc = testCase.parseTestXml( "<p>FORMULA</p>" );
+            docmaker.mathpost( doc, "FORMULA", source, "x_i" + newline(), ...
+                "display", "MathMode", "off" )
+
+            testCase.verifyEqual( ...
+                string( doc.getElementsByTagName( "p" ).item( 0 ).TextContent ), source )
+
+        end % tMathpostOffRetainsMathFences
 
         function tGitlabpostPlainLeavesUnprotectedMarkdownEmphasis( testCase )
 

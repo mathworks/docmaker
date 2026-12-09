@@ -9,7 +9,7 @@ The `MathMode` option in `docconvert` and `DocMakerTask` controls whether math s
 | MathMode | Behavior |
 | --- | --- |
 | `off` (default) | Treats math as ordinary Markdown without math recognition. Math notation can be interpreted as Markdown formatting. |
-| `plain` | Recognizes math and preserves its source, including the dollar/backtick delimiters, as visible text without typesetting. |
+| `plain` | Recognizes math and displays formula source as visible text without typesetting. Dollar and backtick delimiters remain visible; math fences become `$$` delimiters. |
 | `typeset` | Recognizes math and typesets it with KaTeX. Scripts, stylesheets, and fonts are included locally, so typesetting works offline. |
 
 ## Math syntax
@@ -162,7 +162,7 @@ The GitHub Markdown API does not recognize math. It parses math notation as ordi
 
 With `MathMode="off"`, DocMaker sends Markdown unchanged and leaves math notation subject to the API's ordinary Markdown parsing.
 
-With `MathMode="plain"`, DocMaker scans for dollar math, dollar-backtick math, dedicated display blocks, and fenced `math` blocks before conversion. The scanner follows cmark-gfm's math boundary rules and excludes ordinary code, link destinations, and other non-math contexts. DocMaker protects recognized expressions with tokens, then restores their exact original source as text, preserving delimiters, whitespace, and line breaks.
+With `MathMode="plain"`, DocMaker scans for dollar math, dollar-backtick math, dedicated display blocks, and fenced `math` blocks before conversion. The scanner follows cmark-gfm's math boundary rules and excludes ordinary code, link destinations, and other non-math contexts. DocMaker protects recognized expressions with tokens, then restores their source as visible text. Dollar and backtick delimiters remain intact. Math fences become `$$` delimiters, with fence indentation and Markdown container prefixes removed from the formula. Formula whitespace and line breaks are preserved, with fenced math line endings normalized to LF.
 
 With `MathMode="typeset"`, DocMaker uses the same scan and protection, then restores structured spans for KaTeX with math delimiters and Markdown container prefixes removed. The scanner is tested against cmark-gfm, while the GitHub Markdown API controls the surrounding Markdown and its behavior may differ.
 
