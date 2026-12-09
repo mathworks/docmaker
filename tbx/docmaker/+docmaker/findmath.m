@@ -3,7 +3,7 @@ function [startPos, endPos, mathType, contentPos] = findmath( md )
 %
 %   [startPos,endPos,mathType] = docmaker.findmath(md) returns the source
 %   positions and types of recognized mathematical expressions in md.
-%   startPos and endPos are column vectors of 1-based inclusive indices
+%   startPos and endPos are column vectors of inclusive indices
 %   into char(md), including dollar, backtick, or fence delimiters.
 %   Ranges are ordered and do not overlap. mathType is a string column
 %   vector containing "inline" or "display" for each expression.
@@ -63,7 +63,7 @@ function [chunks, ranges, references, contents] = markdownBlocks( source )
 %   chunks = markdownBlocks(source) separates the complete Markdown
 %   character row vector source into inline contexts. Each cell contains
 %   a struct with text (a character row vector with LF line endings) and
-%   positions (matching 1-based character indices in source). Container
+%   positions (matching character indices in source). Container
 %   prefixes and excluded Markdown blocks are omitted.
 %
 %   [chunks,ranges] = markdownBlocks(...) also returns display-block ranges
@@ -108,7 +108,7 @@ while ii <= numel( starts )
         ii = ii + 1;
         continue
     end
-    [~, canStartHtml] = htmlBlockEnd( line, true );
+    [~, canStartHtml] = htmlBlockInfo( line, true );
     leftContainer = depth < quoteDepth || (~isempty( oldLevels ) && isempty( levels ));
     leftListWithQuote = depth > 0 && depth >= quoteDepth && ...
         size( levels, 1 ) < size( oldLevels, 1 );
@@ -144,7 +144,7 @@ while ii <= numel( starts )
                 last = max( map(end), starts(jj) - 1 );
                 break
             end
-            if fenceEnd( body, marker, width )
+            if isFenceEnd( body, marker, width )
                 last = bodyMap(end);
                 jj = jj + 1;
                 break
@@ -205,7 +205,7 @@ while ii <= numel( starts )
         end
     end
 
-    [htmlEnd, htmlBlock] = htmlBlockEnd( line, isempty( text ) );
+    [htmlEnd, htmlBlock] = htmlBlockInfo( line, isempty( text ) );
     if htmlBlock
         flushParagraph()
         inTable = false;
@@ -272,7 +272,7 @@ while ii <= numel( starts )
     if ii < numel( starts ) && any( line == '|' ) && isempty( heading )
         [next, nextMap, belongs] = blockContent( source(starts(ii+1):ends(ii+1)), ...
             starts(ii+1):ends(ii+1), levels, depth );
-        tableHeader = belongs && tableSeparator( next ) && ...
+        tableHeader = belongs && isTableSeparator( next ) && ...
             numel( tableCells( line, map ) ) == numel( tableCells( next, nextMap ) );
     end
     if tableHeader || inTable
@@ -497,7 +497,7 @@ function [marker, width, first, info] = fenceStart( line )
 %   [marker,width] = fenceStart(...) also returns the marker run length.
 %   width=0 means no valid fence. A valid marker is a backtick or tilde.
 %
-%   [marker,width,first] = fenceStart(...) also returns the 1-based index
+%   [marker,width,first] = fenceStart(...) also returns the index
 %   of the first marker character in line.
 %
 %   [marker,width,first,info] = fenceStart(...) also returns the trimmed
@@ -522,11 +522,11 @@ width = finish - first + 1;
 
 end % fenceStart
 
-function tf = fenceEnd( line, marker, width )
-%fenceEnd  Require a sufficiently long matching run and a blank tail
+function tf = isFenceEnd( line, marker, width )
+%isFenceEnd  Require a sufficiently long matching run and a blank tail
 %
-%   tf = fenceEnd(line,marker,width) tests whether the character row vector
-%   line closes a fence with the specified marker character and opening
+%   tf = isFenceEnd(line,marker,width) tests whether the character row
+%   vector line closes a fence with the specified marker and opening
 %   run length width. Container prefixes must already be removed. A closer
 %   permits up to three leading spaces, at least width matching markers,
 %   and only spaces or tabs after the markers.
@@ -536,21 +536,21 @@ tf = false;
 if isempty( first ) || first > 4 || line(first) ~= marker
     return
 end
-last = first + repetitions( line, first ) - 1;
+last = first + runLength( line, first ) - 1;
 tf = last - first + 1 >= width && ...
     all( line(last+1:end) == ' ' | line(last+1:end) == char( 9 ) );
 
-end % fenceEnd
+end % isFenceEnd
 
-function [ending, tf] = htmlBlockEnd( line, canOpen )
-%htmlBlockEnd  Recognize CommonMark HTML blocks and their ending conditions
+function [ending, tf] = htmlBlockInfo( line, canOpen )
+%htmlBlockInfo  Recognize HTML block openers and their ending conditions
 %
-%   ending = htmlBlockEnd(line,canOpen) examines the character row vector
+%   ending = htmlBlockInfo(line,canOpen) examines the character row vector
 %   line after removing container prefixes. canOpen permits a complete
 %   standalone HTML tag to start a block; other HTML block forms can
 %   interrupt an existing paragraph.
 %
-%   [ending,tf] = htmlBlockEnd(...) also returns true when line starts an
+%   [ending,tf] = htmlBlockInfo(...) also returns true when line starts an
 %   HTML block. ending is a string regular expression for the closing
 %   marker, matched without case sensitivity. An empty ending means the
 %   block ends at a blank line. Check tf before using ending.
@@ -588,12 +588,12 @@ else
     tf = false;
 end
 
-end % htmlBlockEnd
+end % htmlBlockInfo
 
-function tf = tableSeparator( line )
-%tableSeparator  Test each pipe-separated cell for a GFM alignment marker
+function tf = isTableSeparator( line )
+%isTableSeparator  Test each pipe-separated cell for a GFM alignment marker
 %
-%   tf = tableSeparator(line) tests whether the character row vector line
+%   tf = isTableSeparator(line) tests whether the character row vector line
 %   is a table alignment row. Container prefixes must already be removed.
 %   Cells contain hyphens with optional alignment colons. Leading and
 %   trailing whitespace and optional outer pipes are ignored.
@@ -611,7 +611,7 @@ for ii = 1:numel( cells )
     tf = tf && ~isempty( regexp( cells{ii}, '^\s*:?-+:?\s*$', 'once' ) );
 end
 
-end % tableSeparator
+end % isTableSeparator
 
 function cells = tableCells( line, map )
 %tableCells  Preserve escaped pipes while splitting independent cell inputs
@@ -631,14 +631,14 @@ end
 if line(first) == '|'
     first = first + 1;
 end
-if last >= first && line(last) == '|' && ~isescaped( line, last )
+if last >= first && line(last) == '|' && ~isEscaped( line, last )
     last = last - 1;
 end
 line = line(first:last);
 map = map(first:last);
 pipes = find( line == '|' );
 for ii = numel( pipes ):-1:1
-    if isescaped( line, pipes(ii) )
+    if isEscaped( line, pipes(ii) )
         pipes(ii) = [];
     end
 end
@@ -677,8 +677,8 @@ contents = cell( 0, 1 );
 ii = 1;
 while ii <= numel( text )
     character = text(ii);
-    if character == '$' && ~isescaped( text, ii )
-        width = repetitions( text, ii );
+    if character == '$' && ~isEscaped( text, ii )
+        width = runLength( text, ii );
         last = mathEnd( text, ii, width );
         if last > 0
             ranges(end+1, :) = [positions(ii), positions(last), width]; %#ok<AGROW>
@@ -695,7 +695,7 @@ while ii <= numel( text )
         end
         continue
     end
-    if isescaped( text, ii )
+    if isEscaped( text, ii )
         ii = ii + 1;
         continue
     end
@@ -703,7 +703,7 @@ while ii <= numel( text )
     if character == '`'
         last = codeEnd( text, ii );
         if last == 0
-            last = ii + repetitions( text, ii ) - 1;
+            last = ii + runLength( text, ii ) - 1;
         end
     elseif character == '<'
         last = htmlTagEnd( text, ii );
@@ -750,7 +750,7 @@ function last = mathEnd( text, first, width )
 %mathEnd  Match native dollar and backtick boundaries without reparsing TeX
 %
 %   last = mathEnd(text,first,width) finds the closing delimiter for math
-%   starting at the 1-based index first in the character row vector text.
+%   starting at the index first in the character row vector text.
 %   width is the complete opening dollar run length: 1 for inline math or
 %   2 for display math. text is one inline context without blank lines.
 %   last includes the closing dollars; 0 indicates no valid match.
@@ -760,12 +760,12 @@ last = 0;
 n = numel( text );
 after = first + width;
 if width > 2 || (first > 1 && text(first-1) == '$') || after > n || ...
-        (width == 1 && mathSpace( text(after) ))
+        (width == 1 && isMathSpace( text(after) ))
     return
 end
 if text(after) == '`'
     for ii = after+1:n-width
-        if text(ii) == '`' && text(ii+1) == '$' && repetitions( text, ii+1 ) == width
+        if text(ii) == '`' && text(ii+1) == '$' && runLength( text, ii+1 ) == width
             if width == 2 || ii > after+1
                 last = ii + width;
             end
@@ -775,14 +775,14 @@ if text(after) == '`'
 end
 ii = after;
 while ii <= n
-    if text(ii) ~= '$' || isescaped( text, ii )
+    if text(ii) ~= '$' || isEscaped( text, ii )
         ii = ii + 1;
         continue
     end
-    runLength = repetitions( text, ii );
-    if runLength == width
-        hasContent = any( ~mathSpace( text(after:ii-1) ) );
-        validLeft = width == 2 || (ii > after && ~mathSpace( text(ii-1) ));
+    run = runLength( text, ii );
+    if run == width
+        hasContent = any( ~isMathSpace( text(after:ii-1) ) );
+        validLeft = width == 2 || (ii > after && ~isMathSpace( text(ii-1) ));
         next = ii + width;
         validRight = width == 2 || next > n || text(next) < '0' || text(next) > '9';
         if hasContent && validLeft && validRight
@@ -790,15 +790,15 @@ while ii <= n
         end
         return
     end
-    ii = ii + runLength;
+    ii = ii + run;
 end
 
 end % mathEnd
 
-function tf = mathSpace( characters )
-%mathSpace  Use the cmark Unicode whitespace set for delimiter boundaries
+function tf = isMathSpace( characters )
+%isMathSpace  Use the cmark Unicode whitespace set for delimiter boundaries
 %
-%   tf = mathSpace(characters) tests a character scalar or array against
+%   tf = isMathSpace(characters) tests a character scalar or array against
 %   cmark's Unicode whitespace set. tf is a logical array of the same size
 %   as characters, used to check math delimiter boundaries.
 
@@ -806,23 +806,23 @@ values = double( characters );
 tf = ismember( values, [9 10 12 13 32 160 5760 8239 8287 12288] ) | ...
     (values >= 8192 & values <= 8202);
 
-end % mathSpace
+end % isMathSpace
 
 function last = codeEnd( text, first )
 %codeEnd  Find equal backtick runs; backslashes inside code are literal
 %
 %   last = codeEnd(text,first) finds the closing backtick run for a code
-%   span in the character row vector text. first is the 1-based index of
+%   span in the character row vector text. first is the index of
 %   the opening run's first backtick. The closer must have the same run
 %   length. last includes its final backtick; 0 indicates no match.
 %   Backslashes inside code do not escape the closing backticks.
 
-width = repetitions( text, first );
+width = runLength( text, first );
 last = 0;
 ii = first + width;
 while ii <= numel( text )
     if text(ii) == '`'
-        run = repetitions( text, ii );
+        run = runLength( text, ii );
         if run == width
             last = ii + run - 1;
             return
@@ -839,7 +839,7 @@ function last = htmlTagEnd( text, first )
 %htmlTagEnd  Consume inline tags, comments, declarations, and CDATA
 %
 %   last = htmlTagEnd(text,first) finds complete inline HTML markup in the
-%   character row vector text. first is the 1-based index of the opening
+%   character row vector text. first is the index of the opening
 %   '<'. Tags, comments, declarations, processing instructions, and CDATA
 %   are recognized. last is the final markup character's index, or 0 when
 %   no complete markup starts at first.
@@ -862,7 +862,7 @@ function last = bracketEnd( text, first )
 %bracketEnd  Balance labels while honoring code, math, and escaped brackets
 %
 %   last = bracketEnd(text,first) balances a Markdown label in the
-%   character row vector text. first is the 1-based index of its opening
+%   character row vector text. first is the index of its opening
 %   '['. Nested brackets are counted; brackets protected by code, math,
 %   or backslash escaping are skipped. last is the matching ']' index,
 %   or 0 when the label is unclosed.
@@ -872,12 +872,12 @@ last = 0;
 ii = first + 1;
 while ii <= numel( text )
     skip = 0;
-    if ~isescaped( text, ii )
+    if ~isEscaped( text, ii )
         switch text(ii)
             case '`'
                 skip = codeEnd( text, ii );
             case '$'
-                skip = mathEnd( text, ii, repetitions( text, ii ) );
+                skip = mathEnd( text, ii, runLength( text, ii ) );
             case '['
                 depth = depth + 1;
             case ']'
@@ -898,7 +898,7 @@ function last = linkEnd( text, opening, closing, references )
 %
 %   last = linkEnd(text,opening,closing,references) recognizes a link
 %   after its label has been balanced. text is a character row vector;
-%   opening and closing are the 1-based '[' and ']' indices. references
+%   opening and closing are the '[' and ']' indices. references
 %   is a string vector of normalized reference labels.
 %   last is the final index of a valid inline or reference link, including
 %   collapsed and shortcut references. It is 0 when no link is recognized.
@@ -936,8 +936,8 @@ function last = destinationEnd( text, first )
 %destinationEnd  Parse a balanced destination followed by an optional title
 %
 %   last = destinationEnd(text,first) parses a link destination and
-%   optional title in the character row vector text. first is the 1-based
-%   index of the '(' before the destination. Bare destinations can contain
+%   optional title in the character row vector text. first is the index
+%   of the '(' before the destination. Bare destinations can contain
 %   balanced parentheses; angle-bracket destinations end at '>'. Titles
 %   can use double quotes, single quotes, or parentheses. last is the
 %   final ')' index, or 0 when the destination or title is invalid.
@@ -953,7 +953,7 @@ if ii > n
 end
 if text(ii) == '<'
     ii = ii + 1;
-    while ii <= n && (text(ii) ~= '>' || isescaped( text, ii ))
+    while ii <= n && (text(ii) ~= '>' || isEscaped( text, ii ))
         if text(ii) == newline() || text(ii) == '<'
             return
         end
@@ -966,7 +966,7 @@ if text(ii) == '<'
 else
     depth = 0;
     while ii <= n && ~isspace( text(ii) )
-        if ~isescaped( text, ii )
+        if ~isEscaped( text, ii )
             if text(ii) == '('
                 depth = depth + 1;
             elseif text(ii) == ')'
@@ -999,7 +999,7 @@ if delimiter == '('
     delimiter = ')';
 end
 ii = ii + 1;
-while ii <= n && (text(ii) ~= delimiter || isescaped( text, ii ))
+while ii <= n && (text(ii) ~= delimiter || isEscaped( text, ii ))
     ii = ii + 1;
 end
 ii = ii + 1;
@@ -1023,11 +1023,11 @@ key = lower( strtrim( string( regexprep( label, '\s+', ' ' ) ) ) );
 
 end % referenceKey
 
-function tf = isescaped( text, first )
-%isescaped  Test the parity of the immediately preceding backslash run
+function tf = isEscaped( text, first )
+%isEscaped  Test the parity of the immediately preceding backslash run
 %
-%   tf = isescaped(text,first) checks backslash escaping at the 1-based
-%   index first in the character row vector text. tf is true when an odd
+%   tf = isEscaped(text,first) checks backslash escaping at index first
+%   in the character row vector text. tf is true when an odd
 %   number of consecutive backslashes immediately precede that position.
 
 ii = first - 1;
@@ -1036,13 +1036,13 @@ while ii > 0 && text(ii) == '\'
 end
 tf = mod( first - ii - 1, 2 ) == 1;
 
-end % isescaped
+end % isEscaped
 
-function width = repetitions( text, first )
-%repetitions  Count a complete run of the character at first
+function width = runLength( text, first )
+%runLength  Count a complete run of the character at first
 %
-%   width = repetitions(text,first) counts consecutive copies of the
-%   character at the 1-based index first in the character row vector text.
+%   width = runLength(text,first) counts consecutive copies of the
+%   character at the index first in the character row vector text.
 %   first must identify a character in text; the run ends at the first
 %   different character or the end of text.
 
@@ -1052,4 +1052,4 @@ while last <= numel( text ) && text(last) == text(first)
 end
 width = last - first;
 
-end % repetitions
+end % runLength
