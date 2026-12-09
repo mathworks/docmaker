@@ -248,33 +248,44 @@ classdef tprepost < matlab.unittest.TestCase
 
             markdown = ...
                 "DOCMAKER_EQUATION_01 and $x_i$ and $$y^2$$";
-            [actual, s] = docmaker.mathpre( markdown );
+            [actual, token, source, content, mathType] = ...
+                docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, ...
                 "DOCMAKER_EQUATION_01 and " + ...
                 "DOCMAKER_EQUATION_02 and " + ...
                 "DOCMAKER_EQUATION_03" )
-            testCase.verifyEqual( s.DOCMAKER_EQUATION_02, "$x_i$" )
-            testCase.verifyEqual( s.DOCMAKER_EQUATION_03, "$$y^2$$" )
+            testCase.verifyEqual( source, ["$x_i$"; "$$y^2$$"] )
+            testCase.verifyEqual( content, ["x_i"; "y^2"] )
+            testCase.verifyEqual( mathType, ["inline"; "display"] )
+            testCase.verifyEqual( token, ...
+                ["DOCMAKER_EQUATION_02"; "DOCMAKER_EQUATION_03"] )
 
         end % tMathpreTokenizesEquations
 
-        function tMathpreOptionalInfoKeepsTokens( testCase )
+        function tMathpreReturnsExpressionOutputs( testCase )
 
             markdown = "$x_i + y_j$ and $$" + newline() + ...
                 "\\frac{a_i}{b_j}" + newline() + "$$";
-            [plain, plainState] = docmaker.mathpre( markdown );
-            [typeset, typesetState, info] = docmaker.mathpre( markdown );
+            [plain, token, source, content, mathType] = ...
+                docmaker.mathpre( markdown );
+            [typeset, token2, source2, content2, mathType2] = ...
+                docmaker.mathpre( markdown );
 
-            testCase.verifyEqual( info.DOCMAKER_EQUATION_01.type, "inline" )
+            testCase.verifyEqual( mathType, ["inline"; "display"] )
+            testCase.verifyEqual( content(1), "x_i + y_j" )
+            testCase.verifyEqual( content(2), ...
+                newline() + "\\frac{a_i}{b_j}" + newline() )
             testCase.verifyEqual( plain, typeset )
-            testCase.verifyEqual( plainState, typesetState )
-            testCase.verifyEqual( ...
-                plainState.DOCMAKER_EQUATION_01, "$x_i + y_j$" )
-            testCase.verifyEqual( plainState.DOCMAKER_EQUATION_02, ...
+            testCase.verifyEqual( source, source2 )
+            testCase.verifyEqual( content, content2 )
+            testCase.verifyEqual( mathType, mathType2 )
+            testCase.verifyEqual( token, token2 )
+            testCase.verifyEqual( source(1), "$x_i + y_j$" )
+            testCase.verifyEqual( source(2), ...
                 "$$" + newline() + "\\frac{a_i}{b_j}" + newline() + "$$" )
 
-        end % tMathpreOptionalInfoKeepsTokens
+        end % tMathpreReturnsExpressionOutputs
 
         function tMathpreSkipsCodeAndInvalidDelimiters( testCase )
 
@@ -283,7 +294,7 @@ classdef tprepost < matlab.unittest.TestCase
                 "````text" + newline() + "$fenced$" + newline() + ...
                 "````" + newline() + "$x$2" + newline() + newline() + ...
                 "$ x$";
-            [actual, s] = docmaker.mathpre( markdown );
+            [actual, ~, source] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, ...
                 "DOCMAKER_EQUATION_1 and `$inline$`" + ...
@@ -291,25 +302,27 @@ classdef tprepost < matlab.unittest.TestCase
                 newline() + newline() + "````text" + newline() + ...
                 "$fenced$" + newline() + "````" + newline() + ...
                 "$x$2" + newline() + newline() + "$ x$" )
-            testCase.verifyEqual( s.DOCMAKER_EQUATION_1, "$valid$" )
-            testCase.verifyEqual( numel( fieldnames( s ) ), 1 )
+            testCase.verifyEqual( source, "$valid$" )
 
         end % tMathpreSkipsCodeAndInvalidDelimiters
 
         function tMathpreMathNewlineRules( testCase )
 
             inline = "$a +" + newline() + " b +" + newline() + " c$";
-            [inlinePmd, inlineState] = docmaker.mathpre( inline );
+            [inlinePmd, ~, inlineSource, inlineFormula] = ...
+                docmaker.mathpre( inline );
 
             testCase.verifyEqual( inlinePmd, "DOCMAKER_EQUATION_1" )
-            testCase.verifyEqual( inlineState.DOCMAKER_EQUATION_1, inline )
+            testCase.verifyEqual( inlineSource, inline )
+            testCase.verifyEqual( inlineFormula, ...
+                "a +" + newline() + " b +" + newline() + " c" )
 
             display = "$$" + newline() + "a = b" + newline() + ...
                 newline() + "c = d" + newline() + "$$";
-            [displayPmd, displayState] = docmaker.mathpre( display );
+            [displayPmd, ~, displaySource] = docmaker.mathpre( display );
 
             testCase.verifyEqual( displayPmd, display )
-            testCase.verifyEmpty( fieldnames( displayState ) )
+            testCase.verifyEmpty( displaySource )
 
         end % tMathpreMathNewlineRules
 
@@ -317,28 +330,26 @@ classdef tprepost < matlab.unittest.TestCase
 
             markdown = ...
                 "\$a\$ and \\$b$ and \\\$c\\\$ and \\\\$d$";
-            [actual, s] = docmaker.mathpre( markdown );
+            [actual, ~, source] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, ...
                 "\$a\$ and \\DOCMAKER_EQUATION_01 and " + ...
                 "\\\$c\\\$ and \\\\DOCMAKER_EQUATION_02" )
-            testCase.verifyEqual( s.DOCMAKER_EQUATION_01, "$b$" )
-            testCase.verifyEqual( s.DOCMAKER_EQUATION_02, "$d$" )
+            testCase.verifyEqual( source, ["$b$"; "$d$"] )
 
         end % tMathpreRespectsBackslashParity
 
         function tMathpreTokensDoNotContainEachOther( testCase )
 
             markdown = join( repmat( "$x$", 1, 13 ), " " );
-            [~, s] = docmaker.mathpre( markdown );
+            [~, token] = docmaker.mathpre( markdown );
             token1 = "DOCMAKER_EQUATION_001";
             token11 = "DOCMAKER_EQUATION_011";
 
-            testCase.verifyEqual( numel( fieldnames( s ) ), 13 )
-            testCase.verifyTrue( isfield( s, token1 ) )
-            testCase.verifyTrue( isfield( s, token11 ) )
-            testCase.verifyTrue( ...
-                isfield( s, "DOCMAKER_EQUATION_013" ) )
+            testCase.verifyEqual( numel( token ), 13 )
+            testCase.verifyTrue( any( token == token1 ) )
+            testCase.verifyTrue( any( token == token11 ) )
+            testCase.verifyTrue( any( token == "DOCMAKER_EQUATION_013" ) )
             testCase.verifyFalse( contains( token1, token11 ) )
             testCase.verifyFalse( contains( token11, token1 ) )
 
@@ -347,22 +358,22 @@ classdef tprepost < matlab.unittest.TestCase
         function tMathpreExpandsTokenWidthForTotalCount( testCase )
 
             markdown = join( repmat( "$x$", 1, 1000 ), " " );
-            [~, s] = docmaker.mathpre( markdown );
+            [~, token, source] = docmaker.mathpre( markdown );
 
-            testCase.verifyEqual( numel( fieldnames( s ) ), 1000 )
-            testCase.verifyTrue( isfield( s, "DOCMAKER_EQUATION_0001" ) )
-            testCase.verifyTrue( isfield( s, "DOCMAKER_EQUATION_1000" ) )
-            testCase.verifyEqual( s.DOCMAKER_EQUATION_1000, "$x$" )
+            testCase.verifyEqual( numel( token ), 1000 )
+            testCase.verifyEqual( token(1), "DOCMAKER_EQUATION_0001" )
+            testCase.verifyEqual( token(1000), "DOCMAKER_EQUATION_1000" )
+            testCase.verifyEqual( source(1000), "$x$" )
 
         end % tMathpreExpandsTokenWidthForTotalCount
 
         function tMathpreLeavesEscapedDollarTextAlone( testCase )
 
             markdown = "literal \$5 and \$x\$";
-            [actual, s] = docmaker.mathpre( markdown );
+            [actual, ~, source] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, markdown )
-            testCase.verifyEmpty( fieldnames( s ) )
+            testCase.verifyEmpty( source )
 
         end % tMathpreLeavesEscapedDollarTextAlone
 
@@ -458,12 +469,11 @@ classdef tprepost < matlab.unittest.TestCase
         function tMathpreAvoidsTokenCollisions( testCase )
 
             markdown = "DOCMAKER_EQUATION_01 $x$ and $y$";
-            [actual, s] = docmaker.mathpre( markdown );
+            [actual, ~, source] = docmaker.mathpre( markdown );
 
             testCase.verifyEqual( actual, ...
                 "DOCMAKER_EQUATION_01 DOCMAKER_EQUATION_02 and DOCMAKER_EQUATION_03" )
-            testCase.verifyEqual( s.DOCMAKER_EQUATION_02, "$x$" )
-            testCase.verifyEqual( s.DOCMAKER_EQUATION_03, "$y$" )
+            testCase.verifyEqual( source, ["$x$"; "$y$"] )
 
         end % tMathpreAvoidsTokenCollisions
 
@@ -481,14 +491,18 @@ classdef tprepost < matlab.unittest.TestCase
 
             html = "<p>DOCMAKER_EQUATION_1</p>";
             source = "$x < y & z_i$";
-            s.DOCMAKER_EQUATION_1 = source;
+            content = "x < y & z_i";
+            mathType = "inline";
+            token = "DOCMAKER_EQUATION_1";
 
             plainDoc = testCase.parseTestXml( html );
-            docmaker.mathpost( plainDoc, s, "MathMode", "plain" )
+            docmaker.mathpost( plainDoc, token, source, content, mathType, ...
+                "MathMode", "plain" )
             plainParagraph = plainDoc.getElementsByTagName( "p" ).item( 0 );
 
             typesetDoc = testCase.parseTestXml( html );
-            docmaker.mathpost( typesetDoc, s, "MathMode", "typeset" )
+            docmaker.mathpost( typesetDoc, token, source, content, mathType, ...
+                "MathMode", "typeset" )
             typesetParagraph = ...
                 typesetDoc.getElementsByTagName( "p" ).item( 0 );
 
@@ -508,10 +522,14 @@ classdef tprepost < matlab.unittest.TestCase
             html = "<p title=""INLINE"">Before INLINE <em>outside</em> " + ...
                 "DISPLAY after INLINE.</p><a href=""INLINE"">INLINE</a>" + ...
                 "<!--DISPLAY-->";
-            s.INLINE = "$x < y & z_i$";
-            s.DISPLAY = "$$" + newline() + "a_i + b_j" + newline() + "$$";
+            source = ["$x < y & z_i$"; "$$" + newline() + ...
+                "a_i + b_j" + newline() + "$$"];
+            content = ["x < y & z_i"; newline() + "a_i + b_j" + newline()];
+            mathType = ["inline"; "display"];
+            token = ["INLINE"; "DISPLAY"];
             doc = testCase.parseTestXml( html );
-            docmaker.mathpost( doc, s, "MathMode", "typeset" )
+            docmaker.mathpost( doc, token, source, content, mathType, ...
+                "MathMode", "typeset" )
 
             spans = doc.getElementsByTagName( "span" );
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
@@ -526,23 +544,28 @@ classdef tprepost < matlab.unittest.TestCase
                 "Before x < y & z_i outside " + newline() + ...
                 "a_i + b_j" + newline() + " after x < y & z_i." )
             testCase.verifyEqual( paragraph.getElementsByTagName( "em" ).getLength(), 1 )
-            testCase.verifyEqual( string( paragraph.getAttribute( "title" ) ), s.INLINE )
-            testCase.verifyEqual( string( link.getAttribute( "href" ) ), s.INLINE )
+            testCase.verifyEqual( string( paragraph.getAttribute( "title" ) ), ...
+                source(1) )
+            testCase.verifyEqual( string( link.getAttribute( "href" ) ), ...
+                source(1) )
             testCase.verifyEqual( ...
-                string( doc.getDocumentElement().getLastChild().getData() ), s.DISPLAY )
+                string( doc.getDocumentElement().getLastChild().getData() ), ...
+                source(2) )
 
         end % tMathpostTypesetPreservesContextAndAttributes
 
         function tMathpostLeavesUnrecognizedDollarEmphasis( testCase )
 
             markdown = "$ _x_ $ and *outside*";
-            [protected, tokens] = docmaker.mathpre( markdown );
+            [protected, token, source, content, mathType] = ...
+                docmaker.mathpre( markdown );
             doc = docmaker.html2xml( docmaker.cmarkmd2html( protected, 0 ) );
-            docmaker.mathpost( doc, tokens, "MathMode", "typeset" )
+            docmaker.mathpost( doc, token, source, content, mathType, ...
+                "MathMode", "typeset" )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             emphasis = paragraph.getElementsByTagName( "em" );
-            testCase.verifyEmpty( fieldnames( tokens ) )
+            testCase.verifyEmpty( source )
             testCase.verifyEqual( ...
                 string( paragraph.TextContent ), "$ x $ and outside" )
             testCase.verifyEqual( emphasis.getLength(), 2 )
@@ -717,21 +740,30 @@ classdef tprepost < matlab.unittest.TestCase
             html = "<p title=""INLINE"">INLINE <em>outside</em> " + ...
                 "<span data-escaped-char=""true"">$</span></p>" + ...
                 "<p>DISPLAY</p><a href=""INLINE"">link</a><!--DISPLAY-->";
-            s.INLINE = "$`  x < y & \$5" + newline() + " z_i  `$";
-            s.DISPLAY = "```math" + newline() + "a_i" + newline() + "```";
+            source = ["$`  x < y & \$5" + newline() + " z_i  `$"; ...
+                "```math" + newline() + "a_i" + newline() + "```"];
+            content = ["  x < y & \$5" + newline() + " z_i  "; ...
+                "a_i" + newline()];
+            mathType = ["inline"; "display"];
+            token = ["INLINE"; "DISPLAY"];
             doc = testCase.parseTestXml( html );
             docmaker.gitlabpost( doc, "MathMode", "plain" )
-            docmaker.mathpost( doc, s, "MathMode", "plain" )
+            docmaker.mathpost( doc, token, source, content, mathType, ...
+                "MathMode", "plain" )
 
             paragraphs = doc.getElementsByTagName( "p" );
             testCase.verifyEqual( string( paragraphs.item( 0 ).TextContent ), ...
-                s.INLINE + " outside $" )
-            testCase.verifyEqual( string( paragraphs.item( 1 ).TextContent ), s.DISPLAY )
-            testCase.verifyEqual( string( paragraphs.item( 0 ).getAttribute( "title" ) ), s.INLINE )
+                source(1) + " outside $" )
+            testCase.verifyEqual( string( paragraphs.item( 1 ).TextContent ), ...
+                source(2) )
+            testCase.verifyEqual( ...
+                string( paragraphs.item( 0 ).getAttribute( "title" ) ), ...
+                source(1) )
             testCase.verifyEqual( string( ...
-                doc.getElementsByTagName( "a" ).item( 0 ).getAttribute( "href" ) ), s.INLINE )
+                doc.getElementsByTagName( "a" ).item( 0 ).getAttribute( "href" ) ), ...
+                source(1) )
             testCase.verifyEqual( string( ...
-                doc.getDocumentElement().getLastChild().getData() ), s.DISPLAY )
+                doc.getDocumentElement().getLastChild().getData() ), source(2) )
             testCase.verifyEqual( doc.getElementsByTagName( "span" ).getLength(), 0 )
             testCase.verifyEqual( doc.getElementsByTagName( "em" ).getLength(), 1 )
 

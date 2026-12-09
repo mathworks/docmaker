@@ -166,11 +166,12 @@ classdef tFindmath < matlab.unittest.TestCase
         function tGithubTypesetMatchesCmark( testCase, mathCase, context )
 
             markdown = replace( context, "%s", mathCase );
-            [protected, tokens, info] = docmaker.mathpre( markdown );
+            [protected, token, source, content, mathType] = ...
+                docmaker.mathpre( markdown );
             % Ordinary cmark simulates the hosted API's Markdown-only pass.
             actualDoc = docmaker.html2xml( docmaker.cmarkmd2html( protected, 0 ) );
-            docmaker.mathpost( actualDoc, tokens, ...
-                "MathMode", "typeset", "MathInfo", info )
+            docmaker.mathpost( actualDoc, token, source, content, mathType, ...
+                "MathMode", "typeset" )
             expectedDoc = docmaker.html2xml( docmaker.cmarkmd2html( markdown, 3 ) );
             [actualTypes, actualSources] = testCase.mathSpans( actualDoc );
             [expectedTypes, expectedSources] = testCase.mathSpans( expectedDoc );
@@ -183,11 +184,12 @@ classdef tFindmath < matlab.unittest.TestCase
         function tGithubPlainRetainsOriginalTokenSources( testCase, sourceCase )
 
             markdown = sourceCase{1};
-            [protected, tokens] = docmaker.mathpre( markdown );
-            actualSources = reshape( string( struct2cell( tokens ) ), [], 1 );
+            [protected, token, actualSources, content, mathType] = ...
+                docmaker.mathpre( markdown );
             testCase.verifyEqual( actualSources, sourceCase{2} )
             doc = docmaker.html2xml( docmaker.cmarkmd2html( protected, 0 ) );
-            docmaker.mathpost( doc, tokens, "MathMode", "plain" )
+            docmaker.mathpost( doc, token, actualSources, content, mathType, ...
+                "MathMode", "plain" )
             testCase.verifyTrue( all( contains( ...
                 string( doc.getDocumentElement().TextContent ), actualSources ) ) )
 
@@ -197,12 +199,13 @@ classdef tFindmath < matlab.unittest.TestCase
 
             markdown = sourceCase{1};
             preprocessed = docmaker.gitlabpre( markdown, "MathMode", "plain" );
-            [protected, tokens] = docmaker.mathpre( preprocessed );
-            actualSources = reshape( string( struct2cell( tokens ) ), [], 1 );
+            [protected, token, actualSources, content, mathType] = ...
+                docmaker.mathpre( preprocessed );
             % Local Markdown conversion exercises protection without an API.
             doc = docmaker.html2xml( docmaker.cmarkmd2html( protected, 0 ) );
             docmaker.gitlabpost( doc, "MathMode", "plain" )
-            docmaker.mathpost( doc, tokens, "MathMode", "plain" )
+            docmaker.mathpost( doc, token, actualSources, content, mathType, ...
+                "MathMode", "plain" )
 
             testCase.verifyEqual( actualSources, sourceCase{2} )
             testCase.verifyTrue( all( contains( ...
@@ -228,17 +231,21 @@ classdef tFindmath < matlab.unittest.TestCase
 
         end % tEmptyMarkdownHasNoContent
 
-        function tMathpostAcceptsOriginalSourceMaps( testCase, postSource )
+        function tMathpostUsesSeparateOutputs( testCase, postSource )
 
-            tokens.EQUATION = postSource{1};
+            source = postSource{1};
+            content = postSource{3};
+            mathType = postSource{2};
+            token = "EQUATION";
             doc = docmaker.html2xml( "<p>EQUATION</p>" );
-            docmaker.mathpost( doc, tokens, "MathMode", "typeset" )
+            docmaker.mathpost( doc, token, source, content, mathType, ...
+                "MathMode", "typeset" )
             [types, sources] = testCase.mathSpans( doc );
 
             testCase.verifyEqual( types, postSource{2} )
             testCase.verifyEqual( sources, postSource{3} )
 
-        end % tMathpostAcceptsOriginalSourceMaps
+        end % tMathpostUsesSeparateOutputs
 
         function tRangesSelectOriginalSource( testCase, sourceCase )
 

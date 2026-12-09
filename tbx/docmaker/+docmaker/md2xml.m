@@ -38,23 +38,24 @@ arguments
 end
 
 pmd = md;
-s = struct();
-mathInfo = struct();
+token = strings( 0, 1 );
+source = strings( 0, 1 );
+content = strings( 0, 1 );
+mathType = strings( 0, 1 );
 
-% Apply converter-specific preprocessing.
-if options.Converter == "gitlab"
-    pmd = docmaker.gitlabpre( pmd, "MathMode", options.MathMode );
-end
-
-% Protect math for GitHub plain/typeset and GitLab plain conversion.
-protectMath = (options.Converter == "github" && options.MathMode ~= "off") || ...
-    (options.Converter == "gitlab" && options.MathMode == "plain");
-if protectMath
-    if options.MathMode == "typeset"
-        [pmd, s, mathInfo] = docmaker.mathpre( pmd );
-    else
-        [pmd, s] = docmaker.mathpre( pmd );
-    end
+% Prepare Markdown for the selected converter.
+switch options.Converter
+    case "github"
+        if options.MathMode ~= "off"
+            [pmd, token, source, content, mathType] = ...
+                docmaker.mathpre( pmd );
+        end
+    case "gitlab"
+        pmd = docmaker.gitlabpre( pmd, "MathMode", options.MathMode );
+        if options.MathMode == "plain"
+            [pmd, token, source, content, mathType] = ...
+                docmaker.mathpre( pmd );
+        end
 end
 
 % Convert Markdown to HTML
@@ -90,9 +91,9 @@ switch options.Converter
 end
 
 % Restore protected math after converter-specific XML processing.
-if protectMath
-    docmaker.mathpost( doc, s, "MathMode", options.MathMode, ...
-        "MathInfo", mathInfo )
+if ~isempty( token )
+    docmaker.mathpost( doc, token, source, content, mathType, ...
+        "MathMode", options.MathMode )
 end
 
 end % md2xml

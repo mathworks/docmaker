@@ -8,9 +8,9 @@ function [range, content, mathType] = findmath( md )
 %   overlap.
 %
 %   [range,content] = docmaker.findmath(md) also returns a string column
-%   vector of formula contents, excluding delimiters, container prefixes,
+%   vector of math content, excluding delimiters, container prefixes,
 %   and fence indentation. Empty formulas are empty strings. Normalize CR
-%   to LF; a nonempty fenced formula may need a final LF when its source
+%   to LF; nonempty fenced content may need a final LF when its source
 %   ends without one.
 %
 %   [range,content,mathType] = docmaker.findmath(md) also returns a
@@ -77,7 +77,7 @@ function [chunks, ranges, references, contents] = markdownBlocks( source )
 %   column vector of normalized reference labels for link recognition.
 %
 %   [chunks,ranges,references,contents] = markdownBlocks(...) also returns
-%   a cell column vector of formula content indices, one cell per range.
+%   a cell column vector of content indices, one cell per range.
 %   These exclude delimiters, container prefixes, and fence indentation.
 
 chunks = {};
@@ -669,7 +669,7 @@ function [ranges, contents] = inlineMath( text, positions, references, inLink )
 %   The default is false.
 %
 %   [ranges,contents] = inlineMath(...) also returns a cell column vector
-%   of formula content indices, excluding dollars and enclosing backticks.
+%   of content indices, excluding dollars and enclosing backticks.
 %   Math and ordinary code protect their contents from further parsing.
 
 if nargin < 4
