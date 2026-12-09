@@ -32,17 +32,17 @@ The published DocMaker toolbox includes the platform-specific MEX binaries for W
 
 You should organize your toolbox project files, separating code, documentation, tests, releases, etc. into folders. For DocMaker, this looks like:
 
-```
-docmaker
-|- tbx
-  |- docmaker
-  |- docmakerdoc
-|- tests
-|- releases
-.gitignore
-buildfile.m
-docmaker.prj
-README.md
+```text
+docmaker/
+├── tbx/
+│   ├── docmaker/
+│   └── docmakerdoc/
+├── tests/
+├── releases/
+├── .gitignore
+├── buildfile.m
+├── docmaker.prj
+└── README.md
 ```
 
 `docmaker.prj` is the MATLAB project file. `tbx` is the toolbox root folder -- the folder containing the shipping files -- with code in `docmaker`, and documentation in `docmakerdoc`.
@@ -62,12 +62,12 @@ tbx/docmakerdoc/helpsearch-v*
 
 Some authors prefer to separate documentation input from output. This looks like:
 
-```
-docmaker
-|- doc
-|- tbx
-  |- docmaker
-  |- docmakerdoc
+```text
+docmaker/
+├── doc/
+└── tbx/
+    ├── docmaker/
+    └── docmakerdoc/
 ```
 
 with Markdown documents in `doc` and generated HTML documents, index files and other resources in `tbx/docmakerdoc`. Since DocMaker generates output in place, the output needs to be moved to the shipping folder as a second step.
