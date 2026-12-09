@@ -1,5 +1,7 @@
 # Emoji support :smile:
 
+DocMaker extends Markdown with support for emoji shortcodes.
+
 Use emoji shortcodes such as `:smile:` to include emoji in Markdown text. All three [Markdown converters](conversion.md) recognize emoji shortcodes.
 
 | Markdown | Output |

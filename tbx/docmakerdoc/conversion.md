@@ -1,8 +1,10 @@
 # Markdown conversion :arrow_right:
 
+DocMaker converts Markdown to HTML using third-party libraries and services.
+
 ## cmark-gfm
 
-DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdown to HTML. cmark-gfm is GitHub's fork of cmark, a CommonMark parsing and rendering library and program in C. The converter is bundled with the toolbox, works offline, and runs on all supported MATLAB platforms (Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS).
+By default, DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdown to HTML. cmark-gfm is GitHub's fork of cmark, a CommonMark parsing and rendering library and program in C. The converter is bundled with the toolbox, works offline, and runs on all supported MATLAB platforms (Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS).
 
 *cmark-gfm is the default converter, and is strongly recommended. It's faster :rocket: than hosted services, and your content stays local :lock:.*
 
@@ -44,7 +46,7 @@ The GitLab Markdown API requires network access and sends document contents to G
 
 ### Math support
 
-GitLab Markdown API [recognizes math](https://docs.gitlab.com/user/markdown/#math-equations) automatically. DocMaker leaves Markdown unchanged and warns about unescaped dollar signs in `MathMode="off"`, restores recognized math spans to dollar-delimited text in `MathMode="plain"`, and normalizes GitLab's math output to structured spans for KaTeX typesetting in `MathMode="typeset"`. GitLab's math recognition cannot be disabled through the API. See [Math support](math.md) for output details and escaping guidance.
+GitLab Markdown API [recognizes math](https://docs.gitlab.com/user/markdown/#math-equations) automatically, and the API does not provide a way to disable it. See [Math support](math.md) for DocMaker's mode-specific behavior and escaping guidance.
 
 ### Emoji support
 

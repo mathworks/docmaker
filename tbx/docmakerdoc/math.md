@@ -14,7 +14,7 @@ The `MathMode` option in `docconvert` and `DocMakerTask` controls whether math s
 
 ## Math syntax
 
-The converter recognizes math while parsing Markdown, *before* emphasis, links, or emoji can alter the expression. Expressions use LaTeX notation [supported by KaTeX](https://katex.org/docs/supported.html).
+DocMaker recognizes and protects math before Markdown formatting can alter it. Expressions use LaTeX notation [supported by KaTeX](https://katex.org/docs/supported.html).
 
 *The syntax described below is for cmark-gfm, DocMaker's recommended converter. Supported syntax and behavior vary slightly across [Markdown converters](conversion.md).*
 
@@ -144,52 +144,41 @@ Math works in headings, paragraphs, lists, blockquotes, link labels, and table c
 
 Inside table cells, escape pipe characters as `\|`. Math source retains its whitespace and line breaks, with line endings normalized to LF. The alternate TeX delimiters `\(...\)` and `\[...\]` are not recognized.
 
-## Converter output
+## Converter behavior
 
-Converters differ in how they recognize math and represent it in HTML. `MathMode` controls how DocMaker handles math with each converter.
+### cmark-gfm
 
-### MathMode="off"
+DocMaker controls cmark-gfm's math recognition and output through its custom math extension. It can disable math recognition, preserve recognized math as source text, or emit structured spans for typesetting.
 
-Math-like text is handled as ordinary Markdown, so it may be interpreted as Markdown formatting. cmark-gfm disables its math extension, and the GitHub Markdown API does not recognize math.
+With `MathMode="off"`, cmark-gfm disables its math extension, so math-like text is parsed as ordinary Markdown.
 
-The GitLab Markdown API recognizes math automatically and offers no option to disable it. DocMaker sends Markdown unchanged and warns if it contains unescaped dollar signs in this mode. Escape dollar signs, such as `\$5` or `\$a*b*c\$`, where ordinary Markdown behavior is required, and avoid fenced `math` blocks. The warning checks backslash escaping without parsing Markdown contexts, so unescaped dollars in code and URLs can also trigger it. GitLab may still recognize math, although DocMaker does not typeset it.
+With `MathMode="plain"`, cmark-gfm displays recognized math as source text without typesetting. Dollar and backtick delimiters remain visible. Fenced `math` blocks are displayed with `$$` delimiters instead of fences.
 
-### MathMode="plain"
+With `MathMode="typeset"`, cmark-gfm emits structured `span.math` elements for KaTeX, with `data-math-style="inline"` or `data-math-style="display"`. Math delimiters and Markdown container prefixes are removed. A fenced `math` block places its display span inside a paragraph.
 
-Plain mode preserves recognized math as visible source text without typesetting. How delimiters are returned depends on the converter. cmark-gfm preserves dollar and backtick delimiters and emits fenced `math` blocks as dollar-delimited display source. For GitHub and GitLab, DocMaker scans for dollar math, dollar-backtick math, dedicated display blocks, and fenced `math` blocks before conversion, protects them with tokens, then restores their exact original source as text. This preserves delimiters, whitespace, and line breaks before the hosted converter can change them. The scanner follows cmark-gfm's math boundary rules and excludes ordinary code, link destinations, and other non-math contexts. GitLab may still recognize math outside the protected ranges; DocMaker converts its math spans back to dollar-delimited text.
+### GitHub Markdown API
 
-### MathMode="typeset"
+The GitHub Markdown API does not recognize math. It parses math notation as ordinary Markdown, which can interpret parts of an expression as formatting.
 
-Typeset mode emits recognized math as structured spans for KaTeX. KaTeX processes only these spans, not dollar signs in ordinary prose. The KaTeX scripts, stylesheet, and fonts are copied locally, so typesetting works offline. cmark-gfm emits `span.math` with `data-math-style="inline"` or `data-math-style="display"`. For GitHub, DocMaker protects the same math forms as in plain mode, then restores structured spans with math delimiters and Markdown container prefixes removed. The scanner is tested against cmark-gfm, but the hosted converter still controls the surrounding Markdown and its behavior may differ. GitLab uses different wrappers, which DocMaker normalizes before typesetting:
+With `MathMode="off"`, DocMaker sends Markdown unchanged and leaves math notation subject to the API's ordinary Markdown parsing.
 
-| Construct | cmark-gfm output | GitLab API output |
-| --- | --- | --- |
-| Inline dollar math | `span.math`, inline style | `span.js-render-math`, inline style |
-| Display dollar math | `span.math`, display style | `span.js-render-math`, display style |
-| Inline backtick math | `span.math`, inline style | `code.js-render-math`, inline style |
-| Display backtick math | `span.math`, display style | `span.js-render-math`, display style; outer backticks retained |
-| Fenced `math` block | Paragraph containing `span.math`, display style | `pre.js-render-math`, display style |
+With `MathMode="plain"`, DocMaker scans for dollar math, dollar-backtick math, dedicated display blocks, and fenced `math` blocks before conversion. The scanner follows cmark-gfm's math boundary rules and excludes ordinary code, link destinations, and other non-math contexts. DocMaker protects recognized expressions with tokens, then restores their exact original source as text, preserving delimiters, whitespace, and line breaks.
 
-The cmark-gfm and GitLab HTML outputs differ in wrapper elements and metadata, though both carry math source and inline/display information. GitLab's inline backtick output trims surrounding whitespace and changes line breaks to spaces; cmark-gfm preserves math source whitespace and line breaks. GitLab marks escaped prose dollars with `data-escaped-char` and may include metadata such as `data-sourcepos`. DocMaker normalizes GitLab's math, code, and pre wrappers to `span.math`, removes retained outer display backticks, and restores escaped prose dollars as `$` before KaTeX typesets the spans.
+With `MathMode="typeset"`, DocMaker uses the same scan and protection, then restores structured spans for KaTeX with math delimiters and Markdown container prefixes removed. The scanner is tested against cmark-gfm, while the GitHub Markdown API controls the surrounding Markdown and its behavior may differ.
 
-## Direct cmark-gfm output
+### GitLab Markdown API
 
-For direct conversion, `docmaker.cmarkmd2html(md,mathMode)` accepts these numeric modes. Existing scalar logical arguments still work: `false` selects `0`, and `true` selects `1`.
+The GitLab Markdown API recognizes math automatically and offers no option to disable it. It returns dollar math and display backtick math in `span.js-render-math`, inline backtick math in `code.js-render-math`, and fenced `math` blocks in `pre.js-render-math`, with inline or display style metadata.
 
-| Mode | Name | Math output | Escaped prose dollars |
-| --- | --- | --- | --- |
-| `0` | off | Ordinary Markdown; no math recognition | `$` |
-| `1` | literal | Preserved math source and delimiters | `$` |
-| `2` | escaped | Preserved math source and delimiters for a dollar-scanning consumer | `\$` |
-| `3` | structured | Delimiter-free math source in spans | `$` |
+GitLab retains outer backticks for display backtick math. Inline backtick math trims surrounding whitespace and changes line breaks to spaces, while cmark-gfm preserves them. GitLab marks escaped prose dollars with `data-escaped-char` and may include metadata such as `data-sourcepos`.
 
-```matlab
-html = docmaker.cmarkmd2html("Inline: $x_i$", 3);
-```
+With `MathMode="off"`, DocMaker sends Markdown unchanged and does not typeset the returned math. It converts GitLab's math spans back to dollar-delimited text, but leaves math code and pre wrappers intact.
 
-Structured output represents that expression as `<span class="math" data-math-style="inline">x_i</span>`; display expressions use `data-math-style="display"`. Span text preserves the LaTeX source without dollar delimiters or an enclosing backtick pair, with HTML escaping where needed. For example, ``$`x$y`$`` becomes `<span class="math" data-math-style="inline">x$y</span>`. A consumer must interpret structured spans to typeset them. Modes `1` and `2` preserve the original backtick and dollar delimiters; mode `2` is retained for direct callers using a dollar-scanning consumer.
+DocMaker warns about unescaped dollar signs in this mode. The warning checks backslash escaping without parsing Markdown contexts, so dollars in code and URLs can also trigger it. Escape dollar signs, such as `\$5` or `\$a*b*c\$`, where ordinary Markdown behavior is required, and avoid fenced `math` blocks.
 
-DocMaker publishing maps `MathMode="off"` to mode `0`, `MathMode="plain"` to mode `1`, and `MathMode="typeset"` to mode `3`; see [math options](docconvert.md#math). The cmark-gfm HTML renderer emits prose dollars directly, so it needs no temporary dollar-marker spans or math postprocessing. Structured output previously used mode `2`; direct callers must now select `3`. Escapes inside formulas and ordinary code are preserved in all enabled modes.
+With `MathMode="plain"`, DocMaker uses the same scan, protection, and source restoration process as for GitHub. GitLab may recognize math outside the protected ranges; DocMaker converts those math spans back to dollar-delimited text.
+
+With `MathMode="typeset"`, DocMaker relies on GitLab's math recognition without a protection scan. It normalizes GitLab's math wrappers to `span.math` elements for KaTeX and removes retained outer display backticks. DocMaker restores escaped prose dollars as `$`.
 
 ___
 
