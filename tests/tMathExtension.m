@@ -29,7 +29,7 @@ classdef tMathExtension < matlab.unittest.TestCase
         % tBacktickStructuredHtml covers backtick source and digit suffixes;
         % tStructuredDedicatedBlockWhitespace/tStructuredMultilineInline
         % cover display/inline whitespace. Token/range/hosted assertions
-        % stay in tFindmath and tprepost until #55 removes their APIs.
+        % are obsolete with the single local converter in #55.
 
         % Unique parsing regressions retained from tprepost for issue #61.
         scannerRegressionCase = struct( ...
@@ -1059,6 +1059,29 @@ classdef tMathExtension < matlab.unittest.TestCase
             actual = docmaker.cmarkmd2html( "\$not math\$", 2 );
             testCase.verifyEqual( actual, "<p>\$not math\$</p>" + newline() )
         end
+
+        function tRepeatedPlainExpressions( testCase )
+
+            html = string( docmaker.cmarkmd2html( "$x$ and $x$", 1 ) );
+
+            testCase.verifyEqual( html, "<p>$x$ and $x$</p>" + newline() )
+
+        end % tRepeatedPlainExpressions
+
+        function tRepeatedStructuredExpressionsInXml( testCase )
+
+            doc = docmaker.md2xml( "$x$ and $x$", "MathMode", "typeset" );
+            spans = doc.getElementsByTagName( "span" );
+
+            testCase.assertEqual( spans.getLength(), 2 )
+            testCase.verifyEqual( string( spans.item( 0 ).TextContent ), "x" )
+            testCase.verifyEqual( string( spans.item( 1 ).TextContent ), "x" )
+            testCase.verifyEqual( string( ...
+                spans.item( 0 ).getAttribute( "data-math-style" ) ), "inline" )
+            testCase.verifyEqual( string( ...
+                spans.item( 1 ).getAttribute( "data-math-style" ) ), "inline" )
+
+        end % tRepeatedStructuredExpressionsInXml
 
         function tNativeLiteralSourceInXml( testCase )
             markdown = "$\dot{m}_{th} + *x*$";
