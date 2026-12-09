@@ -52,7 +52,7 @@ For example:
   * [Dewey](dewey.md)
 ```
 
-If you need a list item to group child items, specify an empty link URL, e.g. `* [Function reference]()`. Other content in `helptoc.md` -- including additional links and normal text in list items -- is ignored.
+Every list item should have a unique, non-empty link URL. Other content in `helptoc.md` -- including additional links and normal text in list items -- is ignored.
 
 ### Steps
 
