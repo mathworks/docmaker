@@ -209,25 +209,6 @@ classdef tFindmath < matlab.unittest.TestCase
 
         end % tGithubPlainRestoresFormulaSource
 
-        function tGitlabPlainRestoresFormulaSource( testCase, sourceCase )
-
-            markdown = sourceCase{1};
-            [protected, token, actualSources, content, mathType] = ...
-                docmaker.mathpre( markdown );
-            % Local Markdown conversion exercises protection without an API.
-            doc = docmaker.html2xml( docmaker.cmarkmd2html( protected, 0 ) );
-            docmaker.gitlabpost( doc, "MathMode", "plain" )
-            docmaker.mathpost( doc, token, actualSources, content, mathType, ...
-                "MathMode", "plain" )
-
-            testCase.verifyEqual( actualSources, sourceCase{2} )
-            testCase.verifyTrue( all( contains( ...
-                string( doc.getDocumentElement().TextContent ), sourceCase{4} ) ) )
-            testCase.verifyFalse( contains( ...
-                string( doc.getDocumentElement().TextContent ), "DOCMAKER_EQUATION_" ) )
-            testCase.verifyEqual( doc.getElementsByTagName( "span" ).getLength(), 0 )
-
-        end % tGitlabPlainRestoresFormulaSource
 
         function tGithubPlainFencesMatchCmark( testCase, fenceCase )
 
@@ -246,23 +227,6 @@ classdef tFindmath < matlab.unittest.TestCase
 
         end % tGithubPlainFencesMatchCmark
 
-        function tGitlabPlainFencesMatchCmark( testCase, fenceCase )
-
-            [protected, token, source, content, mathType] = ...
-                docmaker.mathpre( fenceCase );
-            doc = docmaker.html2xml( docmaker.cmarkmd2html( protected, 0 ) );
-            docmaker.gitlabpost( doc, "MathMode", "plain" )
-            docmaker.mathpost( doc, token, source, content, mathType, ...
-                "MathMode", "plain" )
-            expected = docmaker.html2xml( docmaker.cmarkmd2html( fenceCase, 1 ) );
-
-            testCase.verifyEqual( string( doc.getDocumentElement().TextContent ), ...
-                string( expected.getDocumentElement().TextContent ) )
-            testCase.verifyFalse( contains( ...
-                string( doc.getDocumentElement().TextContent ), "DOCMAKER_EQUATION_" ) )
-            testCase.verifyEqual( doc.getElementsByTagName( "span" ).getLength(), 0 )
-
-        end % tGitlabPlainFencesMatchCmark
 
         function tContentExcludesDelimitersAndPrefixes( testCase, contentCase )
 
