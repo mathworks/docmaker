@@ -27,7 +27,7 @@ classdef tdocconvert < tDocMaker
 
         function tTypesetWithoutMathSkipsKaTeX( testCase, noMath )
             markdownFile = fullfile( testCase.Folder, "NoMath.md" );
-            writelines( noMath, markdownFile )
+            testCase.writeLines( noMath, markdownFile )
 
             output = docconvert( markdownFile, ...
                 "Root", testCase.Folder, "MathMode", "typeset" );
@@ -42,7 +42,7 @@ classdef tdocconvert < tDocMaker
 
         function tRecognizedMathLoadsKaTeX( testCase, mathSource )
             markdownFile = fullfile( testCase.Folder, "Math.md" );
-            writelines( mathSource, markdownFile )
+            testCase.writeLines( mathSource, markdownFile )
 
             output = docconvert( markdownFile, ...
                 "Root", testCase.Folder, "MathMode", "typeset" );
@@ -55,9 +55,9 @@ classdef tdocconvert < tDocMaker
 
         function tMixedBatchIncludesKaTeXPerPage( testCase, batchOrder ) %#ok<INUSD> Used by evalc.
             files = fullfile( testCase.Folder, ["NoMath.md", "Math1.md", "Math2.md"] );
-            writelines( "Ordinary text.", files(1) )
-            writelines( "$x$", files(2) )
-            writelines( "$$y$$", files(3) )
+            testCase.writeLines( "Ordinary text.", files(1) )
+            testCase.writeLines( "$x$", files(2) )
+            testCase.writeLines( "$$y$$", files(3) )
 
             log = evalc( 'docconvert( files(batchOrder), "Root", testCase.Folder, "MathMode", "typeset" );' );
             noMathHtml = fileread( replace( files(1), ".md", ".html" ) );
@@ -79,8 +79,8 @@ classdef tdocconvert < tDocMaker
         function tMathFreePreservesCustomResources( testCase, mathMode )
             customScript = fullfile( testCase.Folder, "custom.js" );
             customStyle = fullfile( testCase.Folder, "custom.css" );
-            writelines( "// Custom script", customScript )
-            writelines( "/* Custom style */", customStyle )
+            testCase.writeLines( "// Custom script", customScript )
+            testCase.writeLines( "/* Custom style */", customStyle )
 
             output = docconvert( testCase.ExampleFile, "MathMode", mathMode, ...
                 "Scripts", customScript, "Stylesheets", customStyle );
@@ -96,7 +96,7 @@ classdef tdocconvert < tDocMaker
 
         function tBacktickMathPublishesAsStructuredMath( testCase )
             markdownFile = fullfile( testCase.Folder, "BacktickMath.md" );
-            writelines( ["Inline: $`\text{cost $5} + x_i`$2"; ...
+            testCase.writeLines( ["Inline: $`\text{cost $5} + x_i`$2"; ...
                 ""; "Display: $$`a_i + b_j`$$"], markdownFile )
 
             output = docconvert( markdownFile, ...
@@ -113,7 +113,7 @@ classdef tdocconvert < tDocMaker
 
         function tPlainBacktickMathPreservesSource( testCase )
             markdownFile = fullfile( testCase.Folder, "PlainBacktickMath.md" );
-            writelines( "$`\text{cost $5} + x_i`$2", markdownFile )
+            testCase.writeLines( "$`\text{cost $5} + x_i`$2", markdownFile )
 
             output = docconvert( markdownFile, ...
                 "Root", testCase.Folder, "MathMode", "plain" );
@@ -222,7 +222,7 @@ classdef tdocconvert < tDocMaker
         function tRestoresInlineLaTeXEmphasis( testCase )
 
             markdownFile = fullfile( testCase.Folder, "InlineLaTeX.md" );
-            writelines( "$\dot{m}_{th} + \dot{m}_{out}$", markdownFile )
+            testCase.writeLines( "$\dot{m}_{th} + \dot{m}_{out}$", markdownFile )
 
             output = docconvert( markdownFile, ...
                 "Root", testCase.Folder, "MathMode", "typeset" );
@@ -238,7 +238,7 @@ classdef tdocconvert < tDocMaker
         function tPreservesEscapedDollarSigns( testCase )
 
             markdownFile = fullfile( testCase.Folder, "EscapedDollar.md" );
-            writelines( [ ...
+            testCase.writeLines( [ ...
                 "Escaped: \$literal\$"; ...
                 ""; ...
                 "Code span: `\$literal\$`" ], markdownFile )
@@ -258,7 +258,7 @@ classdef tdocconvert < tDocMaker
         function tTypesetRetainsCurrencyAndBoundaryProbes( testCase )
 
             file = fullfile( testCase.Folder, "Currency.md" );
-            writelines( ["$20,000 and $30,000"; ""; "$2390985 and $2+2$"; ...
+            testCase.writeLines( ["$20,000 and $30,000"; ""; "$2390985 and $2+2$"; ...
                 ""; "$ x$"; ""; "$x $"; ""; "$x$2"], file )
             output = docconvert( file, "MathMode", "typeset" );
             html = fileread( output );
@@ -276,8 +276,8 @@ classdef tdocconvert < tDocMaker
 
             customScript = fullfile( testCase.Folder, "custom.js" );
             customStyle = fullfile( testCase.Folder, "custom.css" );
-            writelines( "// Custom script", customScript )
-            writelines( "/* Custom style */", customStyle )
+            testCase.writeLines( "// Custom script", customScript )
+            testCase.writeLines( "/* Custom style */", customStyle )
             output = docconvert( testCase.ExampleLaTeXFile, "MathMode", "typeset", ...
                 "Scripts", customScript, "Stylesheets", customStyle );
             html = fileread( output );
@@ -301,5 +301,22 @@ classdef tdocconvert < tDocMaker
         end % tKaTeXPreservesCustomResources
         
     end % methods ( Test )
+
+    methods ( Access = private )
+
+        function writeLines( ~, lines, filename )
+
+            fileID = fopen( char( filename ), "w" );
+            if fileID == -1
+                error( "tdocconvert:FileOpenFailed", ...
+                    "Could not open file for writing: %s", char( filename ) )
+            end
+            fileCloser = onCleanup( @() fclose( fileID ) );
+            text = join( string( lines ), newline() );
+            fprintf( fileID, "%s", char( text ) );
+
+        end % writeLines
+
+    end % methods ( Access = private )
 
 end % classdef
