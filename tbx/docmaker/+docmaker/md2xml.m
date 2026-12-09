@@ -54,6 +54,6 @@ html = string( docmaker.cmarkmd2html( ...
 doc = docmaker.html2xml( html );
 
 % Fix XML
-docmaker.cmarkpost( doc, "MathMode", options.MathMode )
+docmaker.cmarkpost( doc )
 
 end % md2xml

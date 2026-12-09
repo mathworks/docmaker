@@ -242,7 +242,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 "<pre><code class=""language-matlab"">x = 1&#10;</code></pre>" + ...
                 "<pre><code class=""language-python"">y = 2&#10;</code></pre>";
             doc = testCase.parseTestXml( html );
-            docmaker.cmarkpost( doc, "MathMode", "typeset" )
+            docmaker.cmarkpost( doc )
 
             paragraph = doc.getElementsByTagName( "p" ).item( 0 );
             pres = doc.getElementsByTagName( "pre" );
