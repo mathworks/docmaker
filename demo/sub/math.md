@@ -1,6 +1,6 @@
-# MathJax Browser Check
+# KaTeX Browser Check
 
-Inline equation: $ \sin^2x + \cos^2x = 1 $.
+Inline equation: $\sin^2x + \cos^2x = 1$.
 
 Display equation:
 

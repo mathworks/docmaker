@@ -6,7 +6,7 @@ Create documentation index files
 
 `docindex(d)` creates documentation index files `info.xml` and `helptoc.xml` and search database `helpsearch_v4` in the folder `d`.
 
-`docindex(...,"Converter",c)` uses the Markdown converter `c` to convert `helptoc.md`. Available converters are `cmark` (bundled cmark-gfm, default), `github` (GitHub Markdown API), and `gitlab` (GitLab Markdown API). See [Markdown conversion](conversion.md) for converter details, setup, platform support, and version details.
+`docindex(...,"Converter",c)` selects the Markdown converter `c` to convert `helptoc.md`. `Converter="cmark"` (default) uses bundled cmark-gfm; `Converter="github"` uses the GitHub Markdown API; and `Converter="gitlab"` uses the GitLab Markdown API. See [Markdown conversion](conversion.md) for converter details, setup, platform support, and version details.
 
 `[xml,db] = docindex(...)` returns the names of the index files `xml` and search database folder `db` created.
 
@@ -52,7 +52,7 @@ For example:
   * [Dewey](dewey.md)
 ```
 
-If you need a list item to group child items, specify an empty link URL, e.g. `* [Function reference]()`. Other content in `helptoc.md` -- including additional links and normal text in list items -- is ignored.
+Every list item should have a unique, non-empty link URL. Other content in `helptoc.md` -- including additional links and normal text in list items -- is ignored.
 
 ### Steps
 
@@ -68,4 +68,4 @@ The indexing consists of 4 steps:
 
 ___
 
-[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](DocMakerTask.md) :factory: | [workspace](workspace.md) :construction_worker: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026

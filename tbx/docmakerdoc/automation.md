@@ -1,4 +1,4 @@
-# Build automation
+# Build automation :factory:
 
 You can automate documentation generation as part of toolbox publishing using projects, source control integration, and (from R2022b) the [MATLAB Build Tool](https://www.mathworks.com/help/matlab/matlab_prog/overview-of-matlab-build-tool.html).
 
@@ -16,7 +16,7 @@ https://github.com/mathworks/docmaker/releases/latest/download/MATLAB_DocMaker.m
 
 For specific versions, replace `latest` with the version tag, e.g. `v1.0.0` for version 1.0.0. You can download the installer using [`websave`](https://www.mathworks.com/help/matlab/ref/websave.html), and then install the toolbox using [`matlab.addons.install`](https://www.mathworks.com/help/matlab/ref/matlab.addons.install.html).
 
-A better option is to use a package manager such as [Package Jockey](https://insidelabs-git.mathworks.com/dsampson/pj) from [MathWorks Consulting](https://www.mathworks.com/consulting/).
+A better option is to use a package manager such as [MATLAB Package Manager](https://www.mathworks.com/help/matlab/share-and-distribute-software.html) (with MATLAB, from R2026b) or [Package Jockey](https://insidelabs-git.mathworks.com/dsampson/pj) (from [MathWorks Consulting](https://www.mathworks.com/consulting/), from R2021b).
 
 Check that DocMaker is available using `ver`.
 
@@ -24,7 +24,7 @@ Check that DocMaker is available using `ver`.
 s = ver("docmaker")
 ```
 
-By default, `Converter="cmark"` converts Markdown locally using [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji), so network access is not required. Set `Converter` to `github` or `gitlab` in `docconvert` or `DocMakerTask` to use a hosted Markdown API. See [Markdown conversion](conversion.md) for platform and authentication details.
+By default, `Converter="cmark"` converts Markdown locally using [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji), so network access is not required. Set `Converter="github"` or `Converter="gitlab"` in `docconvert` or `DocMakerTask` to use a hosted Markdown API. See [Markdown conversion](conversion.md) for platform and authentication details.
 
 The published DocMaker toolbox includes the platform-specific MEX binaries for Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS.
 
@@ -32,17 +32,17 @@ The published DocMaker toolbox includes the platform-specific MEX binaries for W
 
 You should organize your toolbox project files, separating code, documentation, tests, releases, etc. into folders. For DocMaker, this looks like:
 
-```
-docmaker
-|- tbx
-  |- docmaker
-  |- docmakerdoc
-|- tests
-|- releases
-.gitignore
-buildfile.m
-docmaker.prj
-README.md
+```text
+docmaker/
+├── tbx/
+│   ├── docmaker/
+│   └── docmakerdoc/
+├── tests/
+├── releases/
+├── .gitignore
+├── buildfile.m
+├── docmaker.prj
+└── README.md
 ```
 
 `docmaker.prj` is the MATLAB project file. `tbx` is the toolbox root folder -- the folder containing the shipping files -- with code in `docmaker`, and documentation in `docmakerdoc`.
@@ -62,12 +62,12 @@ tbx/docmakerdoc/helpsearch-v*
 
 Some authors prefer to separate documentation input from output. This looks like:
 
-```
-docmaker
-|- doc
-|- tbx
-  |- docmaker
-  |- docmakerdoc
+```text
+docmaker/
+├── doc/
+└── tbx/
+    ├── docmaker/
+    └── docmakerdoc/
 ```
 
 with Markdown documents in `doc` and generated HTML documents, index files and other resources in `tbx/docmakerdoc`. Since DocMaker generates output in place, the output needs to be moved to the shipping folder as a second step.
@@ -159,4 +159,4 @@ o.ToolboxFiles(o.ToobloxFiles.endsWith(".md")) = []; % remove Markdown documents
 
 ___
 
-[home](index.md) :house: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026

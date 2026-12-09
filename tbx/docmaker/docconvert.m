@@ -21,11 +21,12 @@ function varargout = docconvert( sMd, options )
 %   must be a common ancestor of the Markdown documents.  If not specified,
 %   the root folder is the lowest common ancestor.
 %
-%   docconvert(...,"Interpreter",in) uses the text interpreter in.
-%   Available interpreters are "latex" (LaTeX markup) and "none" (literal
-%   text, default).  Use single dollar signs $...$ to display equations
-%   inline, and double dollar signs $$...$$ to display equations on their
-%   own line, centered.
+%   docconvert(...,"MathMode",m) selects how mathematical expressions in
+%   Markdown are handled. "off" (default) treats them as ordinary Markdown.
+%   "plain" recognizes math and preserves its source as visible text
+%   without typesetting.
+%   "typeset" recognizes math and typesets it with KaTeX in the generated
+%   HTML, using local scripts, stylesheets, and fonts.
 %
 %   docconvert(...,"Converter",c) selects the Markdown converter. Available
 %   converters are "cmark" (default), "github", and "gitlab". GitHub and
@@ -49,8 +50,8 @@ arguments
     options.Stylesheets (1,:) string {mustBeFile}
     options.Scripts (1,:) string {mustBeFile}
     options.Root (1,1) string {mustBeFolder}
-    options.Interpreter (1,1) string {mustBeMember( ...
-        options.Interpreter, ["latex", "none"] )} = "none"
+    options.MathMode (1,1) string {mustBeMember( ...
+        options.MathMode, ["off", "plain", "typeset"] )} = "off"
     options.Converter (1,1) string {mustBeMember( ...
         options.Converter, ["cmark", "github", "gitlab"] )} = "cmark"
 end
@@ -77,90 +78,111 @@ else
     pRoot = docmaker.superfolder( pMd{:} );
 end
 
-% Include math scripts if LaTeX interpreter is requested
-if options.Interpreter == "latex"
-    mathScripts = fullfile( fileparts( mfilename( "fullpath" ) ), ...
-        "resources", ...
-        ["mathjax-config.js", "tex-mml-chtml.js"] );
-    if ~isfield( options, "Scripts" )
-        options.Scripts = mathScripts;        
-    else
-        options.Scripts = [options.Scripts, mathScripts];        
-    end % if    
-end % if
-
 % Folders
 pTem = fullfile( fileparts( mfilename( 'fullpath' ) ), 'resources' );
 pRez = fullfile( pRoot, 'resources' );
 if ~isfolder( pRez ), mkdir( pRez ), end
 
-% Check and copy stylesheets
+% Find stylesheets
 switch options.Theme
     case "auto"
         nGmd = "github-markdown.css";
     otherwise
         nGmd = "github-markdown-" + options.Theme + ".css";
 end
-sCss = docmaker.dir( fullfile( pTem, [nGmd "matlaby.css" "copycode.css"] ) );
+sBaseCss = docmaker.dir( fullfile( pTem, [nGmd "matlaby.css" "copycode.css"] ) );
+sMathCss = docmaker.dir( fullfile( pTem, "katex.min.css" ) );
 if isfield( options, "Stylesheets" )
-    sCss = docmaker.dir( sCss, options.Stylesheets );
-    assert( all( docmaker.extensions( sCss ) == ".css" ), ...
+    sUserCss = docmaker.dir( options.Stylesheets );
+    assert( all( docmaker.extensions( sUserCss ) == ".css" ), ...
         "docmaker:InvalidValue", ...
         "Stylesheets must all have extension .css." )
+else
+    sUserCss = docmaker.dir(); % empty
 end
-for ii = 1:numel( sCss )
-    copyfile( fullfile( sCss(ii).folder, sCss(ii).name ), pRez )
-    fprintf( 1, "[+] %s\n", fullfile( pRez, sCss(ii).name ) );
-end
-fCss = reshape( fullfile( pRez, {sCss.name} ), size( sCss ) );
 
-% Copy the required rights files
-copyfile( fullfile( pTem, "github-markdown-css.rights" ), pRez )
-fprintf( 1, "[+] %s\n", fullfile( pRez, "github-markdown-css.rights" ) );
-
-if options.Interpreter == "latex"
-    copyfile( fullfile( pTem, "tex-mml-chtml.rights" ), pRez )
-    fprintf( 1, "[+] %s\n", fullfile( pRez, "tex-mml-chtml.rights" ) );
-end % if
-
-% Check and copy scripts
-sJs = docmaker.dir( fullfile( pTem, "copycode.js" ) );
+% Find scripts
+sBaseJs = docmaker.dir( fullfile( pTem, "copycode.js" ) );
+sMathJs = docmaker.dir( fullfile( pTem, ["katex.min.js", "katex-render.js"] ) );
 if isfield( options, "Scripts" )
-    sJs = docmaker.dir( options.Scripts );
-    assert( all( docmaker.extensions( sJs ) == ".js" ), ...
+    sUserJs = docmaker.dir( options.Scripts );
+    assert( all( docmaker.extensions( sUserJs ) == ".js" ), ...
         "docmaker:InvalidValue", ...
         "Scripts must all have extension .js." )
+else
+    sUserJs = docmaker.dir(); % empty
 end
-for ii = 1:numel( sJs )
-    copyfile( fullfile( sJs(ii).folder, sJs(ii).name ), pRez )
-    fprintf( 1, "[+] %s\n", fullfile( pRez, sJs(ii).name ) );
-end
-fJs = reshape( fullfile( pRez, {sJs.name} ), size( sJs ) );
 
-% Remove the read-only attribute from the copied resources folder (required
-% from R2026b).
+% Find other files
+sBaseFiles = docmaker.dir( fullfile( pTem, "github-markdown-css.rights" ) );
+sUserFiles = docmaker.dir(); % empty
+sMathFiles = docmaker.dir( fullfile( pTem, "katex.rights" ) );
+fMathFolder = fullfile( pTem, "fonts" );
+
+% Copy stylesheets
+copy( sBaseCss, pRez )
+copy( sUserCss, pRez )
+
+% Copy scripts
+copy( sBaseJs, pRez )
+copy( sUserJs, pRez )
+
+% Copy other files
+copy( sBaseFiles, pRez )
+copy( sUserFiles, pRez )
+
+% Publish
+anyHasMath = false; % flag, initialize
+writer = matlab.io.xml.dom.DOMWriter();
+writer.Configuration.XMLDeclaration = false;
+writer.Configuration.FormatPrettyPrint = false;
+for ii = 1:numel( sMd ) % loop over files
+
+    % Convert Markdown to XML
+    fMd = fullfile( sMd(ii).folder, sMd(ii).name );
+    [pMd, nMd, ~] = fileparts( fMd );
+    fHtml = fullfile( pMd, nMd + ".html" );
+    xml = docmaker.md2xml( fileread( fMd ), ...
+        "MathMode", options.MathMode, "Converter", options.Converter );
+
+    % Has typeset math?
+    hasMath = options.MathMode == "typeset" && containsMath( xml );
+
+    % Copy math resources, not more than once
+    if hasMath && ~anyHasMath
+        copy( sMathCss, pRez )
+        copy( sMathJs, pRez )
+        copy( sMathFiles, pRez )
+        copyfile( fMathFolder, fullfile( pRez, "fonts" ) )
+        fprintf( 1, "[+] %s\n", fullfile( pRez, "fonts" ) );
+        anyHasMath = true; % not again
+    end
+
+    % Select resources for this page.
+    if hasMath
+        % User resources follow base and math resources.
+        pageCss = docmaker.dir( sBaseCss, sMathCss, sUserCss );
+        pageJs = docmaker.dir( sBaseJs, sMathJs, sUserJs );
+    else
+        pageCss = docmaker.dir( sBaseCss, sUserCss );
+        pageJs = docmaker.dir( sBaseJs, sUserJs );
+    end
+
+    % Write XML to file
+    doc = convert( xml, fMd, pRez, pageCss, pageJs );
+    writer.writeToFile( doc, fHtml, "utf-8" )
+    fprintf( 1, "[+] %s\n", fHtml );
+    oFiles(end+1,:) = fHtml; %#ok<AGROW> % collect output
+
+end
+
+% Remove the read-only attribute after all resources have been copied
+% (required from R2026b).
 if isunix()
     fileattrib( pRez, "+w", "a", "s" ); %#ok<*FILEATTRIB>
 else
     fileattrib( pRez, "+w", "", "s" );
 end % if
-
-% Publish
-writer = matlab.io.xml.dom.DOMWriter();
-writer.Configuration.XMLDeclaration = false;
-writer.Configuration.FormatPrettyPrint = false;
-for ii = 1:numel( sMd ) % loop over files
-    fMd = fullfile( sMd(ii).folder, sMd(ii).name );
-    [pMd, nMd, ~] = fileparts( fMd );
-    fHtml = fullfile( pMd, nMd + ".html" );
-    doc = convert( fMd, fCss, fJs, options.Converter );
-    writer.writeToFile( doc, fHtml, "utf-8" )
-    if options.Interpreter == "latex"
-        cleanLaTeXExpressions( fHtml )
-    end % if
-    fprintf( 1, "[+] %s\n", fHtml );
-    oFiles(end+1,:) = fHtml; %#ok<AGROW>
-end
 
 % Return output
 if nargout > 0
@@ -169,18 +191,33 @@ end
 
 end % docconvert
 
-function doc = convert( fMd, fCss, fJs, converter )
+function tf = containsMath( xml )
+%containsMath  Test for structured math in XML document
+%
+%   tf = containsMath(xml) returns true if the XML document xml contains
+%   an element with class "math" and attribute "data-math-style", as
+%   selected by the KaTeX adapter.
+
+tf = false;
+elements = docmaker.list2array( xml.getElementsByTagName( "*" ) );
+for ii = 1:numel( elements )
+    if elements(ii).hasAttribute( "data-math-style" ) && ...
+            docmaker.hasclass( elements(ii), "math" )
+        tf = true;
+        return
+    end
+end
+
+end % containsMath
+
+function doc = convert( xml, fMd, pRez, sCss, sJs )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%  convert(md,css,js,converter) converts the Markdown document md to HTML
-%  using converter and includes the requested stylesheets and scripts.
+%   convert(xml,md,res,css,js) assembles converted XML into an HTML document.
+%   css and js are dir structs for resources copied to the folder res,
+%   included with paths relative to md.
 
-% Read Markdown from file
 pMd = fileparts( fMd );
-md = fileread( fMd );
-
-% Convert Markdown to XML
-xml = docmaker.md2xml( md, "Converter", converter );
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )
@@ -216,8 +253,8 @@ if ~isempty( h1 )
 end
 
 % Add stylesheets
-for ii = 1:numel( fCss )
-    rCss = relpath( pMd, fCss{ii} );
+for ii = 1:numel( sCss )
+    rCss = relpath( pMd, fullfile( pRez, sCss(ii).name ) );
     rCss = strrep( rCss, filesep, "/" );
     link = createElement( doc, "link" );
     link.setAttribute( "rel", "stylesheet" );
@@ -251,8 +288,8 @@ for ii = 1:numel( anchors )
 end
 
 % Add scripts
-for ii = 1:numel( fJs )
-    rJs = relpath( pMd, fJs{ii} );
+for ii = 1:numel( sJs )
+    rJs = relpath( pMd, fullfile( pRez, sJs(ii).name ) );
     rJs = strrep( rJs, filesep, "/" );
     script = createElement( doc, "script" );
     script.setAttribute( "src", rJs );
@@ -296,84 +333,16 @@ if ischar( d ) && ischar( f ), r = char( r ); end
 
 end % relpath
 
-function cleanLaTeXExpressions( fHTML )
-%cleanLaTeXExpressions  Restore LaTeX syntax after Markdown conversion
+function copy( sFiles, folder )
+%copy  Copy files to folder
 %
-%   cleanLaTeXExpressions(fHTML) restores underscores in LaTeX expressions
-%   after Markdown conversion. Markdown emphasis and LaTeX subscripts both
-%   use underscores, so emphasis tags inside expressions must be converted
-%   back. For example, the underscores in:
-%
-%      $$
-%      \Phi = \frac{\dot{m}_{th} + \dot{m}}{2} ht_{in} - ...
-%            \frac{\dot{m}_{th} - \dot{m}}{2} ht_{out}
-%      $$
-%
-%   may be converted to <em>...</em> tags in HTML.
+%   copy(sFiles,folder) copies the files in the dir struct sFiles to the
+%   destination folder, reporting each copied file. An empty sFiles copies
+%   nothing.
 
-arguments
-    fHTML(1, 1) string {mustBeFile}
-end % arguments
+for ii = 1:numel( sFiles )
+    copyfile( fullfile( sFiles(ii).folder, sFiles(ii).name ), folder )
+    fprintf( 1, "[+] %s\n", fullfile( folder, sFiles(ii).name ) );
+end
 
-removeItalicTags( fHTML )
-
-end % cleanLaTeXExpressions
-
-function removeItalicTags( fHTML )
-%removeItalicTags  Restore LaTeX underscores in generated HTML
-%
-%   removeItalicTags(fHTML) replaces emphasis tags around underscores in
-%   LaTeX expressions with literal underscores.
-
-arguments
-    fHTML(1, 1) string {mustBeFile}
-end % arguments
-
-% Read the file contents.
-rawHTML = fileread( fHTML );
-
-% Handle display LaTeX ($$...$$) first, to avoid breaking into inline
-% matches ($...$).
-LaTeXPatterns = ["\$\$(.*?)\$\$", "\$(.*?)\$\$"];
-
-for patternIdx = 1 : numel( LaTeXPatterns )
-
-    % Find matches and their positions.
-    [matches, startIdx, endIdx] = regexp( ...
-        rawHTML, LaTeXPatterns(patternIdx), "match", "start", "end" );
-
-    % Process the string from the end to the start, so that the earlier
-    % indices are preserved.
-    for matchIdx = numel( matches ) : -1 : 1
-
-        % Extract the LaTeX from inside the block.
-        currentBlock = matches{matchIdx};
-        if startsWith( currentBlock, "$$" )
-            currentDelimiter = "$$";
-            innerLaTeX = currentBlock(3:end-2);
-        elseif startsWith( currentBlock, "$" )
-            currentDelimiter = "$";
-            innerLaTeX = currentBlock(2:end-1);
-        end % if
-
-        % Replace the tags.
-        cleanLaTeX = replace( innerLaTeX, ["<em>", "</em>"], "_" );
-
-        % Reassemble the block.
-        cleanBlock = currentDelimiter + cleanLaTeX + currentDelimiter;
-
-        % Replace the block in the original text.
-        rawHTML = [rawHTML(1:startIdx(matchIdx)-1), ...
-            cleanBlock{:}, ...
-            rawHTML(endIdx(matchIdx)+1:end)];
-
-    end % for matches
-
-end % for patterns
-
-% Write the file contents.
-fileID = fopen( fHTML, "w" );
-fprintf( fileID, "%s", rawHTML );
-fclose( fileID );
-
-end % removeItalicTags
+end % copy

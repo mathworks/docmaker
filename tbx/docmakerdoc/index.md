@@ -44,7 +44,7 @@ For example:
   * [Dewey](dewey.md)
 ```
 
-If you need a list item to group child items, specify an empty link URL, e.g. `* [Function reference]()`. Other content in `helptoc.md` -- including additional links and normal text in list items -- is ignored by but harmless to [`docindex`](docindex.md).
+Every list item should have a unique, non-empty link URL. Other content in `helptoc.md` -- including additional links and normal text in list items -- is ignored by but harmless to [`docindex`](docindex.md).
 
 ### Publishing documentation
 
@@ -64,4 +64,4 @@ You can incorporate documentation into your software delivery pipeline by integr
 
 ___
 
-[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](DocMakerTask.md) :factory: | [workspace](workspace.md) :construction_worker: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026

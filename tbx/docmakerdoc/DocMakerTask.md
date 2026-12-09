@@ -6,7 +6,7 @@ Custom build task for generating documentation
 
 `plan("doc") = DocMakerTask(md)` creates a documentation generation task, named `"doc"`, for the Markdown documents `md`, in the build plan `plan`. Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 
-`plan("doc") = DocMakerTask(...,"Theme",t)` sets the theme `t`. Available themes are `light`, `dark`, and `auto` (responsive, default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
+`plan("doc") = DocMakerTask(...,"Theme",t)` sets the theme `t`. `Theme="light"` and `Theme="dark"` select a fixed theme; `Theme="auto"` selects a responsive theme (default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
 `plan("doc") = DocMakerTask(...,"Stylesheets",css)` includes the stylesheet(s) `css`.
 
@@ -14,15 +14,15 @@ Custom build task for generating documentation
 
 `plan("doc") = DocMakerTask(...,"Root",r)` publishes to the root folder `r`, placing stylesheets and scripts in the subfolder `resources`. The root folder must be a common ancestor of the Markdown documents. If not specified, the root folder is the lowest common ancestor.
 
-`plan("doc") = DocMakerTask(...,"Interpreter",in)` uses the interpreter `in` to postprocess inline or display LaTeX expressions. Available interpreters are `latex` or `none` (default). Specify inline LaTeX expressions between single dollar symbols (`$`), and display LaTeX expressions between double dollar symbols (`$$`).
+`plan("doc") = DocMakerTask(...,"MathMode",m)` selects how mathematical expressions in Markdown are handled. `MathMode="off"` (default) treats them as ordinary Markdown, `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes math and typesets it with KaTeX. Specify inline math between single dollar symbols (`$`), and display math between double dollar symbols (`$$`).
 
-`plan("doc") = DocMakerTask(...,"Converter",c)` uses the Markdown converter `c` to convert Markdown documents and `helptoc.md`. Available converters are `cmark` (bundled cmark-gfm, default), `github` (GitHub Markdown API), and `gitlab` (GitLab Markdown API). See [Markdown conversion](conversion.md) for converter details, setup, platform support, and version details.
+`plan("doc") = DocMakerTask(...,"Converter",c)` selects the Markdown converter `c` to convert Markdown documents and `helptoc.md`. `Converter="cmark"` (default) uses bundled cmark-gfm; `Converter="github"` uses the GitHub Markdown API; and `Converter="gitlab"` uses the GitLab Markdown API. See [Markdown conversion](conversion.md) for converter details, setup, platform support, and version details.
 
-`plan("doc") = DocMakerTask(...,"Level",n)` specifies the batching level `n`. With level 0 (default), all blocks in a document are run in a single batch. With level `n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With level 7, each block is run as a separate batch.
+`plan("doc") = DocMakerTask(...,"Level",n)` specifies the batching level `n`. With `Level=0` (default), all blocks in a document are run in a single batch. With `Level=n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With `Level=7`, each block is run as a separate batch.
 
 `plan("doc") = DocMakerTask(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
-`plan("doc") = DocMakerTask(...,"FigureTheme",t)` sets the figure theme `t`. Available themes are `none` (as is, default), `light`, `dark`, and `auto` (responsive). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
+`plan("doc") = DocMakerTask(...,"FigureTheme",t)` sets the figure theme `t`. `FigureTheme="none"` (default) uses figures as is; `FigureTheme="light"` and `FigureTheme="dark"` select a fixed theme; and `FigureTheme="auto"` selects a responsive theme. For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
 
 | Name | Description | Type | Required |
@@ -32,7 +32,7 @@ Custom build task for generating documentation
 | `css`:arrow_right: | CSS stylesheet(s), as an absolute or relative path; wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
 | `js`:arrow_right: | JavaScript script(s), as an absolute or relative path; wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
 | `r`:arrow_right: | root folder, as an absolute or relative path; default is the lowest common ancestor of `md` | string | |
-| `in`:arrow_right: | LaTeX interpreter: `latex` or `none`; default is `none` | string | |
+| `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
 | `c`:arrow_right: | Markdown converter: `cmark`, `github`, or `gitlab`; default is `cmark` | string | |
 | `n`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
 | `s`:arrow_right: | default figure size, in default figure `Units` | double | |
@@ -58,4 +58,4 @@ For further examples of using the task inputs, see [`docconvert`](docconvert.md)
 
 ___
 
-[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](DocMakerTask.md) :factory: | [workspace](workspace.md) :construction_worker: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026

@@ -9,8 +9,11 @@
     * [docdelete](docdelete.md)
     * [DocMakerTask](DocMakerTask.md)
     * [docmaker.Workspace](workspace.md)
-  * [Build automation](automation.md)
-  * [Markdown conversion](conversion.md)
+  * [User guide](guide.md)
+    * [Build automation](automation.md)
+    * [Markdown conversion](conversion.md)
+    * [Math support](math.md)
+    * [Emoji support](emoji.md)
   * [About DocMaker](about.md)
   * [Licenses](license.md)
 

@@ -67,6 +67,7 @@ plan("test").Dependencies = ["check", "mex"];
 % Documentation task
 plan("doc") = DocMakerTask( fullfile( doc, "**", "*.md" ), ...
     "Theme", "light", ...
+    "MathMode", "typeset", ...
     "FigureSize", [600, 400], ...
     "FigureTheme", "light" );
 plan("doc").Description = "Build toolbox documentation";
@@ -96,8 +97,13 @@ end % tbxname
 function checkTask( c )
 % Identify code and project issues
 
+p = currentProject();
+
 % Check code
-t = matlab.buildtool.tasks.CodeIssuesTask( c.Plan.RootFolder, ...
+% Analyze project MATLAB files, excluding scratch files and build artifacts.
+files = string( {p.Files.Path} );
+files = files( endsWith( files, ".m" ) );
+t = matlab.buildtool.tasks.CodeIssuesTask( files, ...
     "Configuration", "factory", ...
     "IncludeSubfolders", true, ...
     "WarningThreshold", 0 );
@@ -105,7 +111,6 @@ t.analyze( c )
 fprintf( 1, "** Code checks passed\n" )
 
 % Check project
-p = currentProject();
 p.refreshSourceControl() % refresh status for project checks
 t = table( p.runChecks() );
 ok = t.Passed;
@@ -163,7 +168,7 @@ if isempty( v )
     error( "docmaker:NotFound", ...
         "No installed toolbox named %s was found on the MATLAB path.", n )
 elseif ~isscalar( v )
-    error( "docmaker:AlreadyExists", ...
+    error( "docmaker:OperationFailed", ...
         "Found %d instances of %s on the MATLAB path.", numel( v ), n )
 end
 s.PackageName = n;
@@ -236,6 +241,7 @@ files = [ ...
     fullfile( cmarkDir, "src", srcNames )
     fullfile( cmarkDir, "extensions", extensionNames )
     fullfile( sourceDir, "emoji.c" )
+    fullfile( sourceDir, "math.c" )
     fullfile( sourceDir, "cmark-gfm_mex.c" )
     fullfile( genDir, "emoji_map.c" ) ];
 
