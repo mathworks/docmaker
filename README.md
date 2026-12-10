@@ -43,14 +43,11 @@ Tasks are provided to:
 
 DocMaker uses these standard `docmaker:` error and warning identifiers:
 
-* `InvalidResponse`
 * `InvalidValue`
 * `NotFound`
 * `OperationFailed`
 * `PermissionDenied`
-* `Timeout`
 * `Unavailable`
-* `UnsupportedOperation`
 
 ### Build and test the local converter
 
