@@ -12,13 +12,6 @@ classdef tDocMakerTask < matlab.unittest.TestCase
         TestFile(1, 1) string = "Example.md"
     end % properties ( Access = private )
 
-    properties ( TestParameter )
-        mathMode = struct( ...
-            'off', struct( 'mode', "off", 'interpreter', "none" ), ...
-            'plain', struct( 'mode', "plain", 'interpreter', "none" ), ...
-            'typeset', struct( 'mode', "typeset", 'interpreter', "latex" ) )
-    end % properties ( TestParameter )
-
     methods ( TestClassSetup )
 
         function filterVersion( testCase )
@@ -81,9 +74,6 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 fc( ind ), ...
                 "The task output search index folder was not set " + ...
                 "correctly." )
-            testCase.verifyEqual( testCase.Task.Interpreter, "none" )
-            testCase.verifyFalse( ismember( "Interpreter", ...
-                string( properties( testCase.Task ) ) ) )
             testCase.verifyFalse( isprop( testCase.Task, "Converter" ) )
 
         end % tTaskArgumentsAreSetCorrectly
@@ -94,35 +84,10 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             task = DocMakerTask( md, "MathMode", "plain" );
 
             testCase.verifyEqual( task.MathMode, "plain" )
-            testCase.verifyEqual( task.Interpreter, "none" )
 
         end % tTaskAcceptsMathMode
 
-        function tTaskInterpreterReadsMathMode( testCase, mathMode )
-
-            testCase.Task.MathMode = mathMode.mode;
-
-            testCase.verifyEqual( testCase.Task.Interpreter, ...
-                mathMode.interpreter )
-
-        end % tTaskInterpreterReadsMathMode
-
-        function tTaskInterpreterSetsMathMode( testCase )
-
-            testCase.Task.MathMode = "plain";
-            testCase.Task.Interpreter = "latex";
-
-            testCase.verifyEqual( testCase.Task.MathMode, "typeset" )
-            testCase.verifyEqual( testCase.Task.Interpreter, "latex" )
-
-            testCase.Task.Interpreter = "none";
-
-            testCase.verifyEqual( testCase.Task.MathMode, "off" )
-            testCase.verifyEqual( testCase.Task.Interpreter, "none" )
-
-        end % tTaskInterpreterSetsMathMode
-
-        function tTaskInterpreterConvertsTypesetMath( testCase )
+        function tTaskMathModeConvertsTypesetMath( testCase )
 
             sourceFolder = testCase.TestsFolder;
             taskFolder = tempname;
@@ -132,7 +97,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
             markdownFile = fullfile( taskFolder, "LaTeXExample.md" );
             task = DocMakerTask( markdownFile, ...
-                "Root", taskFolder, "Interpreter", "latex" );
+                "Root", taskFolder, "MathMode", "typeset" );
             output = docconvert( task.MarkdownFiles.paths(), ...
                 "Root", task.Root, "MathMode", task.MathMode );
 
@@ -142,7 +107,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 'data-math-style="display"' ) )
             testCase.verifyEqual( task.MathMode, "typeset" )
 
-        end % tTaskInterpreterConvertsTypesetMath
+        end % tTaskMathModeConvertsTypesetMath
 
         function tExecutingTaskIsWarningFree( testCase )
 
