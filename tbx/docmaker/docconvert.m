@@ -47,6 +47,13 @@ arguments
     options.Root (1,1) string {mustBeFolder}
     options.MathMode (1,1) string {mustBeMember( ...
         options.MathMode, ["off", "plain", "typeset"] )} = "off"
+    options.Interpreter (1,1) string {mustBeMember( ...
+        options.Interpreter, ["none", "latex"] )} = "none" % legacy
+end
+
+% Legacy compatibility: Interpreter="latex" -> MathMode="typeset"
+if options.Interpreter == "latex" && options.MathMode == "off"
+    options.MathMode = "typeset";
 end
 
 % Initialize output
