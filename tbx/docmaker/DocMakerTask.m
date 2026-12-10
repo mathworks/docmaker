@@ -29,6 +29,11 @@ classdef DocMakerTask < matlab.buildtool.Task
             docmaker.getDefaultFigureSize()
     end % properties
 
+    properties ( Dependent, Hidden )
+        Interpreter(1, 1) string {mustBeMember( ...
+            Interpreter, ["none", "latex"] )}
+    end % properties ( Dependent, Hidden )
+
     properties ( TaskInput )
         % Documentation files in Markdown format.
         MarkdownFiles(1, :) matlab.buildtool.io.FileCollection
@@ -101,6 +106,30 @@ classdef DocMakerTask < matlab.buildtool.Task
             end % for
 
         end % constructor
+
+        function interpreter = get.Interpreter( task )
+            %get.Interpreter  Map MathMode to (legacy) Interpreter
+
+            switch task.MathMode
+                case {"off", "plain"}
+                    interpreter = "none";
+                case "typeset"
+                    interpreter = "latex";
+            end
+
+        end % get.Interpreter
+
+        function task = set.Interpreter( task, interpreter )
+            %set.Interpreter  Map (legacy) Interpreter to MathMode
+
+            switch interpreter
+                case "none"
+                    task.MathMode = "off";
+                case "latex"
+                    task.MathMode = "typeset";
+            end
+
+        end % set.Interpreter
 
     end % methods
 
