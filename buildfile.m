@@ -242,6 +242,7 @@ files = [ ...
     fullfile( cmarkDir, "extensions", extensionNames )
     fullfile( sourceDir, "emoji.c" )
     fullfile( sourceDir, "math.c" )
+    fullfile( sourceDir, "matlab_link.c" )
     fullfile( sourceDir, "cmark-gfm_mex.c" )
     fullfile( genDir, "emoji_map.c" ) ];
 

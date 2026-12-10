@@ -17,6 +17,7 @@
 #include "cmark-gfm-core-extensions.h"
 #include "emoji.h"
 #include "math.h"
+#include "matlab_link.h"
 
 static int is_scalar_text(const mxArray *value)
 {
@@ -55,6 +56,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     cmark_parser *parser;
     cmark_node *document;
     cmark_syntax_extension *extension;
+    cmark_syntax_extension *matlab_links;
     static const char *extension_names[] = {
         "table", "strikethrough", "autolink", "tasklist", "emoji"
     };
@@ -144,12 +146,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             "cmark-gfm was unable to parse the Markdown input.");
     }
 
+    matlab_links = docmaker_matlab_links(document);
     html = cmark_render_html(document,
         math_mode == 3 ? DOCMAKER_OPT_MATH_STRUCTURED :
             math_mode == 2 ? DOCMAKER_OPT_MATH_ESCAPED : CMARK_OPT_DEFAULT,
         cmark_parser_get_syntax_extensions(parser));
     cmark_parser_free(parser);
     cmark_node_free(document);
+    cmark_syntax_extension_free(cmark_get_default_mem_allocator(),
+        matlab_links);
     if (html == NULL) {
         mexErrMsgIdAndTxt("docmaker:OperationFailed",
             "cmark-gfm was unable to render HTML.");

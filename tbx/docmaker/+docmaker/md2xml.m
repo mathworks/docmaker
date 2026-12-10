@@ -60,6 +60,7 @@ end
 % Convert Markdown to HTML
 switch options.Converter
     case "cmark"
+        [md, anchorToken, anchorSource] = docmaker.matlabanchorpre( md );
         % Check for a MEX binary built for this platform.
         mex = fullfile( fileparts( mfilename( "fullpath" ) ), ...
             "cmarkmd2html." + mexext() );
@@ -83,6 +84,7 @@ doc = docmaker.html2xml( html );
 switch options.Converter
     case "cmark"
         docmaker.cmarkpost( doc, "MathMode", options.MathMode )
+        docmaker.matlabanchorpost( doc, anchorToken, anchorSource )
     case "github"
         % GitHub code blocks already use the required conventions.
     case "gitlab"

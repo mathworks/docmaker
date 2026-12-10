@@ -8,6 +8,28 @@ By default, DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to co
 
 *cmark-gfm is the default converter, and is strongly recommended. It's faster :rocket: than hosted services, and your content stays local :lock:.*
 
+### MATLAB hyperlinks
+
+The cmark converter preserves MATLAB commands in Markdown links, including
+spaces and literal percent sequences. Use angle brackets around destinations
+containing spaces:
+
+```markdown
+[Open example](<matlab:edit('My Example.mlx')>)
+```
+
+Complete raw HTML MATLAB anchors are also supported:
+
+```html
+<a href="matlab:edit('My Example.mlx')">Open example</a>
+```
+
+Raw anchors must be well-formed XML-compatible HTML. Escape ampersands as
+`&amp;` and quotes inside attribute values as `&quot;` or `&apos;`.
+Nested label formatting and attributes are preserved. Anchors in code examples
+and comments remain literal. Other raw HTML follows cmark's default behavior.
+Open the generated page in MATLAB's browser to execute MATLAB hyperlinks.
+
 ### Math extension
 
 DocMaker recognizes math via a custom cmark-gfm extension based on the behavior of [`tex_math_dollars`](https://pandoc.org/MANUAL.html#extension-tex_math_dollars). See [Math support](math.md) for supported syntax, output options, and examples.

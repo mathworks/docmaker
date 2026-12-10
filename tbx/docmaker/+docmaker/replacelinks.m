@@ -19,7 +19,11 @@ aa = docmaker.list2array( doc.getElementsByTagName( "a" ) );
 for ii = 1:numel( aa )
     a = aa(ii);
     if a.hasAttribute( "href" )
-        href = matlab.net.URI( a.getAttribute( "href" ) );
+        destination = string( a.getAttribute( "href" ) );
+        if startsWith( destination, "matlab:", "IgnoreCase", true )
+            continue
+        end
+        href = matlab.net.URI( destination );
         path = href.EncodedPath;
         if endsWith( path, old )
             path = extractBefore( path, ...
