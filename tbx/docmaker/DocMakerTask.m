@@ -21,7 +21,7 @@ classdef DocMakerTask < matlab.buildtool.Task
             MathMode, ["off", "plain", "typeset"] )} = "off"
         % Batching level.
         Level(1, 1) double {mustBeInteger, ...
-            mustBeInRange( Level, 0, 7 )} = 0
+            mustBeBetween( Level, 0, 7 )} = 0
         % Figure theme.
         FigureTheme {docmaker.mustBeTheme( FigureTheme )} = "none"
         % Figure size.
