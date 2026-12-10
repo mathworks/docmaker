@@ -193,25 +193,6 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tCmarkMexPreservesEmojiInBareUrl
 
-
-
-
-        function tMd2xmlRejectsRemovedConverter( testCase )
-
-            testCase.verifyError( ...
-                @() docmaker.md2xml( "test", "Converter", "cmark" ), ...
-                "MATLAB:TooManyInputs" )
-            testCase.verifyError( ...
-                @() docmaker.md2xml( "test", "Converter", "github" ), ...
-                "MATLAB:TooManyInputs" )
-            testCase.verifyError( ...
-                @() docmaker.md2xml( "test", "Converter", "gitlab" ), ...
-                "MATLAB:TooManyInputs" )
-
-        end % tMd2xmlRejectsRemovedConverter
-
-
-
         function tNormalizecodeRemovesOnlyOneLfAndPreservesMarkup( testCase )
 
             html = ...

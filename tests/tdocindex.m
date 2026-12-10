@@ -29,14 +29,6 @@ classdef tdocindex < tDocMaker
 
         end % tIndexCreatesExpectedFiles
 
-        function tIndexRejectsRemovedConverter( testCase )
-
-            testCase.verifyError( ...
-                @() docindex( testCase.Folder, "Converter", "cmark" ), ...
-                "MATLAB:TooManyInputs" )
-
-        end % tIndexRejectsRemovedConverter
-
     end % methods ( Test )
 
 end % classdef

@@ -74,7 +74,6 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 fc( ind ), ...
                 "The task output search index folder was not set " + ...
                 "correctly." )
-            testCase.verifyFalse( isprop( testCase.Task, "Converter" ) )
 
         end % tTaskArgumentsAreSetCorrectly
 
