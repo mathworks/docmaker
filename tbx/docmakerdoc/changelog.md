@@ -4,7 +4,7 @@
 
 * Markdown conversion now uses bundled [cmark-gfm](https://github.com/github/cmark-gfm) exclusively and works offline
 * Removed GitHub and GitLab Markdown API support and their authentication and hostname settings
-* Removed the `Converter` option from `docconvert`, `docindex`, and `DocMakerTask`; [to migrate](conversion.md#migrating-from-github-and-gitlab-markdown-api), remove explicit `Converter` arguments, including `Converter="cmark"`, and assignments to `DocMakerTask.Converter`
+* Removed `Converter` option
 
 ## Version 0.9.0
 
