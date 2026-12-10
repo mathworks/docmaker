@@ -141,6 +141,74 @@ classdef tdocconvert < tDocMaker
 
         end % tConversionProducesHTMLFile
 
+        function tInterpreterLatexUpgradesOffRegardlessOfOptionOrder( testCase )
+
+            markdownFile = fullfile( testCase.Folder, "Math.md" );
+            testCase.writeLines( "$x$", markdownFile )
+
+            output = docconvert( markdownFile, "Interpreter", "latex" );
+            html = fileread( output );
+            testCase.verifyTrue( contains( html, "resources/katex.min.js" ) )
+            testCase.verifyTrue( contains( html, ...
+                '<span class="math" data-math-style="inline">x</span>' ) )
+
+            output = docconvert( markdownFile, ...
+                "MathMode", "off", "Interpreter", "latex" );
+            html = fileread( output );
+            testCase.verifyTrue( contains( html, "resources/katex.min.js" ) )
+            testCase.verifyTrue( contains( html, ...
+                '<span class="math" data-math-style="inline">x</span>' ) )
+
+            output = docconvert( markdownFile, ...
+                "Interpreter", "latex", "MathMode", "off" );
+            html = fileread( output );
+            testCase.verifyTrue( contains( html, "resources/katex.min.js" ) )
+            testCase.verifyTrue( contains( html, ...
+                '<span class="math" data-math-style="inline">x</span>' ) )
+
+        end % tInterpreterLatexUpgradesOffRegardlessOfOptionOrder
+
+        function tInterpreterLatexPreservesExplicitMathModes( testCase )
+
+            markdownFile = fullfile( testCase.Folder, "Math.md" );
+            testCase.writeLines( "$x$", markdownFile )
+
+            output = docconvert( markdownFile, ...
+                "Interpreter", "latex", "MathMode", "plain" );
+            html = fileread( output );
+            testCase.verifyTrue( contains( html, "<p>$x$</p>" ) )
+            testCase.verifyFalse( contains( html, "resources/katex.min.js" ) )
+
+            output = docconvert( markdownFile, ...
+                "Interpreter", "latex", "MathMode", "typeset" );
+            html = fileread( output );
+            testCase.verifyTrue( contains( html, "resources/katex.min.js" ) )
+            testCase.verifyTrue( contains( html, ...
+                '<span class="math" data-math-style="inline">x</span>' ) )
+
+        end % tInterpreterLatexPreservesExplicitMathModes
+
+        function tInterpreterNoneLeavesMathOff( testCase )
+
+            markdownFile = fullfile( testCase.Folder, "Math.md" );
+            testCase.writeLines( "$x$", markdownFile )
+
+            output = docconvert( markdownFile, "Interpreter", "none" );
+            html = fileread( output );
+            testCase.verifyTrue( contains( html, "<p>$x$</p>" ) )
+            testCase.verifyFalse( contains( html, "resources/katex.min.js" ) )
+
+        end % tInterpreterNoneLeavesMathOff
+
+        function tInterpreterRejectsUnsupportedValue( testCase )
+
+            testCase.verifyError( ...
+                @() docconvert( testCase.ExampleFile, ...
+                    "Interpreter", "mathjax" ), ...
+                "MATLAB:validators:mustBeMember" )
+
+        end % tInterpreterRejectsUnsupportedValue
+
         function tCmarkConversionPreservesNonBreakingSpace( testCase )
 
             markdown = "a" + string( char( 160 ) ) + "b";
