@@ -31,7 +31,7 @@ classdef DocMakerTask < matlab.buildtool.Task
 
     properties ( Dependent, Hidden )
         Interpreter(1, 1) string {mustBeMember( ...
-            Interpreter, ["none", "latex"] )}
+            Interpreter, ["none", "latex"] )} % legacy
     end % properties ( Dependent, Hidden )
 
     properties ( TaskInput )
