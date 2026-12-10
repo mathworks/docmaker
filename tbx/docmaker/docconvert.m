@@ -54,6 +54,13 @@ arguments
         options.MathMode, ["off", "plain", "typeset"] )} = "off"
     options.Converter (1,1) string {mustBeMember( ...
         options.Converter, ["cmark", "github", "gitlab"] )} = "cmark"
+    options.Interpreter (1,1) string {mustBeMember( ...
+        options.Interpreter, ["none", "latex"] )} = "none" % legacy
+end
+
+% Legacy compatibility: Interpreter="latex" -> MathMode="typeset"
+if options.Interpreter == "latex" && options.MathMode == "off"
+    options.MathMode = "typeset";
 end
 
 % Initialize output
