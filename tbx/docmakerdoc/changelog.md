@@ -1,5 +1,11 @@
 # Release notes
 
+## Version 0.10.0
+
+* Markdown conversion now uses bundled [cmark-gfm](https://github.com/github/cmark-gfm) exclusively and works offline
+* Removed GitHub and GitLab Markdown API support and their authentication and hostname settings
+* Removed `Converter` option
+
 ## Version 0.9.0
 
 * Added support for local Markdown conversion using [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji)

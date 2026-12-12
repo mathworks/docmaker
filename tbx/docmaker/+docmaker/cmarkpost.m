@@ -1,4 +1,4 @@
-function cmarkpost( doc, options )
+function cmarkpost( doc )
 %docmaker.cmarkpost  Postprocess XML from native cmark-gfm conversion
 %
 %   docmaker.cmarkpost(doc) modifies the XML document doc in place. It
@@ -10,8 +10,6 @@ function cmarkpost( doc, options )
 
 arguments
     doc (1,1) matlab.io.xml.dom.Document
-    options.MathMode (1,1) string {mustBeMember( ...
-        options.MathMode, ["off", "plain", "typeset"])} = "off" %#ok<INUSA>
 end
 
 docmaker.normalizecode( doc, "pre", "", "code", "language-matlab" )

@@ -15,8 +15,7 @@ classdef tdocindex < tDocMaker
             outputFile = docconvert( testCase.ExampleFile, ...
                 "Root", testCase.Folder );
             docrun( outputFile )
-            [files, folders] = docindex( testCase.Folder, ...
-                "Converter", "cmark" );
+            [files, folders] = docindex( testCase.Folder );
             testCase.verifyEqual( files(1), ...
                 fullfile( testCase.Folder, "info.xml" ), ...
                 "docindex did not generate info.xml." )
@@ -29,14 +28,6 @@ classdef tdocindex < tDocMaker
                 "documentation search database." )
 
         end % tIndexCreatesExpectedFiles
-
-        function tIndexRejectsInvalidConverter( testCase )
-
-            testCase.verifyError( ...
-                @() docindex( testCase.Folder, "Converter", "invalid" ), ...
-                "MATLAB:validators:mustBeMember" )
-
-        end % tIndexRejectsInvalidConverter
 
     end % methods ( Test )
 

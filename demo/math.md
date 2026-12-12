@@ -1,7 +1,7 @@
 # Math playground
 
 This page mixes mathematics with ordinary Markdown so that spacing, wrapping,
-parsing, and rendering can be compared across converters and math modes.
+parsing and rendering can be checked with cmark-gfm across math modes.
 Most examples are valid LaTeX. The final sections contain deliberate literal
 text and parser-boundary probes.
 
@@ -10,7 +10,7 @@ text and parser-boundary probes.
 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Let $x = 3$ and
 $y = 4$, so $x^2 + y^2 = 25$. Sed do eiusmod tempor incididunt ut labore et
 dolore magna aliqua. The distance $r = \sqrt{x^2 + y^2}$ fits naturally into
-the sentence, while $\theta = \operatorname{atan2}(y,x)$ describes its angle.
+the sentence, while $\theta = \mathop{\mathrm{atan2}}\nolimits(y,x)$ describes its angle.
 
 Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut
 aliquip ex ea commodo consequat. A sequence $a_1,a_2,\ldots,a_n$ has mean
@@ -46,6 +46,19 @@ checks how formula text interacts with generated heading anchors.
 *emphasized prose with $f'(x)=2x$* surround the expressions.
 There is also ~~deleted prose with $x=0$~~ and a formula containing subscripts,
 $\dot{m}_{th}+\dot{m}_{out}$, that must retain its underscores.
+
+### Named operators and renderer compatibility
+
+`\operatorname{Var}(X)` declares a named operator and gives it appropriate
+mathematical spacing. It is valid LaTeX and works with DocMaker's bundled
+KaTeX, but the `\operatorname` examples fail in the observed GitHub website
+rendering. GitHub's website math renderer also differs from its Markdown API.
+
+For compatibility, this playground uses `\mathop{\mathrm{Var}}\nolimits(X)`:
+$\mathop{\mathrm{Var}}\nolimits(X)$. Here `\mathrm` makes the letters upright,
+`\mathop` supplies operator spacing, and `\nolimits` keeps any subscripts or
+superscripts beside the operator. The local tests retain `\operatorname` to
+verify KaTeX support.
 
 ## Display math
 
@@ -130,10 +143,18 @@ x &= 2,\qquad y=1
 $$
 
 $$
-\det\begin{pmatrix}a&b\\c&d\end{pmatrix}=ad-bc,
+\det\begin{pmatrix}
+a & b \\
+c & d
+\end{pmatrix}=ad-bc,
 \qquad
 A\mathbf{v}=\lambda\mathbf{v}
 $$
+
+The determinant matrix uses separate source lines for its rows so that
+GitHub preserves the `\\` row separator. The compact form
+`\begin{pmatrix}a&b\\c&d\end{pmatrix}` is valid for local KaTeX and remains
+covered by the tests.
 
 ## Piecewise functions and sets
 
@@ -155,7 +176,7 @@ contain pipe characters that should remain part of the formula.
 ## Probability and statistics
 
 The mean is $\mathbb{E}[X]=\mu$, the variance is
-$\operatorname{Var}(X)=\sigma^2$, and the standard deviation is $\sigma$.
+$\mathop{\mathrm{Var}}\nolimits(X)=\sigma^2$, and the standard deviation is $\sigma$.
 
 $$
 p(x)=\frac{1}{\sigma\sqrt{2\pi}}
@@ -169,7 +190,7 @@ $$
 $$
 \widehat{\beta}=(X^T X)^{-1}X^T\mathbf{y},
 \qquad
-\operatorname{MSE}=\frac{1}{n}\sum_{i=1}^{n}(y_i-\widehat{y}_i)^2
+\mathop{\mathrm{MSE}}\nolimits=\frac{1}{n}\sum_{i=1}^{n}(y_i-\widehat{y}_i)^2
 $$
 
 Curabitur blandit tempus porttitor. Donec id elit non mi porta gravida at
@@ -454,13 +475,13 @@ signs in every mode. In `typeset` mode, their protecting backslashes have
 already been removed by cmark; KaTeX does not scan the prose dollars.
 
 The two unescaped-currency examples deliberately expose a limitation of the
-former MathJax delimiter scanner. Cmark treats the prices as ordinary text,
+former MathJax delimiter scanner. cmark-gfm treats the prices as ordinary text,
 but MathJax pairs the dollar before the first price with the dollar before
 the next number. It then tries to typeset the intervening price and the word
 "and". That produced incorrect currency formatting with unstructured
 rendering; use escaped dollars for actual prices. In the current
 price-followed-by-math example, native structured output recognizes only the expression
-`2+2` and leave the price as text.
+`2+2` and leaves the price as text.
 
 ## A final paragraph
 
