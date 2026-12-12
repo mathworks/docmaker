@@ -21,9 +21,118 @@ classdef tdocconvert < tDocMaker
             'fenced', "```math" + newline() + "x^2" + newline() + "```" )
         batchOrder = struct( 'mathLast', [1 2 3], 'mathFirst', [3 2 1] )
         mathMode = struct( 'off', "off", 'plain', "plain", 'typeset', "typeset" )
+        unrenderedMode = struct( 'off', "off", 'plain', "plain" )
+        operatorSource = struct( ...
+            'atan2', "\operatorname{atan2}(y,x)", ...
+            'variance', "\operatorname{Var}(X)", ...
+            'mse', "\operatorname{MSE}", ...
+            'compatibleAtan2', "\mathop{\mathrm{atan2}}\nolimits(y,x)", ...
+            'compatibleVariance', "\mathop{\mathrm{Var}}\nolimits(X)", ...
+            'compatibleMse', "\mathop{\mathrm{MSE}}\nolimits" )
+        literalCase = struct( ...
+            'openingSpace', {{"$ x$", "$ x$"}}, ...
+            'closingSpace', {{"$x $", "$x $"}}, ...
+            'closingDigit', {{"$x$2", "$x$2"}}, ...
+            'unmatchedOpening', {{"$x + y.", "$x + y."}}, ...
+            'unmatchedClosing', {{"x + y$.", "x + y$."}}, ...
+            'escapedPrices', {{"\$5, \$10.50, and \$1,234.56", ...
+                "$5, $10.50, and $1,234.56"}}, ...
+            'escapedDelimiters', {{"\$not math\$", "$not math$"}}, ...
+            'escapedSubscripts', {{"\$x_i+y_j\$", "$x_i+y_j$"}}, ...
+            'unescapedPrices', {{"$20,000 and $30,000", "$20,000 and $30,000"}} )
+        controlMode = struct( ...
+            'off', {{"off", "$2390985 and $2+2$; $x$; $x$2", 0, 1}}, ...
+            'plain', {{"plain", "$2390985 and $2+2$; $x$; $`x`$2", 0, 0}}, ...
+            'typeset', {{"typeset", "$2390985 and 2+2; x; x2", 3, 0}} )
     end % properties ( TestParameter )
 
     methods ( Test )
+
+        function tNamedOperatorsRemainUnrendered( testCase, operatorSource, unrenderedMode )
+            file = fullfile( testCase.Folder, "Operator.md" );
+            testCase.writeLines( "$" + operatorSource + "$", file )
+            output = docconvert( file, "MathMode", unrenderedMode );
+            html = fileread( output );
+
+            testCase.verifyTrue( contains( html, "<p>$" + operatorSource + "$</p>" ) )
+            testCase.verifyFalse( contains( html, "katex.min.js" ) )
+        end
+
+        function tNamedOperatorsPreserveTypesetSource( testCase, operatorSource )
+            file = fullfile( testCase.Folder, "Operator.md" );
+            testCase.writeLines( "$" + operatorSource + "$", file )
+            output = docconvert( file, "MathMode", "typeset" );
+            doc = testCase.parseOutput( output );
+            span = doc.getElementsByTagName( "span" ).item( 0 );
+
+            testCase.assertNotEmpty( span )
+            testCase.verifyEqual( string( span.TextContent ), operatorSource )
+            testCase.verifyTrue( docmaker.hasclass( span, "math" ) )
+            testCase.verifyEqual( string( span.getAttribute( "data-math-style" ) ), "inline" )
+        end
+
+        function tLiteralProbesInEveryMode( testCase, literalCase, mathMode )
+            file = fullfile( testCase.Folder, "Literal.md" );
+            testCase.writeLines( literalCase{1}, file )
+            output = docconvert( file, "MathMode", mathMode );
+            doc = testCase.parseOutput( output );
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+
+            testCase.verifyEqual( string( paragraph.TextContent ), literalCase{2} )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).Length, 0 )
+            testCase.verifyFalse( contains( fileread( output ), "katex.min.js" ) )
+        end
+
+        function tCurrencyAndMathControls( testCase, controlMode )
+            file = fullfile( testCase.Folder, "Controls.md" );
+            testCase.writeLines( "$2390985 and $2+2$; $x$; $`x`$2", file )
+            output = docconvert( file, "MathMode", controlMode{1} );
+            doc = testCase.parseOutput( output );
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+
+            testCase.verifyEqual( string( paragraph.TextContent ), controlMode{2} )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).Length, controlMode{3} )
+            testCase.verifyEqual( doc.getElementsByTagName( "code" ).Length, controlMode{4} )
+        end
+
+        function tUnmatchedDollarsStayWithinParagraphs( testCase, mathMode )
+            file = fullfile( testCase.Folder, "Unmatched.md" );
+            testCase.writeLines( ["$x + y."; ""; "x + y$."], file )
+            output = docconvert( file, "MathMode", mathMode );
+            doc = testCase.parseOutput( output );
+            paragraphs = doc.getElementsByTagName( "p" );
+
+            testCase.verifyEqual( paragraphs.Length, 2 )
+            testCase.verifyEqual( string( paragraphs.item( 0 ).TextContent ), "$x + y." )
+            testCase.verifyEqual( string( paragraphs.item( 1 ).TextContent ), "x + y$." )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).Length, 0 )
+        end
+
+        function tEscapedPricePreservesTypesetSource( testCase )
+            source = "\text{price}=\$5";
+            file = fullfile( testCase.Folder, "Price.md" );
+            testCase.writeLines( "$" + source + "$", file )
+            output = docconvert( file, "MathMode", "typeset" );
+            doc = testCase.parseOutput( output );
+            span = doc.getElementsByTagName( "span" ).item( 0 );
+
+            testCase.assertNotEmpty( span )
+            testCase.verifyEqual( string( span.TextContent ), source )
+        end
+
+        function tCompactMatrixPreservesRowSeparator( testCase )
+            source = "\det\begin{pmatrix}a&b\\c&d\end{pmatrix}=ad-bc," + ...
+                newline() + "\qquad" + newline() + "A\mathbf{v}=\lambda\mathbf{v}";
+            file = fullfile( testCase.Folder, "Matrix.md" );
+            testCase.writeLines( ["$$"; source; "$$"], file )
+            output = docconvert( file, "MathMode", "typeset" );
+            doc = testCase.parseOutput( output );
+            span = doc.getElementsByTagName( "span" ).item( 0 );
+
+            testCase.assertNotEmpty( span )
+            testCase.verifyEqual( string( span.TextContent ), newline() + source + newline() )
+            testCase.verifyEqual( string( span.getAttribute( "data-math-style" ) ), "display" )
+        end
 
         function tTypesetWithoutMathSkipsKaTeX( testCase, noMath )
             markdownFile = fullfile( testCase.Folder, "NoMath.md" );
@@ -318,6 +427,12 @@ classdef tdocconvert < tDocMaker
     end % methods ( Test )
 
     methods ( Access = private )
+
+        function doc = parseOutput( ~, file )
+            parser = matlab.io.xml.dom.Parser();
+            parser.Configuration.AllowDoctype = true;
+            doc = parser.parseFile( file );
+        end
 
         function writeLines( ~, lines, filename )
 
