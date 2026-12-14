@@ -39,6 +39,7 @@ jobs:
         run: node --test tests/katex-render.test.cjs
 
   test-linux-latest:
+    name: MATLAB tests (Linux, latest)
     if: >-
       ${{
         (github.event_name == 'workflow_dispatch' &&
@@ -54,6 +55,7 @@ jobs:
       run_tests: true
 
   test-platforms-latest:
+    name: MATLAB tests (${{ matrix.platform }}, ${{ matrix.release }})
     if: >-
       ${{
         (github.event_name == 'workflow_dispatch' && inputs.mode == 'test-full') ||
@@ -87,6 +89,7 @@ jobs:
       run_tests: true
 
   test-linux-releases:
+    name: MATLAB compatibility tests (${{ matrix.matlab-version }})
     needs: test-linux-latest
     if: >-
       ${{
