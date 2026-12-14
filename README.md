@@ -49,7 +49,7 @@ DocMaker uses these standard `docmaker:` error and warning identifiers:
 * `PermissionDenied`
 * `Unavailable`
 
-### Build and test the local converter
+### Local converter
 
 The repository pins cmark-gfm and gemoji as Git submodules. Initialize them from the repository root before building:
 
@@ -73,6 +73,24 @@ buildtool test
 ```
 
 The `test` task runs `check` and `mex` first. The `clean` task removes the generated source files and compiled MEX; they are disposable build outputs.
+
+### Math rendering
+
+For interactive testing, the [math playground](demo/math.md) covers a wide range of math content. Process it with `docconvert` using each `MathMode`, then view the generated page in a browser. For example:
+
+```matlab
+docconvert("demo/math.md", "MathMode", "typeset") 
+```
+
+Compare the results with the documented expectations and confirm that local resources load offline.
+
+For automated testing, a JavaScript test suite checks the bundled KaTeX renderer and its adapter using a minimal stand-in for the browser document. It tests operators, escaped dollar signs, matrix dimensions, and error styling for unknown macros. Run it manually from the repository root with [Node.js](https://nodejs.org/en/download) 20 or later; no npm installation is needed:
+
+```sh
+node --test tests/katex-render.test.cjs
+```
+
+CI also runs these tests in a separate job on Ubuntu 24.04, independently of the MATLAB suite.
 
 ### Continuous integration
 

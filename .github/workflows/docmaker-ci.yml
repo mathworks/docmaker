@@ -23,6 +23,21 @@ permissions:
   contents: read
 
 jobs:
+  test-math-rendering:
+    name: Test bundled KaTeX rendering
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run JavaScript renderer tests
+        run: node --test tests/katex-render.test.cjs
+
   test-linux-latest:
     if: >-
       ${{
@@ -156,14 +171,15 @@ jobs:
           fi
 
   mex:
-    needs: check-tag
+    needs: [check-tag, test-math-rendering]
     if: >-
       ${{
         always() &&
         ((github.event_name == 'workflow_dispatch' &&
         (inputs.mode == 'package' || inputs.mode == 'draft')) ||
         (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') &&
-        needs.check-tag.result == 'success'))
+        needs.check-tag.result == 'success')) &&
+        needs.test-math-rendering.result == 'success'
       }}
     strategy:
       fail-fast: false
