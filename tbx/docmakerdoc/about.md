@@ -13,7 +13,7 @@ DocMaker includes the following third-party releases:
 | [cmark-gfm](https://github.com/github/cmark-gfm) | [0.29.0.gfm.13](https://github.com/github/cmark-gfm/releases/tag/0.29.0.gfm.13) | [Simplified BSD](https://github.com/github/cmark-gfm/blob/master/COPYING) |
 | [gemoji](https://github.com/github/gemoji) | [4.1.0](https://github.com/github/gemoji/releases/tag/v4.1.0) | [MIT](https://github.com/github/gemoji/blob/master/LICENSE) |
 | [KaTeX](https://github.com/KaTeX/KaTeX) | [0.19.1](https://github.com/KaTeX/KaTeX/releases/tag/v0.19.1) | [MIT](https://github.com/KaTeX/KaTeX/blob/main/LICENSE) |
-| [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) | [5.6.1](https://github.com/sindresorhus/github-markdown-css/releases/tag/v5.6.1) | [MIT](https://github.com/sindresorhus/github-markdown-css/blob/main/license) |
+| [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) | [5.9.0](https://github.com/sindresorhus/github-markdown-css/releases/tag/v5.9.0) | [MIT](https://github.com/sindresorhus/github-markdown-css/blob/main/license) |
 
 See [licenses](license.md) for the full license texts and copyright notices.
 

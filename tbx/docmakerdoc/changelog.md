@@ -5,6 +5,7 @@
 * Markdown conversion now uses bundled [cmark-gfm](https://github.com/github/cmark-gfm) exclusively and works offline
 * Removed GitHub and GitLab Markdown API support and their authentication and hostname settings
 * Removed `Converter` option
+* Updated bundled [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) to version 5.9.0
 
 ## Version 0.9.0
 
