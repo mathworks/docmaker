@@ -3,6 +3,11 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
     %
     %   Copyright 2026 The MathWorks, Inc.
 
+    properties ( TestParameter )
+        autolinkProtocol = struct( "mailto", "mailto", "xmpp", "xmpp" );
+        alphanumericPrefix = struct( "letter", "x", "digit", "1" );
+    end
+
     methods ( Test )
 
         function tCmarkMexRejectsInvalidInputCount( testCase )
@@ -192,6 +197,52 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
             testCase.verifyFalse( contains( html, "😄" ) )
 
         end % tCmarkMexPreservesEmojiInBareUrl
+
+        function tCmarkMexAutolinksProtocolAtStart( testCase, autolinkProtocol )
+
+            markdown = autolinkProtocol + ":user@example.com";
+            doc = testCase.parseTestXml( docmaker.cmarkmd2html( markdown ) );
+            links = doc.getElementsByTagName( "a" );
+            testCase.assertEqual( links.getLength(), 1 )
+            link = links.item( 0 );
+
+            testCase.verifyEqual( string( link.getAttribute( "href" ) ), markdown )
+            testCase.verifyEqual( string( link.TextContent ), markdown )
+
+        end % tCmarkMexAutolinksProtocolAtStart
+
+        function tCmarkMexAutolinksProtocolAfterPunctuation( testCase, autolinkProtocol )
+
+            address = autolinkProtocol + ":user@example.com";
+            markdown = "(" + address + ")";
+            doc = testCase.parseTestXml( docmaker.cmarkmd2html( markdown ) );
+            links = doc.getElementsByTagName( "a" );
+            testCase.assertEqual( links.getLength(), 1 )
+            link = links.item( 0 );
+
+            testCase.verifyEqual( string( link.getAttribute( "href" ) ), address )
+            testCase.verifyEqual( string( link.TextContent ), address )
+            testCase.verifyEqual( string( ...
+                doc.getElementsByTagName( "p" ).item( 0 ).TextContent ), markdown )
+
+        end % tCmarkMexAutolinksProtocolAfterPunctuation
+
+        function tCmarkMexSeparatesAlphanumericProtocolPrefix( ...
+                testCase, autolinkProtocol, alphanumericPrefix )
+
+            markdown = alphanumericPrefix + autolinkProtocol + ":user@example.com";
+            doc = testCase.parseTestXml( docmaker.cmarkmd2html( markdown ) );
+            links = doc.getElementsByTagName( "a" );
+            testCase.assertEqual( links.getLength(), 1 )
+            link = links.item( 0 );
+
+            testCase.verifyEqual( string( link.getAttribute( "href" ) ), ...
+                "mailto:user@example.com" )
+            testCase.verifyEqual( string( link.TextContent ), "user@example.com" )
+            testCase.verifyEqual( string( ...
+                doc.getElementsByTagName( "p" ).item( 0 ).TextContent ), markdown )
+
+        end % tCmarkMexSeparatesAlphanumericProtocolPrefix
 
         function tNormalizecodeRemovesOnlyOneLfAndPreservesMarkup( testCase )
 

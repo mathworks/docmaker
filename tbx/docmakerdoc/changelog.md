@@ -6,6 +6,7 @@
 * Removed GitHub and GitLab Markdown API support and their authentication and hostname settings
 * Removed `Converter` option
 * Updated bundled [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) to version 5.9.0
+* Updated bundled [cmark-gfm](https://github.com/github/cmark-gfm) to version 0.29.0.gfm.14, including upstream fixes for autolink pointer arithmetic and footnote-reference parsing
 
 ## Version 0.9.0
 
