@@ -22,6 +22,9 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_CHANGELOG: tbx/docmakerdoc/changelog.md
+
 jobs:
   test-math-rendering:
     name: Test bundled KaTeX rendering
@@ -325,13 +328,22 @@ jobs:
       - name: Extract release notes
         shell: pwsh
         run: |
-          $lines = Get-Content tbx/docmakerdoc/changelog.md
+          $changelogPath = $env:RELEASE_CHANGELOG -replace '\\', '/'
+          $lines = Get-Content -LiteralPath $changelogPath
           $heading = "## Version $env:RELEASE_NOTES_VERSION"
           $start = [Array]::IndexOf($lines, $heading)
           if ($start -lt 0) { throw "Release notes for $env:RELEASE_NOTES_VERSION were not found." }
           $end = $start + 1
           while ($end -lt $lines.Length -and -not $lines[$end].StartsWith('## ')) { $end++ }
           $notes = $lines[($start + 1)..($end - 1)] -join "`n"
+          # Resolve documentation links against the selected source revision.
+          $changelogDir = (Split-Path -Path $changelogPath -Parent) -replace '\\', '/'
+          $docRoot = "/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA"
+          if ($changelogDir) { $docRoot += "/$changelogDir" }
+          $notes = [regex]::Replace($notes, '\]\((?![a-zA-Z][a-zA-Z0-9+.-]*:|/)([^)\s]+\.md(?:#[^)\s]*)?)\)', {
+            param($match)
+            "]($docRoot/$($match.Groups[1].Value))"
+          })
           $delimiter = "EOF_$([guid]::NewGuid().ToString('N'))"
           $content = "RELEASE_NOTES<<$delimiter`n$notes`n$delimiter`n"
           [IO.File]::AppendAllText($env:GITHUB_ENV, $content, [Text.UTF8Encoding]::new($false))
@@ -383,13 +395,22 @@ jobs:
       - name: Extract release notes
         shell: pwsh
         run: |
-          $lines = Get-Content tbx/docmakerdoc/changelog.md
+          $changelogPath = $env:RELEASE_CHANGELOG -replace '\\', '/'
+          $lines = Get-Content -LiteralPath $changelogPath
           $heading = "## Version $env:RELEASE_NOTES_VERSION"
           $start = [Array]::IndexOf($lines, $heading)
           if ($start -lt 0) { throw "Release notes for $env:RELEASE_NOTES_VERSION were not found." }
           $end = $start + 1
           while ($end -lt $lines.Length -and -not $lines[$end].StartsWith('## ')) { $end++ }
           $notes = $lines[($start + 1)..($end - 1)] -join "`n"
+          # Resolve documentation links against the selected source revision.
+          $changelogDir = (Split-Path -Path $changelogPath -Parent) -replace '\\', '/'
+          $docRoot = "/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA"
+          if ($changelogDir) { $docRoot += "/$changelogDir" }
+          $notes = [regex]::Replace($notes, '\]\((?![a-zA-Z][a-zA-Z0-9+.-]*:|/)([^)\s]+\.md(?:#[^)\s]*)?)\)', {
+            param($match)
+            "]($docRoot/$($match.Groups[1].Value))"
+          })
           $delimiter = "EOF_$([guid]::NewGuid().ToString('N'))"
           $content = "RELEASE_NOTES<<$delimiter`n$notes`n$delimiter`n"
           [IO.File]::AppendAllText($env:GITHUB_ENV, $content, [Text.UTF8Encoding]::new($false))
