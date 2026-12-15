@@ -2,9 +2,10 @@
 
 ## Version 0.9.0
 
-* Markdown conversion now uses bundled [cmark-gfm](https://github.com/github/cmark-gfm) and works offline; GitHub and GitLab Markdown API support and their authentication and hostname settings have been removed
-* Added emoji support using [gemoji](https://github.com/github/gemoji)
-* Added `MathMode` option to `docconvert` and `DocMakerTask`: `MathMode="off"` treats math as ordinary Markdown (default), `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes and typesets math with KaTeX
+* Markdown conversion now uses bundled [cmark-gfm](https://github.com/github/cmark-gfm) and works offline
+* Included emoji support using [gemoji](https://github.com/github/gemoji)
+* Removed GitHub and GitLab Markdown API support and their authentication and hostname settings
+* Added `MathMode` option to `docconvert` and `DocMakerTask`: `MathMode="off"` treats math as ordinary Markdown (default), `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes and typesets math
 * Removed `Interpreter` option; use `MathMode` instead
 * Switched math typesetting to [KaTeX](https://katex.org/), replacing MathJax
 * Added documentation on [math](math.md) and [emoji](emoji.md) support
