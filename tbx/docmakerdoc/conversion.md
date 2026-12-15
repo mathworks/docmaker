@@ -2,6 +2,8 @@
 
 DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdown to HTML. cmark-gfm is GitHub's fork of cmark, a CommonMark parsing and rendering library and program in C. The converter is bundled with the toolbox, works offline, and runs on all supported MATLAB platforms (Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS).
 
+Version 0.9.0 replaces hosted GitHub and GitLab Markdown conversion; their authentication and hostname settings no longer apply. For math, use [`MathMode`](docconvert.md) instead of `Interpreter`.
+
 ## Math extension
 
 DocMaker recognizes math via a custom cmark-gfm extension based on the behavior of [`tex_math_dollars`](https://pandoc.org/MANUAL.html#extension-tex_math_dollars). See [Math support](math.md) for supported syntax, output options, and examples.
