@@ -285,8 +285,11 @@ jobs:
 
   draft:
     needs: package
+    # check-tag is skipped on manual runs. A status function prevents the
+    # implicit success() gate from skipping this job because of its ancestors.
     if: >-
       ${{
+        !cancelled() &&
         github.event_name == 'workflow_dispatch' &&
         inputs.mode == 'draft' &&
         needs.package.result == 'success'
