@@ -338,7 +338,7 @@ jobs:
           $notes = $lines[($start + 1)..($end - 1)] -join "`n"
           # Resolve documentation links against the selected source revision.
           $changelogDir = (Split-Path -Path $changelogPath -Parent) -replace '\\', '/'
-          $docRoot = "/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA"
+          $docRoot = "https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA"
           if ($changelogDir) { $docRoot += "/$changelogDir" }
           $notes = [regex]::Replace($notes, '\]\((?![a-zA-Z][a-zA-Z0-9+.-]*:|/)([^)\s]+\.md(?:#[^)\s]*)?)\)', {
             param($match)
@@ -405,7 +405,7 @@ jobs:
           $notes = $lines[($start + 1)..($end - 1)] -join "`n"
           # Resolve documentation links against the selected source revision.
           $changelogDir = (Split-Path -Path $changelogPath -Parent) -replace '\\', '/'
-          $docRoot = "/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA"
+          $docRoot = "https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_SHA"
           if ($changelogDir) { $docRoot += "/$changelogDir" }
           $notes = [regex]::Replace($notes, '\]\((?![a-zA-Z][a-zA-Z0-9+.-]*:|/)([^)\s]+\.md(?:#[^)\s]*)?)\)', {
             param($match)
