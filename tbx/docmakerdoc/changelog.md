@@ -2,13 +2,14 @@
 
 ## Version 0.9.0
 
-* Added support for local Markdown conversion using [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji)
-* Added `MathMode` option to `docconvert` and `DocMakerTask`: `MathMode="off"` treats math as ordinary Markdown (default), `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes and typesets math with KaTeX
-* Removed `Interpreter` option; use `MathMode` instead.
-* Added `Converter` option to `docconvert`, `docindex`, and `DocMakerTask`: `Converter="cmark"` uses bundled cmark-gfm (default), `Converter="github"` uses the GitHub Markdown API, and `Converter="gitlab"` uses the GitLab Markdown API
-* Unified environment variable and MATLAB Secret names for Markdown API settings: `DOCMAKER_GITHUB_HOSTNAME` and `DOCMAKER_GITHUB_TOKEN` for GitHub, `DOCMAKER_GITLAB_HOSTNAME` and `DOCMAKER_GITLAB_TOKEN` for GitLab
-* Switched math typesetting to [KaTeX](https://katex.org/), replacing MathJax; switched converter output from dollar-delimited math to structured math spans for more reliable mathematical typesetting
+* Markdown conversion now uses bundled [cmark-gfm](https://github.com/github/cmark-gfm) and works offline
+* Included emoji support using [gemoji](https://github.com/github/gemoji)
+* Removed GitHub and GitLab Markdown API support and their authentication and hostname settings
+* Added `MathMode` option to `docconvert` and `DocMakerTask`: `MathMode="off"` treats math as ordinary Markdown (default), `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes and typesets math
+* Removed `Interpreter` option; use `MathMode` instead
+* Switched math typesetting to [KaTeX](https://katex.org/), replacing MathJax
 * Added documentation on [math](math.md) and [emoji](emoji.md) support
+* Updated bundled [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) to version 5.9.0
 
 ## Version 0.8.0
 

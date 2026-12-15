@@ -4,7 +4,18 @@
 
 DocMaker is developed by [David Sampson](https://www.mathworks.com/matlabcentral/profile/authors/16247) and [Ken Deeley](https://www.mathworks.com/matlabcentral/profile/authors/2987674) from [MathWorks](https://www.mathworks.com/services/consulting.html) on [GitHub](https://github.com/mathworks/docmaker).
 
-DocMaker converts Markdown to HTML using [cmark-gfm](https://github.com/github/cmark-gfm), [gemoji](https://github.com/github/gemoji), [KaTeX](https://katex.org/), and [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css).
+## Third-party software
+
+DocMaker includes the following third-party releases:
+
+| Component | Version | License |
+| --- | --- | --- |
+| [cmark-gfm](https://github.com/github/cmark-gfm) | [0.29.0.gfm.14](https://github.com/github/cmark-gfm/releases/tag/0.29.0.gfm.14) | [Simplified BSD](https://github.com/github/cmark-gfm/blob/master/COPYING) |
+| [gemoji](https://github.com/github/gemoji) | [4.1.0](https://github.com/github/gemoji/releases/tag/v4.1.0) | [MIT](https://github.com/github/gemoji/blob/master/LICENSE) |
+| [KaTeX](https://github.com/KaTeX/KaTeX) | [0.19.1](https://github.com/KaTeX/KaTeX/releases/tag/v0.19.1) | [MIT](https://github.com/KaTeX/KaTeX/blob/main/LICENSE) |
+| [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) | [5.9.0](https://github.com/sindresorhus/github-markdown-css/releases/tag/v5.9.0) | [MIT](https://github.com/sindresorhus/github-markdown-css/blob/main/license) |
+
+See [licenses](license.md) for the full license texts and copyright notices.
 
 ## History
 

@@ -70,7 +70,7 @@ jobs:
         with:
           command: openProject(pwd); buildtool('mex')
 
-      - name: Run the full test suite
+      - name: Run MATLAB test suite
         if: ${{ inputs.run_tests }}
         uses: matlab-actions/run-command@v3
         with:

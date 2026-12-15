@@ -4,7 +4,7 @@ Convert Markdown documents to HTML
 
 ## Syntax
 
-`docconvert(md)` converts the Markdown document(s) `md` to HTML.
+`docconvert(md)` converts the Markdown document(s) `md` to HTML locally using bundled [cmark-gfm](conversion.md).
 
 Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
@@ -18,8 +18,6 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 `docconvert(...,"MathMode",m)` selects how mathematical expressions in Markdown are handled. `MathMode="off"` (default) treats them as ordinary Markdown, `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes math and typesets it with KaTeX. Use single dollar signs `$...$` for inline math, and double dollar signs `$$...$$` for display math.
 
-`docconvert(...,"Converter",c)` selects the Markdown converter `c`. `Converter="cmark"` (default) uses bundled cmark-gfm; `Converter="github"` uses the GitHub Markdown API; and `Converter="gitlab"` uses the GitLab Markdown API. See [Markdown conversion](conversion.md) for converter details, setup, platform support, and version details.
-
 `[html,res] = docconvert(...)` returns the names of the HTML document(s) `html` and the resources folder `res` created.
 
 | Name | Description | Type | Required |
@@ -30,21 +28,20 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 | `js`:arrow_right: | JavaScript script(s), as an absolute or relative path; wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
 | `r`:arrow_right: | root folder, as an absolute or relative path; default is the lowest common ancestor of `md` | string | |
 | `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
-| `c`:arrow_right: | Markdown converter: `cmark`, `github`, or `gitlab`; default is `cmark` | string | |
 | :arrow_right:`html` | HTML document(s) created, as an absolute path | string(s) | |
 | :arrow_right:`res` | resources folder created, as an absolute path | string | |
 
 ## Math
 
-The local cmark-gfm converter, selected with `Converter="cmark"`, recognizes math natively when `MathMode="plain"` or `MathMode="typeset"`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `MathMode="off"` disables recognition for that conversion.
+The cmark-gfm converter recognizes math natively when `MathMode="plain"` or `MathMode="typeset"`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `MathMode="off"` disables recognition for that conversion.
 
 Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar. The cmark-gfm converter outputs escaped dollars as `$` in both plain and typeset modes.
 
-`typeset` typesets recognized math spans with [KaTeX](https://katex.org/). The scripts, stylesheet, fonts, and license are copied into the output resources folder, so typesetting works offline. KaTeX typesets only recognized expressions; it does not scan ordinary prose for dollar delimiters. GitHub's recognized equation tokens become structured spans, and GitLab's recognized math wrappers are normalized to the same convention. GitHub recognition remains best-effort and does not support all syntax recognized by cmark-gfm.
+`typeset` typesets recognized math spans with [KaTeX](https://katex.org/). The scripts, stylesheet, fonts, and license are copied into the output resources folder, so typesetting works offline. KaTeX typesets only recognized expressions; it does not scan ordinary prose for dollar delimiters.
 
 Display math uses `$$...$$` within prose, or `$$` on separate delimiter-only lines. Dedicated display blocks preserve their contents as LaTeX even when lines resemble Markdown headings or lists. They require nonblank content, a closing delimiter, and no blank line inside. Invalid blocks fall back to ordinary Markdown.
 
-Fenced blocks labeled `math` are also display math. Backtick and tilde fences, including fences longer than three characters, follow normal Markdown fence rules. Blank lines are allowed, and an unclosed fence extends to the end of its container. With `MathMode="plain"`, all converters display the formula source with `$$` delimiters instead of fences. Fence indentation and Markdown container prefixes are removed, and line endings are normalized to LF. Ordinary code spans and code blocks remain code.
+Fenced blocks labeled `math` are also display math. Backtick and tilde fences, including fences longer than three characters, follow normal Markdown fence rules. Blank lines are allowed, and an unclosed fence extends to the end of its container. With `MathMode="plain"`, DocMaker displays the formula source with `$$` delimiters instead of fences. Fence indentation and Markdown container prefixes are removed, and line endings are normalized to LF. Ordinary code spans and code blocks remain code.
 
 GitLab-style backtick math uses ``$`...`$`` for inline expressions and ``$$`...`$$`` for display expressions. The enclosing backtick pair protects internal dollar signs, and the inline form permits a digit after its closing delimiter. Inline contents must be nonempty; whitespace-only contents are allowed. Both forms preserve formula whitespace and line breaks, but cannot cross blank lines or Markdown container boundaries. One outer backtick pair is syntax; additional backticks remain formula text. Plain mode preserves the delimiters; typeset mode passes delimiter-free source to KaTeX.
 
@@ -56,7 +53,7 @@ $$
 $$
 ```
 
-Math source retains whitespace and line breaks, with line endings normalized to LF by the cmark-gfm converter. Inside table cells, escape pipe characters as `\|`; the cmark-gfm math extension preserves that backslash as part of the LaTeX source. Backticks inside ordinary dollar math remain literal source unless they form the enclosing backtick pair described above. The `\(...\)` and `\[...\]` delimiters are not recognized. GitHub support remains best-effort; GitLab uses its own math syntax and converter output.
+Math source retains whitespace and line breaks, with line endings normalized to LF by the cmark-gfm converter. Inside table cells, escape pipe characters as `\|`; the cmark-gfm math extension preserves that backslash as part of the LaTeX source. Backticks inside ordinary dollar math remain literal source unless they form the enclosing backtick pair described above. The `\(...\)` and `\[...\]` delimiters are not recognized.
 
 ## Examples
 

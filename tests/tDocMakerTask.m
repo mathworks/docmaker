@@ -15,11 +15,11 @@ classdef tDocMakerTask < matlab.unittest.TestCase
     methods ( TestClassSetup )
 
         function filterVersion( testCase )
-            
+
             testCase.assumeTrue( ~isMATLABReleaseOlderThan( "R2025a" ), ...
                 "This test is for R2025a or later." )
 
-        end % filterVersion        
+        end % filterVersion
 
         function setTestsFolder( testCase )
 
@@ -32,21 +32,21 @@ classdef tDocMakerTask < matlab.unittest.TestCase
     methods ( TestMethodSetup )
 
         function setupTask( testCase )
-                   
+
             md = fullfile( testCase.TestsFolder, testCase.TestFile );
             testCase.Task = DocMakerTask( md, ...
                 "Theme", "light", ...
                 "FigureTheme", "light", ...
-                "FigureSize", [600, 400] );           
+                "FigureSize", [600, 400] );
 
         end % setupTask
-        
+
     end % methods ( TestMethodSetup )
 
     methods ( Test )
 
         function tTaskArgumentsAreSetCorrectly( testCase )
-            
+
             % Write down the expected task inputs and outputs.
             md = fullfile( testCase.TestsFolder, testCase.TestFile );
             [~, name] = fileparts( testCase.TestFile );
@@ -74,27 +74,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 fc( ind ), ...
                 "The task output search index folder was not set " + ...
                 "correctly." )
-            testCase.verifyEqual( testCase.Task.Converter, "cmark" )
 
         end % tTaskArgumentsAreSetCorrectly
-
-        function tTaskAcceptsGithubConverter( testCase )
-
-            md = fullfile( testCase.TestsFolder, testCase.TestFile );
-            task = DocMakerTask( md, "Converter", "github" );
-
-            testCase.verifyEqual( task.Converter, "github" )
-
-        end % tTaskAcceptsGithubConverter
-
-        function tTaskAcceptsGitlabConverter( testCase )
-
-            md = fullfile( testCase.TestsFolder, testCase.TestFile );
-            task = DocMakerTask( md, "Converter", "gitlab" );
-
-            testCase.verifyEqual( task.Converter, "gitlab" )
-
-        end % tTaskAcceptsGitlabConverter
 
         function tTaskAcceptsMathMode( testCase )
 
@@ -130,9 +111,9 @@ classdef tDocMakerTask < matlab.unittest.TestCase
         function tExecutingTaskIsWarningFree( testCase )
 
             taskRunner = @() testCase.Task.buildDoc();
-            tests = string( fileparts( mfilename( "fullpath" ) ) ); 
+            tests = string( fileparts( mfilename( "fullpath" ) ) );
             html = fullfile( tests, "Example.html" );
-            xml = fullfile( tests, "*.xml" );            
+            xml = fullfile( tests, "*.xml" );
             resources = fullfile( tests, "resources" );
             helpsearch = fullfile( tests, "helpsearch-v*" );
 
