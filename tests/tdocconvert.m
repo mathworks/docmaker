@@ -46,17 +46,45 @@ classdef tdocconvert < matlab.unittest.TestCase
             output = docconvert( files, "Root", testCase.Folder, "MathMode", mathMode );
 
             testCase.assertEqual( output, replace( files, ".md", ".html" ) )
-            testCase.verifyNoKaTeX( output )
+            testCase.verifyLiteralPages( output, string( examples(:,2) ) )
         end
 
         function tOperatorBatchSkipsKaTeX( testCase, unrenderedMode )
             sources = string( struct2cell( tMarkdownConversion.OperatorSources ) );
-            files = testCase.writeBatch( "$" + sources + "$" );
+            markdown = "$" + sources + "$";
+            files = testCase.writeBatch( markdown );
 
             output = docconvert( files, "Root", testCase.Folder, "MathMode", unrenderedMode );
 
             testCase.assertEqual( output, replace( files, ".md", ".html" ) )
-            testCase.verifyNoKaTeX( output )
+            testCase.verifyLiteralPages( output, markdown )
+        end
+
+        function tMathSourceSurvivesPublication( testCase )
+            operatorSource = tMarkdownConversion.OperatorSources.atan2;
+            price = "\text{price}=\$5";
+            matrix = "\det\begin{pmatrix}a&b\\c&d\end{pmatrix}=ad-bc," + ...
+                newline() + "\qquad" + newline() + "A\mathbf{v}=\lambda\mathbf{v}";
+            file = fullfile( testCase.Folder, "MathSource.md" );
+            testCase.writeLines( ["$" + operatorSource + "$"; ""; ...
+                "$" + price + "$"; ""; "$$"; matrix; "$$"], file )
+
+            output = docconvert( file, "Root", testCase.Folder, "MathMode", "typeset" );
+            doc = testCase.parseHtml( fileread( output ) );
+            spans = doc.getElementsByTagName( "span" );
+
+            testCase.assertEqual( spans.Length, 3 )
+            testCase.verifyEqual( [string( spans.item( 0 ).TextContent ); ...
+                string( spans.item( 1 ).TextContent ); ...
+                string( spans.item( 2 ).TextContent )], ...
+                [operatorSource; price; newline() + matrix + newline()] )
+            testCase.verifyEqual( [string( spans.item( 0 ).getAttribute( "data-math-style" ) ); ...
+                string( spans.item( 1 ).getAttribute( "data-math-style" ) ); ...
+                string( spans.item( 2 ).getAttribute( "data-math-style" ) )], ...
+                ["inline"; "inline"; "display"] )
+            testCase.verifyTrue( docmaker.hasclass( spans.item( 0 ), "math" ) )
+            testCase.verifyTrue( docmaker.hasclass( spans.item( 1 ), "math" ) )
+            testCase.verifyTrue( docmaker.hasclass( spans.item( 2 ), "math" ) )
         end
 
         function tTypesetWithoutMathSkipsKaTeX( testCase, noMath )
@@ -366,14 +394,27 @@ classdef tdocconvert < matlab.unittest.TestCase
             end
         end
 
-        function verifyNoKaTeX( testCase, output )
+        function verifyLiteralPages( testCase, output, expectedText )
             for ii = 1:numel( output )
-                testCase.verifyFalse( contains( fileread( output(ii) ), "katex" ), output(ii) )
+                html = fileread( output(ii) );
+                doc = testCase.parseHtml( html );
+                paragraphs = doc.getElementsByTagName( "p" );
+                testCase.assertEqual( paragraphs.Length, 1, output(ii) )
+                testCase.verifyEqual( string( paragraphs.item( 0 ).TextContent ), ...
+                    expectedText(ii), output(ii) )
+                testCase.verifyEqual( doc.getElementsByTagName( "span" ).Length, 0, output(ii) )
+                testCase.verifyFalse( contains( html, "katex" ), output(ii) )
             end
             resources = fullfile( testCase.Folder, "resources" );
             testCase.verifyFalse( any( isfile( fullfile( resources, ...
                 ["katex.min.js", "katex-render.js", "katex.min.css", "katex.rights"] ) ) ) )
             testCase.verifyFalse( isfolder( fullfile( resources, "fonts" ) ) )
+        end
+
+        function doc = parseHtml( ~, html )
+            parser = matlab.io.xml.dom.Parser();
+            parser.Configuration.AllowDoctype = true;
+            doc = parser.parseString( html );
         end
 
         function writeLines( ~, lines, filename )
