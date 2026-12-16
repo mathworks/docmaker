@@ -294,7 +294,7 @@ classdef tMathExtension < matlab.unittest.TestCase
             'unclosedFenceNewline', {{strjoin( ["```math"; "x_i"; ""], newline() ), ...
                 strjoin( ["<p>$$"; "x_i"; "$$</p>"; ""], newline() ), ...
                 strjoin( ["<p><span class=""math"" data-math-style=""display"">x_i"; ...
-                    "</span></p>"; ""], newline() )}}, ...
+                    "</span></p>"; ""], newline() ), true}}, ...
             'unclosedFenceExit', {{strjoin( ["> ```math"; "> x_i"; "outside $y_j$"], newline() ), ...
                 strjoin( ["<blockquote>"; "<p>$$"; "x_i"; "$$</p>"; "</blockquote>"; ...
                     "<p>outside $y_j$</p>"; ""], newline() ), ...
@@ -302,7 +302,7 @@ classdef tMathExtension < matlab.unittest.TestCase
                     "<p><span class=""math"" data-math-style=""display"">x_i"; ...
                     "</span></p>"; "</blockquote>"; ...
                     "<p>outside <span class=""math"" data-math-style=""inline"">y_j</span></p>"; ...
-                    ""], newline() )}}, ...
+                    ""], newline() ), true}}, ...
             'blankLines', {{strjoin( ["~~~math"; ""; "x_i"; ""; "~~~"], newline() ), ...
                 strjoin( ["<p>$$"; ""; "x_i"; ""; "$$</p>"; ""], newline() ), ...
                 strjoin( ["<p><span class=""math"" data-math-style=""display"">"; "x_i"; ""; ...
@@ -449,7 +449,9 @@ classdef tMathExtension < matlab.unittest.TestCase
 
         function tUnclosedFenceExitPlainInXml( testCase )
             markdown = strjoin( ["> ```math"; "> x_i"; "outside $y_j$"], newline() );
-            doc = docmaker.md2xml( markdown, "MathMode", "plain" );
+            doc = testCase.verifyWarning( ...
+                @()docmaker.md2xml( markdown, "MathMode", "plain" ), ...
+                "docmaker:UnclosedCodeFence" );
             paragraphs = doc.getElementsByTagName( "p" );
             inside = paragraphs.item( 0 );
             outside = paragraphs.item( 1 );
@@ -463,7 +465,9 @@ classdef tMathExtension < matlab.unittest.TestCase
 
         function tUnclosedFenceExitStructuredInXml( testCase )
             markdown = strjoin( ["> ```math"; "> x_i"; "outside $y_j$"], newline() );
-            doc = docmaker.md2xml( markdown, "MathMode", "typeset" );
+            doc = testCase.verifyWarning( ...
+                @()docmaker.md2xml( markdown, "MathMode", "typeset" ), ...
+                "docmaker:UnclosedCodeFence" );
             paragraphs = doc.getElementsByTagName( "p" );
             inside = paragraphs.item( 0 );
             outside = paragraphs.item( 1 );
@@ -550,12 +554,12 @@ classdef tMathExtension < matlab.unittest.TestCase
         end
 
         function tFenceVariantPlainHtml( testCase, fenceVariantCase )
-            actual = docmaker.cmarkmd2html( fenceVariantCase{1}, 1 );
+            actual = testCase.convertFenceVariant( fenceVariantCase, 1 );
             testCase.verifyEqual( actual, fenceVariantCase{2} )
         end
 
         function tFenceVariantStructuredHtml( testCase, fenceVariantCase )
-            actual = docmaker.cmarkmd2html( fenceVariantCase{1}, 3 );
+            actual = testCase.convertFenceVariant( fenceVariantCase, 3 );
             testCase.verifyEqual( actual, fenceVariantCase{3} )
         end
 
@@ -1014,7 +1018,9 @@ classdef tMathExtension < matlab.unittest.TestCase
 
         function tUnclosedMathFence( testCase )
             markdown = "```math" + newline() + "x_i";
-            actual = docmaker.cmarkmd2html( markdown, true );
+            actual = testCase.verifyWarning( ...
+                @()docmaker.cmarkmd2html( markdown, true ), ...
+                "docmaker:UnclosedCodeFence" );
             expected = strjoin( ["<p>$$"; "x_i"; "$$</p>"; ""], newline() );
             testCase.verifyEqual( actual, expected )
         end
@@ -1118,6 +1124,18 @@ classdef tMathExtension < matlab.unittest.TestCase
             testCase.verifyEqual( doc.getElementsByTagName( "em" ).getLength(), 1 )
             testCase.verifyTrue( contains( string( doc.getDocumentElement().TextContent ), ...
                 "$x$ and $literal$" ) )
+        end
+    end
+
+    methods ( Access = private )
+        function html = convertFenceVariant( testCase, fenceVariantCase, mode )
+            convert = @()docmaker.cmarkmd2html( fenceVariantCase{1}, mode );
+            if numel( fenceVariantCase ) == 4 && fenceVariantCase{4}
+                html = testCase.verifyWarning( convert, ...
+                    "docmaker:UnclosedCodeFence" );
+            else
+                html = testCase.verifyWarningFree( convert );
+            end
         end
     end
 end

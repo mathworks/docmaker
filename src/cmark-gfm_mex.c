@@ -46,6 +46,122 @@ static char *input_as_utf8(const mxArray *input, mxArray **temporary_char)
     return mxArrayToUTF8String(char_input);
 }
 
+typedef struct fence_warning {
+    int line;
+    int length;
+    char character;
+    struct fence_warning *next;
+} fence_warning;
+
+/* Fenced leaves occur in source order. Advance once, treating CRLF as one LF. */
+static const char *source_line(const char **cursor, int *current, int target)
+{
+    while (*current < target && **cursor) {
+        const char *p = *cursor;
+        while (*p && *p != '\r' && *p != '\n') {
+            ++p;
+        }
+        if (!*p) {
+            return NULL;
+        }
+        if (*p++ == '\r' && *p == '\n') {
+            ++p;
+        }
+        *cursor = p;
+        ++*current;
+    }
+    return *current == target ? *cursor : NULL;
+}
+
+/* A closer is excluded from the literal but included in the source span.
+ * Container exit can have the same span, so also check the terminal source
+ * line and ensure it was not parsed as a following block outside the fence. */
+static int fence_is_closed(cmark_node *node, int length, char character,
+    int content_lines, const char *first)
+{
+    int start = cmark_node_get_start_line(node);
+    int end = cmark_node_get_end_line(node);
+    cmark_node *anchor, *next;
+    const char *last, *run;
+    if (!first || end - start != content_lines + 1) {
+        return 0;
+    }
+    for (anchor = node; anchor; anchor = cmark_node_parent(anchor)) {
+        next = cmark_node_next(anchor);
+        if (next) {
+            if (cmark_node_get_start_line(next) <= end) {
+                return 0;
+            }
+            break;
+        }
+    }
+    last = first;
+    while (*last && *last != '\r' && *last != '\n') {
+        ++last;
+    }
+    while (last > first && (last[-1] == ' ' || last[-1] == '\t')) {
+        --last;
+    }
+    run = last;
+    while (run > first && run[-1] == character) {
+        --run;
+    }
+    return last - run >= length;
+}
+
+/* Collect diagnostics without warning while cmark owns native allocations. */
+static fence_warning *unclosed_fences(cmark_node *document, const char *markdown)
+{
+    const char *cursor = markdown;
+    int current_line = 1;
+    fence_warning *warnings = NULL, **tail = &warnings;
+    cmark_iter *iter = cmark_iter_new(document);
+    cmark_event_type event;
+    while ((event = cmark_iter_next(iter)) != CMARK_EVENT_DONE) {
+        cmark_node *node = cmark_iter_get_node(iter);
+        int length, offset, content_lines = 0;
+        char character;
+        if (event != CMARK_EVENT_ENTER) {
+            continue;
+        }
+        if (cmark_node_get_fenced(node, &length, &offset, &character)) {
+            const char *literal = cmark_node_get_literal(node);
+            for (; *literal; ++literal) {
+                content_lines += *literal == '\n';
+            }
+        } else if (!cmark_gfm_math_get_fenced(node, &length, &character,
+                &content_lines)) {
+            continue;
+        }
+        if (!fence_is_closed(node, length, character, content_lines,
+                source_line(&cursor, &current_line, cmark_node_get_end_line(node)))) {
+            fence_warning *item = (fence_warning *)mxCalloc(1, sizeof(*item));
+            item->line = cmark_node_get_start_line(node);
+            item->length = length;
+            item->character = character;
+            *tail = item;
+            tail = &item->next;
+        }
+    }
+    cmark_iter_free(iter);
+    return warnings;
+}
+
+static void warn_unclosed_fences(fence_warning *warnings)
+{
+    while (warnings) {
+        fence_warning *next = warnings->next;
+        int line = warnings->line, length = warnings->length;
+        char character = warnings->character;
+        mxFree(warnings);
+        mexWarnMsgIdAndTxt("docmaker:UnclosedCodeFence",
+            "Unclosed code fence opened at line %d. Close it with at least "
+            "%d %s on their own line, with no language name.",
+            line, length, character == '`' ? "backticks" : "tildes");
+        warnings = next;
+    }
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     char *markdown;
@@ -61,6 +177,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     size_t i;
     int input_is_string;
     int math_mode = 0;
+    fence_warning *warnings;
 
     if (nrhs < 1) {
         mexErrMsgIdAndTxt("MATLAB:narginchk:notEnoughInputs",
@@ -136,13 +253,16 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 
     cmark_parser_feed(parser, markdown, strlen(markdown));
     document = cmark_parser_finish(parser);
-    mxFree(markdown);
 
     if (document == NULL) {
         cmark_parser_free(parser);
+        mxFree(markdown);
         mexErrMsgIdAndTxt("docmaker:OperationFailed",
             "cmark-gfm was unable to parse the Markdown input.");
     }
+
+    warnings = unclosed_fences(document, markdown);
+    mxFree(markdown);
 
     html = cmark_render_html(document,
         math_mode == 3 ? DOCMAKER_OPT_MATH_STRUCTURED :
@@ -164,6 +284,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 
     if (!input_is_string) {
         plhs[0] = html_char;
+        warn_unclosed_fences(warnings);
         return;
     }
 
@@ -182,4 +303,5 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         mexErrMsgIdAndTxt("docmaker:OperationFailed",
             "Unable to allocate the MATLAB string output.");
     }
+    warn_unclosed_fences(warnings);
 }
