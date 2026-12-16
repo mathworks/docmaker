@@ -51,6 +51,26 @@ The `DocMakerTask` automatically assigns the task outputs to enable incremental 
 * The resources folder: `fullfile(doc, "resources")`
 * The search database folder: `fullfile(doc, "helpsearch-v*")`
 
+An explicit `Root` sets the location of the shared resources, XML indexes,
+and search database. HTML files are generated beside their Markdown sources.
+For example, with `docs/helptoc.md` and `docs/nested/guide.md`:
+
+```matlab
+plan("doc") = DocMakerTask("docs/nested/guide.md", "Root", "docs");
+```
+
+This task declares `docs/nested/guide.html`, `docs/info.xml`,
+`docs/helptoc.xml`, `docs/resources`, and `docs/helpsearch-v*` as outputs.
+Absolute and relative roots resolve to the same absolute output paths.
+Without `Root`, the task uses the lowest common ancestor of its sources.
+
+Explicit constructor values for `HTMLFiles`, `XMLFiles`, `Resources`, or
+`SearchIndex` override the corresponding automatic output declarations.
+These overrides affect incremental builds and cleanup; they do not change
+where the task generates files. Keep declarations consistent with the
+publishing layout. Configure `Root` and inputs when constructing the task;
+reconstruct it to derive new outputs after changing those settings.
+
 For further examples of using the task inputs, see [`docconvert`](docconvert.md), [`docrun`](docrun.md), and [`docindex`](docindex.md).
 
 ___
