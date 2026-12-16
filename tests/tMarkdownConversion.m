@@ -3,12 +3,111 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
     %
     %   Copyright 2026 The MathWorks, Inc.
 
+    properties ( Constant )
+        % Shared inputs for content and publication tests.
+        OperatorSources = struct( ...
+            'atan2', "\operatorname{atan2}(y,x)", ...
+            'variance', "\operatorname{Var}(X)", ...
+            'mse', "\operatorname{MSE}", ...
+            'compatibleAtan2', "\mathop{\mathrm{atan2}}\nolimits(y,x)", ...
+            'compatibleVariance', "\mathop{\mathrm{Var}}\nolimits(X)", ...
+            'compatibleMse', "\mathop{\mathrm{MSE}}\nolimits" )
+        LiteralCases = struct( ...
+            'openingSpace', {{"$ x$", "$ x$"}}, ...
+            'closingSpace', {{"$x $", "$x $"}}, ...
+            'closingDigit', {{"$x$2", "$x$2"}}, ...
+            'unmatchedOpening', {{"$x + y.", "$x + y."}}, ...
+            'unmatchedClosing', {{"x + y$.", "x + y$."}}, ...
+            'escapedPrices', {{"\$5, \$10.50, and \$1,234.56", ...
+                "$5, $10.50, and $1,234.56"}}, ...
+            'escapedDelimiters', {{"\$not math\$", "$not math$"}}, ...
+            'escapedSubscripts', {{"\$x_i+y_j\$", "$x_i+y_j$"}}, ...
+            'unescapedPrices', {{"$20,000 and $30,000", "$20,000 and $30,000"}} )
+    end
+
     properties ( TestParameter )
         autolinkProtocol = struct( "mailto", "mailto", "xmpp", "xmpp" );
         alphanumericPrefix = struct( "letter", "x", "digit", "1" );
+        mathMode = struct( 'off', "off", 'plain', "plain", 'typeset', "typeset" )
+        unrenderedMode = struct( 'off', "off", 'plain', "plain" )
+        operatorSource = tMarkdownConversion.OperatorSources
+        literalCase = tMarkdownConversion.LiteralCases
+        controlMode = struct( ...
+            'off', {{"off", "$2390985 and $2+2$; $x$; $x$2", 0, 1}}, ...
+            'plain', {{"plain", "$2390985 and $2+2$; $x$; $`x`$2", 0, 0}}, ...
+            'typeset', {{"typeset", "$2390985 and 2+2; x; x2", 3, 0}} )
     end
 
     methods ( Test )
+
+        function tNamedOperatorsRemainUnrendered( testCase, operatorSource, unrenderedMode )
+            doc = docmaker.md2xml( "$" + operatorSource + "$", ...
+                "MathMode", unrenderedMode );
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+
+            testCase.verifyEqual( string( paragraph.TextContent ), "$" + operatorSource + "$" )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).Length, 0 )
+            testCase.verifyEqual( doc.getElementsByTagName( "code" ).Length, 0 )
+        end
+
+        function tNamedOperatorsPreserveTypesetSource( testCase, operatorSource )
+            doc = docmaker.md2xml( "$" + operatorSource + "$", "MathMode", "typeset" );
+            span = doc.getElementsByTagName( "span" ).item( 0 );
+
+            testCase.assertNotEmpty( span )
+            testCase.verifyEqual( string( span.TextContent ), operatorSource )
+            testCase.verifyTrue( docmaker.hasclass( span, "math" ) )
+            testCase.verifyEqual( string( span.getAttribute( "data-math-style" ) ), "inline" )
+        end
+
+        function tLiteralProbesInEveryMode( testCase, literalCase, mathMode )
+            doc = docmaker.md2xml( literalCase{1}, "MathMode", mathMode );
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+
+            testCase.verifyEqual( string( paragraph.TextContent ), literalCase{2} )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).Length, 0 )
+        end
+
+        function tCurrencyAndMathControls( testCase, controlMode )
+            doc = docmaker.md2xml( "$2390985 and $2+2$; $x$; $`x`$2", "MathMode", controlMode{1} );
+            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
+
+            testCase.verifyEqual( string( paragraph.TextContent ), controlMode{2} )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).Length, controlMode{3} )
+            testCase.verifyEqual( doc.getElementsByTagName( "code" ).Length, controlMode{4} )
+        end
+
+        function tUnmatchedDollarsStayWithinParagraphs( testCase, mathMode )
+            doc = docmaker.md2xml( join( ["$x + y."; ""; "x + y$."], newline() ), ...
+                "MathMode", mathMode );
+            paragraphs = doc.getElementsByTagName( "p" );
+
+            testCase.verifyEqual( paragraphs.Length, 2 )
+            testCase.verifyEqual( string( paragraphs.item( 0 ).TextContent ), "$x + y." )
+            testCase.verifyEqual( string( paragraphs.item( 1 ).TextContent ), "x + y$." )
+            testCase.verifyEqual( doc.getElementsByTagName( "span" ).Length, 0 )
+        end
+
+        function tEscapedPricePreservesTypesetSource( testCase )
+            source = "\text{price}=\$5";
+            doc = docmaker.md2xml( "$" + source + "$", "MathMode", "typeset" );
+            span = doc.getElementsByTagName( "span" ).item( 0 );
+
+            testCase.assertNotEmpty( span )
+            testCase.verifyEqual( string( span.TextContent ), source )
+        end
+
+        function tCompactMatrixPreservesRowSeparator( testCase )
+            source = "\det\begin{pmatrix}a&b\\c&d\end{pmatrix}=ad-bc," + ...
+                newline() + "\qquad" + newline() + "A\mathbf{v}=\lambda\mathbf{v}";
+            doc = docmaker.md2xml( join( ["$$"; source; "$$"], newline() ), ...
+                "MathMode", "typeset" );
+            span = doc.getElementsByTagName( "span" ).item( 0 );
+
+            testCase.assertNotEmpty( span )
+            testCase.verifyEqual( string( span.TextContent ), newline() + source + newline() )
+            testCase.verifyEqual( string( span.getAttribute( "data-math-style" ) ), "display" )
+        end
 
         function tCmarkMexRejectsInvalidInputCount( testCase )
 
