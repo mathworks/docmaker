@@ -122,11 +122,13 @@ The task outputs (HTML and XML files, resources, and search index) are assigned 
 If you separate documentation input from output, you need a build task whose input is the source folder and output is the destination folder.
 
 ```matlab
+docin = fullfile(plan.RootFolder,"doc");
+docout = fullfile(plan.RootFolder,"tbx","docmakerdoc");
 plan("doc").Inputs = docin; % source folder, /doc
 plan("doc").Outputs = docout; % destination folder, /tbx/docmakerdoc 
 ```
 
-The build task begins as before, and then moves the generated artifacts.
+Add `docin` to your MATLAB project path so MATLAB can discover the generated `info.xml` when creating the search database. The build task begins as before, and then moves the generated artifacts.
 
 ```matlab
 function docTask(c)
@@ -136,25 +138,33 @@ docout = c.Task.Outputs.Path; % destination folder
 md = fullfile(docin,"**","*.md"); % Markdown documents
 [html,res] = docconvert(md); % convert to HTML
 docrun(html) % run code and insert output
-[xml,db] = docindex(doc); % index
-mkdir(docout) % make destination folder
-arrayfun(@movefile,html,fullfile(docout,extractAfter(html,docin))) % move HTML documents
-movefile(res,fullfile(docout,extractAfter(res,docin))) % move resources folder
-arrayfun(@movefile,xml,fullfile(docout,extractAfter(xml,docin))) % move index files
-movefile(db,fullfile(docout,extractAfter(db,docin))) % move search database folder
+[xml,db] = docindex(docin); % index before moving the generated files
+
+artifacts = [html; string(res); xml; db];
+relative = extractAfter(artifacts,docin + filesep);
+for ii = 1:numel(artifacts)
+    destination = fullfile(docout,fileparts(relative(ii)));
+    if ~isfolder(destination)
+        mkdir(destination)
+    end
+    movefile(artifacts(ii),destination,"f")
+end
 
 end 
 ```
 
-Since [`movefile`](https://www.mathworks.com/help/matlab/ref/movefile.html) is not vectorized, we need to use [`arrayfun`](https://www.mathworks.com/help/matlab/ref/arrayfun.html) :point_up:.
+The paths assigned to `docin` and `docout` are absolute. Index the generated pages in `docin` before moving them. Since [`movefile`](https://www.mathworks.com/help/matlab/ref/movefile.html) is not vectorized, the loop moves each artifact into its corresponding destination folder, creating missing parent directories. This preserves nested page paths and their relative links to resources. The `"f"` option allows existing generated files to be replaced on subsequent builds.
 
 ## Packaging the toolbox
 
-Use [`packageToolbox`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.packagetoolbox.html) with [`ToolboxOptions`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.toolboxoptions.html) to package the toolbox. If your documentation source is located under the toolbox root then you may wish to remove the source from the list of packaged files.
+In MATLAB R2023a or later, use [`packageToolbox`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.packagetoolbox.html) with [`ToolboxOptions`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.toolboxoptions.html) to package the toolbox. If your documentation source is located under the toolbox root then you may wish to remove the source from the list of packaged files.
+
+The following example runs from the project root, where `tbx` is the shipping folder. Replace the illustrative UUID with a unique identifier for your toolbox and keep that identifier unchanged between releases.
 
 ```matlab
-o = matlab.addons.toolbox.ToolboxOptions("tbx",id,...);
-o.ToolboxFiles(o.ToobloxFiles.endsWith(".md")) = []; % remove Markdown documents 
+id = "b8d06032-5f73-45f7-b9e1-cd2f4a7cb4d2"; % persistent toolbox identifier
+o = matlab.addons.toolbox.ToolboxOptions("tbx",id);
+o.ToolboxFiles(endsWith(o.ToolboxFiles,".md")) = []; % remove Markdown documents
 ```
 
 ___
