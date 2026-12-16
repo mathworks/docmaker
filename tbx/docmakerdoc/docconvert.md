@@ -99,6 +99,14 @@ sets the root folder to `mickey`, rather than the lowest common ancestor `mickey
 
 ## Details
 
+### Unclosed code fences
+
+Conversion warns with `docmaker:UnclosedCodeFence` when a fenced code block has no closing fence. This applies to every language, including `math`, and to fences without a language name. The warning identifies the opening line and the matching fence needed to close the block. Closing fences must use the same character, contain at least as many backticks or tildes as the opening fence, and have no language name.
+
+Conversion continues with Markdown's normal behavior: an unclosed fence extends to the end of the document or its enclosing list item or blockquote. Code inside the block is preserved. Close fences explicitly to avoid accidentally including later Markdown in the code passed to `docrun`.
+
+Use `warning("off","docmaker:UnclosedCodeFence")` to suppress this warning when an unclosed fence is intentional, or `warning("error","docmaker:UnclosedCodeFence")` to stop conversion instead.
+
 ### Steps
 
 The conversion consists of 7 steps:

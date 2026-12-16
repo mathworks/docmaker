@@ -13,4 +13,8 @@ cmark_syntax_extension *cmark_gfm_math_create_extension(void);
 void cmark_gfm_math_extension_ensure_registered(void);
 int cmark_gfm_math_attach(cmark_parser *parser);
 
+/* Original code-fence details retained by transformed math nodes. */
+int cmark_gfm_math_get_fenced(cmark_node *node, int *length, char *character,
+    int *content_lines);
+
 #endif

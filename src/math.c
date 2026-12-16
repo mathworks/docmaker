@@ -32,6 +32,11 @@ typedef struct {
     int body_offset;
     int body_length;
 
+    /* Original fenced-code metadata, retained before replacing math fences. */
+    int fence_length;
+    char fence_character;
+    int fence_content_lines;
+
     /* Untrimmed input for DOLLAR_BLOCK and PARAGRAPH_SOURCE. */
     cmark_strbuf source;
 
@@ -561,6 +566,14 @@ static void replace_math_block(cmark_syntax_extension *extension,
     cmark_node *paragraph = cmark_node_new_with_mem(CMARK_NODE_PARAGRAPH, parser->mem);
     cmark_node *math = literal_node(extension, parser, source, length, MATH_SOURCE, 2);
     math_data *data = (math_data *)cmark_node_get_user_data(math);
+    int fence_offset;
+    if (cmark_node_get_fenced(node, &data->fence_length, &fence_offset,
+            &data->fence_character)) {
+        const char *literal = cmark_node_get_literal(node);
+        for (; *literal; ++literal) {
+            data->fence_content_lines += *literal == '\n';
+        }
+    }
     data->body_offset = body_offset;
     data->body_length = body_length;
     copy_position(paragraph, node);
@@ -568,6 +581,22 @@ static void replace_math_block(cmark_syntax_extension *extension,
     cmark_node_append_child(paragraph, math);
     cmark_node_insert_before(node, paragraph);
     cmark_node_free(node);
+}
+
+/* Expose original fence details for diagnostics after math transformation. */
+int cmark_gfm_math_get_fenced(cmark_node *node, int *length, char *character,
+    int *content_lines)
+{
+    math_data *data;
+    if (node->user_data_free_func != free_data ||
+            (data = (math_data *)cmark_node_get_user_data(node)) == NULL ||
+            data->fence_length == 0) {
+        return 0;
+    }
+    *length = data->fence_length;
+    *character = data->fence_character;
+    *content_lines = data->fence_content_lines;
+    return 1;
 }
 
 /* Copy reference values without cleaning already-decoded URLs a second time. */
