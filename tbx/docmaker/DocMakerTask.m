@@ -64,22 +64,29 @@ classdef DocMakerTask < matlab.buildtool.Task
             % Assign the markdown files (the task input).
             task.MarkdownFiles = [markdownFiles{:}];
 
+            % Apply configuration before deriving the task outputs.
+            task.Description = ...
+                "Generate toolbox documentation using DocMaker";
+            outputs = ["HTMLFiles", "XMLFiles", ...
+                "Resources", "SearchIndex"];
+
+            % First assign the non-output task properties.
+            props = string( fieldnames( namedArgs ).' );
+            for prop = props(~ismember( props, outputs ))
+                task.(prop) = namedArgs.(prop);
+            end % for
+
             % Derive the task outputs.
 
             % HTML files.
-            md = docmaker.dir( markdownFiles{:} );
+            md = docmaker.dir( task.MarkdownFiles.paths() );
             [~, name] = fileparts( string( {md.name} ) );
             mdFolders = string( {md.folder} );
             html = fullfile( mdFolders, name + ".html" );
             task.HTMLFiles = html;
 
             % Root folder.
-            if ~isempty( task.Root )
-                rootInfo = dir( task.Root );
-                root = rootInfo(1).folder;
-            else
-                root = docmaker.superfolder( md.folder );
-            end % if
+            root = resolveRoot( md, task.Root );
 
             % XML files.
             task.XMLFiles = fullfile( root, ["info.xml", "helptoc.xml"] );
@@ -90,13 +97,8 @@ classdef DocMakerTask < matlab.buildtool.Task
             % Search index.
             task.SearchIndex = fullfile( root, "helpsearch-v*" );
 
-            % Add the task metadata.
-            task.Description = ...
-                "Generate toolbox documentation using DocMaker";
-
-            % Assign any user-specified properties.
-            props = string( fieldnames( namedArgs ).' );
-            for prop = props
+            % Explicit output declarations override the derived defaults.
+            for prop = props(ismember( props, outputs ))
                 task.(prop) = namedArgs.(prop);
             end % for
 
@@ -117,6 +119,8 @@ classdef DocMakerTask < matlab.buildtool.Task
             % * Create info.xml and helptoc.xml from helptoc.md
 
             % Prepare docconvert argument list.
+            md = docmaker.dir( task.MarkdownFiles.paths() );
+            root = resolveRoot( md, task.Root );
             convertArgs = {};
             if ~isempty( task.Stylesheets )
                 convertArgs = {"Stylesheets", task.Stylesheets};
@@ -126,12 +130,9 @@ classdef DocMakerTask < matlab.buildtool.Task
                 convertArgs = [convertArgs, {"Scripts", task.Scripts}];
             end % if
 
-            if ~isempty( task.Root )
-                convertArgs = [convertArgs, {"Root", task.Root}];
-            end % if
-
             % Convert Markdown to HTML.
             html = docconvert( task.MarkdownFiles.paths(), ...
+                "Root", root, ...
                 "Theme", task.Theme, ...
                 "MathMode", task.MathMode, ...
                 convertArgs{:} );
@@ -145,14 +146,7 @@ classdef DocMakerTask < matlab.buildtool.Task
             fprintf( 1, "** Inserted MATLAB output into doc\n" )
 
             % Build the documentation search index.
-            if ~isempty( task.Root )
-                pRoot = task.Root;
-            else
-                sMd = docmaker.dir( task.MarkdownFiles.paths() );
-                pMd = reshape( {sMd.folder}, size( sMd ) );
-                pRoot = docmaker.superfolder( pMd{:} );
-            end % if
-            docindex( pRoot )
+            docindex( root )
             fprintf( 1, "** Indexed doc\n" )
 
         end % buildDoc
@@ -160,3 +154,28 @@ classdef DocMakerTask < matlab.buildtool.Task
     end % methods ( TaskAction )
 
 end % classdef
+
+function root = resolveRoot( md, configuredRoot )
+%resolveRoot  Resolve the publishing root using docconvert's rules.
+
+arguments ( Input )
+    md(:, 1) struct
+    configuredRoot(1, :) string {mustBeFolder, mustBeScalarOrEmpty}
+end
+
+arguments ( Output )
+    root(1, :) string {mustBeScalarOrEmpty}
+end
+
+folders = reshape( {md.folder}, size( md ) );
+if ~isempty( configuredRoot )
+    rootInfo = dir( configuredRoot );
+    root = string( rootInfo(1).folder );
+    assert( isequal( docmaker.superfolder( root, folders{:} ), root ), ...
+        "docmaker:InvalidValue", ...
+        "Markdown documents must be under folder %s.", root )
+else
+    root = string( docmaker.superfolder( folders{:} ) );
+end % if
+
+end % resolveRoot
