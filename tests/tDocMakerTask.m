@@ -223,6 +223,14 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         function tIncrementalBuildAndCleanUseDeclaredOutputs( testCase )
 
+            % Keep nested builds separate from outer CI summary reporting.
+            pluginsVariable = ...
+                "MW_MATLAB_BUILDTOOL_DEFAULT_PLUGINS_FCN_OVERRIDE";
+            pluginsOverride = getenv( pluginsVariable );
+            restorePlugins = onCleanup( ...
+                @() setenv( pluginsVariable, pluginsOverride ) );
+            setenv( pluginsVariable, "" )
+
             [root, md] = createNestedDocs( testCase );
             buildFile = fullfile( fileparts( root ), "buildfile.m" );
             source = [ ...
