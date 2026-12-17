@@ -21,7 +21,12 @@ classdef tAutomationExamples < matlab.unittest.TestCase
             testCase.createInputs( root )
             testCase.applyFixture( matlab.unittest.fixtures.PathFixture( fullfile( root, "doc" ) ) );
 
-            buildtool( "-buildFile", buildFile, "doc" )
+            % Avoid sharing the outer CI build's summary plugin state.
+            plan = matlab.buildtool.Plan.load( buildFile );
+            runner = matlab.buildtool.BuildRunner.withTextOutput();
+            result = runner.run( plan, "doc" );
+            testCase.assertFalse( result.Failed, ...
+                "The initial documentation build must succeed." )
 
             testCase.verifyArtifacts( root )
             testCase.verifyPackaging( root, packageSnippet )
@@ -29,7 +34,9 @@ classdef tAutomationExamples < matlab.unittest.TestCase
             % Rebuild into existing folders to catch accidental nesting.
             writelines( ["# Updated nested guide"; "[Home](../index.md)"], ...
                 fullfile( root, "doc", "nested", "guide.md" ) )
-            buildtool( "-buildFile", buildFile, "doc" )
+            result = runner.run( plan, "doc" );
+            testCase.assertFalse( result.Failed, ...
+                "The documentation rebuild must succeed." )
             testCase.verifyArtifacts( root )
             nestedHtml = fileread( fullfile( root, "tbx", "docmakerdoc", "nested", "guide.html" ) );
             testCase.verifySubstring( nestedHtml, "Updated nested guide" )
