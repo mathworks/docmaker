@@ -5,8 +5,9 @@ classdef tAutomationExamples < matlab.unittest.TestCase
 
     methods ( Test )
         function tAlternativeLayoutAndPackaging( testCase )
-            testCase.assumeTrue( ~isMATLABReleaseOlderThan( "R2022b" ), ...
-                "The build tool and temporary help indexing require R2022b or later." )
+            testCase.assumeTrue( ~isMATLABReleaseOlderThan( "R2023a" ), ...
+                "Task inputs, outputs, and packaging require " + ...
+                "R2023a or later." )
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.WorkingFolderFixture() );
             root = string( fixture.Folder );
@@ -107,10 +108,6 @@ classdef tAutomationExamples < matlab.unittest.TestCase
         end
 
         function verifyPackaging( testCase, root, snippet )
-            if isMATLABReleaseOlderThan( "R2023a" )
-                testCase.log( 1, "ToolboxOptions requires R2023a; packaging check omitted." )
-                return
-            end
             writelines( ["function o = guidePackaging()"; snippet; "end"], ...
                 fullfile( root, "guidePackaging.m" ) )
             options = guidePackaging();

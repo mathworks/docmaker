@@ -74,6 +74,8 @@ with Markdown documents in `doc` and generated HTML documents, index files and o
 
 ## Generating documentation
 
+The following examples require MATLAB R2023a or later for build task `Inputs` and `Outputs` and incremental builds.
+
 Create a build task `docTask` to generate the documentation. The input is the documentation root folder. The outputs are the HTML documents, resources folder, index files, and search database folder generated.
 
 ```matlab
