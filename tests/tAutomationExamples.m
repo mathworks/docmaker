@@ -23,7 +23,7 @@ classdef tAutomationExamples < matlab.unittest.TestCase
                 "resources", "resources" ) ) )
         end
 
-        function tPackaging( testCase )
+        function tPackagingFileSelection( testCase )
             testCase.assumeTrue( ~isMATLABReleaseOlderThan( "R2023a" ), ...
                 "ToolboxOptions requires R2023a or later." )
             [root,guide] = testCase.buildExample();
@@ -92,7 +92,9 @@ classdef tAutomationExamples < matlab.unittest.TestCase
             docout = fullfile( root, "tbx", "xyzdoc" );
             files = fullfile( docout, ["index.html"; "nested/guide.html"; ...
                 "helptoc.html"; "info.xml"; "helptoc.xml"; "resources/github-markdown.css"] );
-            testCase.assertTrue( all( isfile( files ) ) )
+            missing = files(~isfile( files ));
+            testCase.assertTrue( isempty( missing ), ...
+                "Missing generated artifacts: " + strjoin( missing, ", " ) )
             testCase.verifySubstring( fileread( files(1) ), "answer: 42" )
             testCase.verifySubstring( fileread( files(1) ), "highlight-output-matlab" )
             search = dir( fullfile( docout, "helpsearch-v*" ) );
@@ -104,15 +106,20 @@ classdef tAutomationExamples < matlab.unittest.TestCase
 
             parser = matlab.io.xml.dom.Parser();
             parser.Configuration.AllowDoctype = true;
-            for ii = 1:2
-                doc = parser.parseFile( files(ii) );
+            htmlFiles = dir( fullfile( docout, "**", "*.html" ) );
+            htmlFiles = fullfile( string( {htmlFiles.folder} ), ...
+                string( {htmlFiles.name} ) );
+            for htmlFile = htmlFiles
+                doc = parser.parseFile( htmlFile );
                 for tag = ["a", "link", "script"]
                     attribute = "href";
                     if tag == "script", attribute = "src"; end
                     nodes = doc.getElementsByTagName( tag );
                     for jj = 0:nodes.Length-1
                         target = string( nodes.item( jj ).getAttribute( attribute ) );
-                        testCase.verifyTrue( isfile( fullfile( fileparts( files(ii) ), target ) ), target )
+                        testCase.verifyTrue( ...
+                            isfile( fullfile( fileparts( htmlFile ), target ) ), ...
+                            "Broken link in " + htmlFile + ": " + target )
                     end
                 end
             end
