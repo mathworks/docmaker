@@ -4,10 +4,45 @@ classdef tAutomationExamples < matlab.unittest.TestCase
     %   Copyright 2026 The MathWorks, Inc.
 
     methods ( Test )
-        function tAlternativeLayoutAndPackaging( testCase )
+        function tAlternativeLayout( testCase )
             testCase.assumeTrue( ~isMATLABReleaseOlderThan( "R2023a" ), ...
-                "Task inputs, outputs, and packaging require " + ...
-                "R2023a or later." )
+                "Build task inputs and outputs require R2023a or later." )
+            [root,~,plan,runner] = testCase.buildExample();
+            testCase.verifyArtifacts( root )
+
+            % Rebuild into existing folders to catch accidental nesting.
+            writelines( ["# Updated nested guide"; "[Home](../index.md)"], ...
+                fullfile( root, "doc", "nested", "guide.md" ) )
+            result = runner.run( plan, "doc" );
+            testCase.assertFalse( result.Failed, ...
+                "The documentation rebuild must succeed." )
+            testCase.verifyArtifacts( root )
+            nestedHtml = fileread( fullfile( root, "tbx", "xyzdoc", "nested", "guide.html" ) );
+            testCase.verifySubstring( nestedHtml, "Updated nested guide" )
+            testCase.verifyFalse( isfolder( fullfile( root, "tbx", "xyzdoc", ...
+                "resources", "resources" ) ) )
+        end
+
+        function tPackaging( testCase )
+            testCase.assumeTrue( ~isMATLABReleaseOlderThan( "R2023a" ), ...
+                "ToolboxOptions requires R2023a or later." )
+            [root,guide] = testCase.buildExample();
+            snippet = testCase.extractSnippet( guide, 'matlab.addons.toolbox.ToolboxOptions' );
+            writelines( ["function o = guidePackaging(id)"; snippet; "end"], ...
+                fullfile( root, "guidePackaging.m" ) )
+            options = guidePackaging( "b8d06032-5f73-45f7-b9e1-cd2f4a7cb4d2" );
+            packaged = string( options.ToolboxFiles );
+            testCase.verifyFalse( any( endsWith( packaged, ".md" ) ) )
+            expected = fullfile( root, "tbx", ["xyz/example.m"; "xyzdoc/index.html"; ...
+                "xyzdoc/nested/guide.html"; "xyzdoc/info.xml"; ...
+                "xyzdoc/helptoc.xml"; "xyzdoc/resources/github-markdown.css"] );
+            testCase.verifyTrue( all( ismember( expected, packaged ) ) )
+            testCase.verifyTrue( any( contains( packaged, "helpsearch-v" ) ) )
+        end
+    end
+
+    methods ( Access = private )
+        function [root,guide,plan,runner] = buildExample( testCase )
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.WorkingFolderFixture() );
             root = string( fixture.Folder );
@@ -15,10 +50,10 @@ classdef tAutomationExamples < matlab.unittest.TestCase
             guide = fileread( fullfile( repo, "tbx", "docmakerdoc", "automation.md" ) );
             planSnippet = testCase.extractSnippet( guide, 'plan("doc").Inputs = docin' );
             taskSnippet = testCase.extractSnippet( guide, 'docin = c.Task.Inputs.Path' );
-            packageSnippet = testCase.extractSnippet( guide, 'matlab.addons.toolbox.ToolboxOptions' );
             buildFile = fullfile( root, "guideBuild.m" );
             writelines( ["function plan = guideBuild()"; ...
-                "plan = buildplan(localfunctions);"; planSnippet; "end"; taskSnippet], buildFile )
+                "plan = buildplan(localfunctions);"; ...
+                planSnippet; "end"; taskSnippet], buildFile )
             testCase.createInputs( root )
             testCase.applyFixture( matlab.unittest.fixtures.PathFixture( fullfile( root, "doc" ) ) );
 
@@ -28,25 +63,8 @@ classdef tAutomationExamples < matlab.unittest.TestCase
             result = runner.run( plan, "doc" );
             testCase.assertFalse( result.Failed, ...
                 "The initial documentation build must succeed." )
-
-            testCase.verifyArtifacts( root )
-            testCase.verifyPackaging( root, packageSnippet )
-
-            % Rebuild into existing folders to catch accidental nesting.
-            writelines( ["# Updated nested guide"; "[Home](../index.md)"], ...
-                fullfile( root, "doc", "nested", "guide.md" ) )
-            result = runner.run( plan, "doc" );
-            testCase.assertFalse( result.Failed, ...
-                "The documentation rebuild must succeed." )
-            testCase.verifyArtifacts( root )
-            nestedHtml = fileread( fullfile( root, "tbx", "docmakerdoc", "nested", "guide.html" ) );
-            testCase.verifySubstring( nestedHtml, "Updated nested guide" )
-            testCase.verifyFalse( isfolder( fullfile( root, "tbx", "docmakerdoc", ...
-                "resources", "resources" ) ) )
         end
-    end
 
-    methods ( Access = private )
         function snippet = extractSnippet( testCase, guide, marker )
             tokens = regexp( guide, '(?s)```matlab\r?\n(.*?)\r?\n```', 'tokens' );
             snippets = string( cellfun( @(t)t{1}, tokens, "UniformOutput", false ) );
@@ -57,21 +75,21 @@ classdef tAutomationExamples < matlab.unittest.TestCase
 
         function createInputs( ~, root )
             mkdir( fullfile( root, "doc", "nested" ) )
-            mkdir( fullfile( root, "tbx" ) )
-            writelines( ["# Example"; ""; "[Nested](nested/guide.md)"; ""; ...
+            mkdir( fullfile( root, "tbx", "xyz" ) )
+            writelines( ["# XYZ Toolbox"; ""; "[Nested](nested/guide.md)"; ""; ...
                 "```matlab"; "fprintf(""answer: %d"",6*7)"; "```"], ...
                 fullfile( root, "doc", "index.md" ) )
             writelines( ["# Nested guide"; "[Home](../index.md)"], ...
                 fullfile( root, "doc", "nested", "guide.md" ) )
-            writelines( ["# Example Toolbox"; ""; "* [Home](index.md)"; ...
+            writelines( ["# XYZ Toolbox"; ""; "* [Home](index.md)"; ...
                 "  * [Nested](nested/guide.md)"], fullfile( root, "doc", "helptoc.md" ) )
-            writelines( "# Toolbox source", fullfile( root, "tbx", "README.md" ) )
+            writelines( "# XYZ Toolbox source", fullfile( root, "tbx", "README.md" ) )
             writelines( ["function value = example()"; "value = 42;"; "end"], ...
-                fullfile( root, "tbx", "example.m" ) )
+                fullfile( root, "tbx", "xyz", "example.m" ) )
         end
 
         function verifyArtifacts( testCase, root )
-            docout = fullfile( root, "tbx", "docmakerdoc" );
+            docout = fullfile( root, "tbx", "xyzdoc" );
             files = fullfile( docout, ["index.html"; "nested/guide.html"; ...
                 "helptoc.html"; "info.xml"; "helptoc.xml"; "resources/github-markdown.css"] );
             testCase.assertTrue( all( isfile( files ) ) )
@@ -105,19 +123,6 @@ classdef tAutomationExamples < matlab.unittest.TestCase
                 target = string( items.item( ii ).getAttribute( "target" ) );
                 testCase.verifyTrue( isfile( fullfile( docout, target ) ), target )
             end
-        end
-
-        function verifyPackaging( testCase, root, snippet )
-            writelines( ["function o = guidePackaging()"; snippet; "end"], ...
-                fullfile( root, "guidePackaging.m" ) )
-            options = guidePackaging();
-            packaged = string( options.ToolboxFiles );
-            testCase.verifyFalse( any( endsWith( packaged, ".md" ) ) )
-            expected = fullfile( root, "tbx", ["example.m"; "docmakerdoc/index.html"; ...
-                "docmakerdoc/nested/guide.html"; "docmakerdoc/info.xml"; ...
-                "docmakerdoc/helptoc.xml"; "docmakerdoc/resources/github-markdown.css"] );
-            testCase.verifyTrue( all( ismember( expected, packaged ) ) )
-            testCase.verifyTrue( any( contains( packaged, "helpsearch-v" ) ) )
         end
     end
 end
