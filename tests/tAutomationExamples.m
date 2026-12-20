@@ -57,7 +57,22 @@ classdef tAutomationExamples < matlab.unittest.TestCase
             testCase.createInputs( root )
             testCase.applyFixture( matlab.unittest.fixtures.PathFixture( fullfile( root, "doc" ) ) );
 
-            % Avoid sharing the outer CI build's summary plugin state.
+            % This test verifies the buildfile shown in the guide, but the
+            % test itself runs from the repository buildfile's "test" task
+            % (buildtool('test')), including in CI. Calling buildtool here
+            % would therefore run the example buildfile from inside another
+            % active build. The nested build can interfere with the outer
+            % build's summary plugin state.
+            %
+            % The workaround is to load the example plan and run it directly
+            % with the lower-level BuildRunner API, instead of invoking
+            % buildtool inside the test. This avoids interference with the
+            % outer build's summary plugin state. The returned result also
+            % lets the test report a normal assertion if the task fails.
+            %
+            % BuildRunner is unsupported and may change or be removed in a
+            % future release. Revisit this when a supported way to isolate
+            % nested builds is available.
             plan = matlab.buildtool.Plan.load( buildFile );
             runner = matlab.buildtool.BuildRunner.withTextOutput();
             result = runner.run( plan, "doc" );
