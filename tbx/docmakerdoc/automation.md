@@ -64,9 +64,9 @@ tbx/xyzdoc/helpsearch-v*
 
 ## Generating documentation
 
-The following examples require MATLAB R2023a or later for build task `Inputs` and `Outputs` and incremental builds.
+### Incremental build (from R2023a)
 
-Create a build task `docTask` to generate the documentation. The input is the documentation root folder. The outputs are the HTML documents, resources folder, index files, and search database folder generated.
+Create a build task `docTask` to generate the documentation. The input is the documentation root folder. The outputs are the generated HTML documents, resources folder, index files, and search database folder. In `buildfile`, configure the task's inputs and outputs:
 
 ```matlab
 plan("doc").Inputs = doc; % source folder, /tbx/xyzdoc
@@ -77,7 +77,7 @@ plan("doc").Outputs = [...
     fullfile(doc,"helpsearch-v*")]; % search database folder 
 ```
 
-The task calls `docconvert`, `docrun` and `docindex` in turn:
+The task function calls `docconvert`, `docrun` and `docindex` in turn:
 
 ```matlab
 function docTask(c)
@@ -91,25 +91,26 @@ docindex(doc) % index
 end % docTask 
 ```
 
-The task will be skipped if the input and output have not changed since the last successful run. Furthermore `buildtool clean` will remove generated artifacts, without the need to call `docdelete` explicitly.
+The task is skipped if its inputs and outputs have not changed since the last successful run. From R2023b, you can also set up a `CleanTask` so that `buildtool clean` removes the generated artifacts without calling `docdelete`.
 
-In MATLAB R2025a or later, you can use the provided [`DocMakerTask`](DocMakerTask.md) to simplify this process, without the need to write a task function. This task works in the same way as the steps above.
+### DocMaker task (R2025a onwards)
+
+From R2025a, you can use the provided [`DocMakerTask`](DocMakerTask.md) without the need to write a task function:
 
 ```matlab
 md = fullfile(doc,"**","*.md"); % Markdown documents
 plan("doc") = DocMakerTask(md); 
 ```
 
-The `DocMakerTask` accepts the same input arguments as [`docconvert`](docconvert.md) and [`docrun`](docrun.md), e.g.,
+`DocMakerTask` accepts the same input arguments as [`docconvert`](docconvert.md) and [`docrun`](docrun.md), for example:
 
 ```matlab
 plan("doc") = DocMakerTask(md,"Theme","light","FigureTheme","light","FigureSize",[600,400]); 
 ```
-The task outputs (HTML and XML files, resources, and search index) are assigned automatically to enable incremental builds.
 
 ## Packaging the toolbox
 
-In MATLAB R2023a or later, use [`packageToolbox`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.packagetoolbox.html) with [`ToolboxOptions`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.toolboxoptions.html) to package the toolbox. If your documentation source is located under the toolbox root then you may wish to remove the source from the list of packaged files.
+In R2023a or later, use [`packageToolbox`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.packagetoolbox.html) with [`ToolboxOptions`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.toolboxoptions.html) to package the toolbox. If your documentation source is located under the toolbox root then you may wish to remove the source from the list of packaged files.
 
 The following example runs from the project root, where `tbx` is the shipping folder. Use a unique identifier for your toolbox and keep that identifier unchanged between releases.
 
