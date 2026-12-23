@@ -49,35 +49,45 @@ arguments
         options.MathMode, ["off", "plain", "typeset"] )} = "off"
 end
 
-% Initialize output
-oFiles = strings( 0, 1 );
+% Combine inputs
+md = reshape( [strings(1,0), md{:}], [], 1 );
+
+% Find documents
+sMd = docmaker.dir( md );
+
+% Handle degenerate case
+if isempty( sMd )
+    if nargout > 0
+        varargout = {strings( size( sMd ) ), ""};
+    end
+    return
+end
 
 % Check documents
-md = [strings(1,0), md{:}];
-sMd = docmaker.dir( md );
-assert( all( docmaker.extensions( sMd ) == ".md" ), ...
+fMd = fullfile( {sMd.folder}, {sMd.name} ); % recompose
+fMd = string( reshape( fMd, [], 1 ) ); % normalize
+[pMd, nMd, eMd] = fileparts( fMd ); % decompose
+assert( all( eMd == ".md" ), ... % check
     "docmaker:InvalidValue", ...
     "Markdown documents must all have extension .md." )
-if isempty( sMd ), return, end
 
 % Check root
-pMd = reshape( {sMd.folder}, size( sMd ) );
 if isfield( options, "Root" ) % specified
     [~, aRoot] = fileattrib( options.Root );
     pRoot = string( aRoot.Name ); % absolute path
-    assert( docmaker.superfolder( pRoot, pMd ) == pRoot, ...
+    assert( docmaker.superfolder( pRoot, pMd ) == pRoot, ... % under
         "docmaker:InvalidValue", ...
         "Markdown documents must be under folder %s.", pRoot )
 else % inferred
     pRoot = docmaker.superfolder( pMd );
-    assert( pRoot ~= "", ...
+    assert( pRoot ~= "", ... % common
         "docmaker:InvalidValue", ...
         "Markdown documents must be under a common folder." )
 end
 
 % Folders
-pTem = fullfile( fileparts( mfilename( 'fullpath' ) ), 'resources' );
-pRez = fullfile( pRoot, 'resources' );
+pTem = fullfile( fileparts( mfilename( "fullpath" ) ), "resources" );
+pRez = fullfile( pRoot, "resources" );
 if ~isfolder( pRez ), mkdir( pRez ), end
 
 % Find stylesheets
@@ -87,89 +97,97 @@ switch options.Theme
     otherwise
         nGmd = "github-markdown-" + options.Theme + ".css";
 end
-sBaseCss = docmaker.dir( fullfile( pTem, [nGmd "matlaby.css" "copycode.css"] ) );
-sMathCss = docmaker.dir( fullfile( pTem, "katex.min.css" ) );
+fBaseCss = fullfile( pTem, [nGmd; "matlaby.css"; "copycode.css"] );
+fMathCss = fullfile( pTem, "katex.min.css" );
 if isfield( options, "Stylesheets" )
-    sUserCss = docmaker.dir( options.Stylesheets );
-    assert( all( docmaker.extensions( sUserCss ) == ".css" ), ...
+    sUserCss = docmaker.dir( options.Stylesheets ); % find
+    fUserCss = fullfile( {sUserCss.folder}, {sUserCss.name} ); % recompose
+    fUserCss = string( reshape( fUserCss, [], 1 ) ); % normalize
+    [~, ~, eUserCss] = fileparts( fUserCss ); % decompose
+    assert( all( eUserCss == ".css" ), ... % check
         "docmaker:InvalidValue", ...
         "Stylesheets must all have extension .css." )
 else
-    sUserCss = docmaker.dir(); % empty
+    fUserCss = strings( 0, 1 ); % empty
 end
 
 % Find scripts
-sBaseJs = docmaker.dir( fullfile( pTem, "copycode.js" ) );
-sMathJs = docmaker.dir( fullfile( pTem, ["katex.min.js", "katex-render.js"] ) );
+fBaseJs = fullfile( pTem, "copycode.js" );
+fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
 if isfield( options, "Scripts" )
-    sUserJs = docmaker.dir( options.Scripts );
-    assert( all( docmaker.extensions( sUserJs ) == ".js" ), ...
+    sUserJs = docmaker.dir( options.Scripts ); % find
+    fUserJs = fullfile( {sUserJs.folder}, {sUserJs.name} ); % recompose
+    fUserJs = string( reshape( fUserJs, [], 1 ) ); % normalize
+    [~, ~, eUserJs] = fileparts( fUserJs ); % decompose
+    assert( all( eUserJs == ".js" ), ...
         "docmaker:InvalidValue", ...
         "Scripts must all have extension .js." )
 else
-    sUserJs = docmaker.dir(); % empty
+    fUserJs = strings( 0, 1 ); % empty
 end
 
+% Find fonts
+sMathFont = dir( fullfile( pTem, "fonts" ) );
+sMathFont([sMathFont.isdir]) = []; % remove folders
+fMathFont = fullfile( {sMathFont.folder}, {sMathFont.name} ); % recompose
+fMathFont = string( reshape( fMathFont, [], 1 ) ); % normalize
+
 % Find other files
-sBaseFiles = docmaker.dir( fullfile( pTem, "github-markdown-css.rights" ) );
-sUserFiles = docmaker.dir(); % empty
-sMathFiles = docmaker.dir( fullfile( pTem, "katex.rights" ) );
-fMathFolder = fullfile( pTem, "fonts" );
+fBaseRights = fullfile( pTem, "github-markdown-css.rights" );
+fMathRights = fullfile( pTem, "katex.rights" );
 
 % Copy stylesheets
-copy( sBaseCss, pRez )
-copy( sUserCss, pRez )
+copyfiles( fBaseCss, pRez )
+copyfiles( fUserCss, pRez )
 
 % Copy scripts
-copy( sBaseJs, pRez )
-copy( sUserJs, pRez )
+copyfiles( fBaseJs, pRez )
+copyfiles( fUserJs, pRez )
 
 % Copy other files
-copy( sBaseFiles, pRez )
-copy( sUserFiles, pRez )
+copyfiles( fBaseRights, pRez )
 
 % Publish
 anyHasMath = false; % flag, initialize
 writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
+fHtml = fullfile( pMd, nMd + ".html" );
 for ii = 1:numel( sMd ) % loop over files
 
     % Convert Markdown to XML
-    fMd = fullfile( sMd(ii).folder, sMd(ii).name );
-    [pMd, nMd, ~] = fileparts( fMd );
-    fHtml = fullfile( pMd, nMd + ".html" );
-    xml = docmaker.md2xml( fileread( fMd ), ...
+    xml = docmaker.md2xml( fileread( fMd(ii) ), ...
         "MathMode", options.MathMode );
 
     % Has typeset math?
     hasMath = options.MathMode == "typeset" && containsMath( xml );
 
-    % Copy math resources, not more than once
+    % Copy math resources, but only once
     if hasMath && ~anyHasMath
-        copy( sMathCss, pRez )
-        copy( sMathJs, pRez )
-        copy( sMathFiles, pRez )
-        copyfile( fMathFolder, fullfile( pRez, "fonts" ) )
-        fprintf( 1, "[+] %s\n", fullfile( pRez, "fonts" ) );
+        copyfiles( fMathCss, pRez )
+        copyfiles( fMathJs, pRez )
+        copyfiles( fMathRights, pRez )
+        pRezFont = fullfile( pRez, "fonts" );
+        if ~isfolder( pRezFont ), mkdir( pRezFont ), end
+        copyfiles( fMathFont, pRezFont )
         anyHasMath = true; % not again
     end
 
-    % Select resources for this page.
+    % Select resources for this page
     if hasMath
-        % User resources follow base and math resources.
-        pageCss = docmaker.dir( sBaseCss, sMathCss, sUserCss );
-        pageJs = docmaker.dir( sBaseJs, sMathJs, sUserJs );
+        fCss = [fBaseCss; fMathCss; fUserCss];
+        fJs = [fBaseJs; fMathJs; fUserJs];
     else
-        pageCss = docmaker.dir( sBaseCss, sUserCss );
-        pageJs = docmaker.dir( sBaseJs, sUserJs );
+        fCss = [fBaseCss; fUserCss];
+        fJs = [fBaseJs; fUserJs];
     end
+    fCss = unique( fCss, "stable" );
+    fJs = unique( fJs, "stable" );
 
     % Write XML to file
-    doc = convert( xml, fMd, pRez, pageCss, pageJs );
-    writer.writeToFile( doc, fHtml, "utf-8" )
-    fprintf( 1, "[+] %s\n", fHtml );
-    oFiles(end+1,:) = fHtml; %#ok<AGROW> % collect output
+    doc = convert( xml, fMd(ii), pRez, fCss, fJs );
+    writer.writeToFile( doc, fHtml(ii), "utf-8" )
+    fprintf( 1, "[+] %s\n", fHtml(ii) );
 
 end
 
@@ -183,7 +201,7 @@ end % if
 
 % Return output
 if nargout > 0
-    varargout = {oFiles, pRez};
+    varargout = {fHtml, pRez};
 end
 
 end % docconvert
@@ -208,12 +226,12 @@ end
 
 end % containsMath
 
-function doc = convert( xml, fMd, pRez, sCss, sJs )
+function doc = convert( xml, fMd, pRez, fCss, fJs )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%   convert(xml,md,res,css,js) assembles converted XML into an HTML
-%   document.  css and js are dir structs for resources copied to the
-%   folder res, included with paths relative to md.
+%   doc = convert(xml,md,res,css,js) assembles an HTML document from xml.
+%   css and js are source paths to resources copied to res. The links to
+%   these copies are relative to the folder containing md.
 
 pMd = fileparts( fMd );
 
@@ -251,8 +269,9 @@ if ~isempty( h1 )
 end
 
 % Add stylesheets
-for ii = 1:numel( sCss )
-    rCss = relpath( pMd, fullfile( pRez, sCss(ii).name ) );
+[~, nCss, eCss] = fileparts( fCss );
+for ii = 1:numel( fCss )
+    rCss = relpath( pMd, fullfile( pRez, nCss(ii) + eCss(ii) ) );
     rCss = strrep( rCss, filesep, "/" );
     link = createElement( doc, "link" );
     link.setAttribute( "rel", "stylesheet" );
@@ -286,8 +305,9 @@ for ii = 1:numel( anchors )
 end
 
 % Add scripts
-for ii = 1:numel( sJs )
-    rJs = relpath( pMd, fullfile( pRez, sJs(ii).name ) );
+[~, nJs, eJs] = fileparts( fJs );
+for ii = 1:numel( fJs )
+    rJs = relpath( pMd, fullfile( pRez, nJs(ii) + eJs(ii) ) );
     rJs = strrep( rJs, filesep, "/" );
     script = createElement( doc, "script" );
     script.setAttribute( "src", rJs );
@@ -334,16 +354,21 @@ end
 
 end % relpath
 
-function copy( sFiles, folder )
-%copy  Copy files to folder
+function copyfiles( f, p )
+%copyfiles  Copy files to folder
 %
-%   copy(sFiles,folder) copies the files in the dir struct sFiles to the
-%   destination folder, reporting each copied file. An empty sFiles copies
-%   nothing.
+%   copyfiles(f,p) copies the files in f to the existing folder p and
+%   reports each copy. Specify f as a column of file path strings.
 
-for ii = 1:numel( sFiles )
-    copyfile( fullfile( sFiles(ii).folder, sFiles(ii).name ), folder )
-    fprintf( 1, "[+] %s\n", fullfile( folder, sFiles(ii).name ) );
+arguments
+    f (:,1) string {mustBeFile}
+    p (1,1) string {mustBeFolder}
 end
 
-end % copy
+[~, n, e] = fileparts( f );
+for ii = 1:numel( f )
+    copyfile( f(ii), p )
+    fprintf( 1, "[+] %s\n", fullfile( p, n(ii) + e(ii) ) );
+end
+
+end % copyfiles
