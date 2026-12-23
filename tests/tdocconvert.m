@@ -16,6 +16,10 @@ classdef tdocconvert < matlab.unittest.TestCase
     end
 
     properties ( TestParameter )
+        emptySelection = struct( ...
+            'noInputs', @(~){}, ...
+            'emptyArray', @(~){strings( 0, 1 )}, ...
+            'unmatchedWildcard', @(folder){fullfile( folder, "*.md" )} )
         noMath = struct( ...
             'prose', "# Ordinary page" + newline() + "Some text.", ...
             'currency', "$20,000 and $30,000", ...
@@ -37,6 +41,22 @@ classdef tdocconvert < matlab.unittest.TestCase
     end % properties ( TestParameter )
 
     methods ( Test )
+
+        function tEmptySelection( testCase, emptySelection )
+            args = emptySelection( testCase.Folder );
+
+            docconvert( args{:} );
+            html = docconvert( args{:} );
+            [htmlWithRoot, resources] = docconvert( args{:}, ...
+                "Root", testCase.Folder );
+
+            testCase.verifyEqual( html, strings( 0, 1 ) )
+            testCase.verifyEqual( htmlWithRoot, strings( 0, 1 ) )
+            testCase.verifyEqual( resources, "" )
+            listing = dir( testCase.Folder );
+            names = string( {listing.name} );
+            testCase.verifyEmpty( setdiff( names, [".", ".."] ) )
+        end % tEmptySelection
 
         function tLiteralBatchSkipsKaTeX( testCase, mathMode )
             examples = struct2cell( tMarkdownConversion.LiteralCases );
