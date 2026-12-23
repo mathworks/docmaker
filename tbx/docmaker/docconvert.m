@@ -61,14 +61,17 @@ if isempty( sMd ), return, end
 
 % Check root
 pMd = reshape( {sMd.folder}, size( sMd ) );
-if isfield( options, "Root" )
-    sRoot = dir( options.Root );
-    pRoot = sRoot(1).folder; % absolute path
-    assert( isequal( docmaker.superfolder( pRoot, pMd{:} ), pRoot ), ...
+if isfield( options, "Root" ) % specified
+    [~, aRoot] = fileattrib( options.Root );
+    pRoot = string( aRoot.Name ); % absolute path
+    assert( docmaker.superfolder( pRoot, pMd ) == pRoot, ...
         "docmaker:InvalidValue", ...
         "Markdown documents must be under folder %s.", pRoot )
-else
-    pRoot = docmaker.superfolder( pMd{:} );
+else % inferred
+    pRoot = docmaker.superfolder( pMd );
+    assert( pRoot ~= "", ...
+        "docmaker:InvalidValue", ...
+        "Markdown documents must be under a common folder." )
 end
 
 % Folders
