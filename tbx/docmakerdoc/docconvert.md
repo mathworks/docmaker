@@ -4,7 +4,7 @@ Convert Markdown documents to HTML
 
 ## Syntax
 
-`docconvert(md)` converts the Markdown document(s) `md` to HTML locally using bundled [cmark-gfm](conversion.md).
+`docconvert(md)` converts the Markdown document(s) `md` to HTML.
 
 Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
@@ -22,13 +22,13 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
-| `md`:arrow_right: | Markdown document(s), as an absolute or relative path; wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
+| `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
 | `t`:arrow_right: | theme: `light`, `dark`, or `auto`; default is `auto` | string(s) | |
-| `css`:arrow_right: | CSS stylesheet(s), as an absolute or relative path; wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
-| `js`:arrow_right: | JavaScript script(s), as an absolute or relative path; wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
+| `css`:arrow_right: | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
+| `js`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
 | `r`:arrow_right: | root folder, as an absolute or relative path; default is the lowest common ancestor of `md` | string | |
 | `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
-| :arrow_right:`html` | HTML document(s) created, as an absolute path | string(s) | |
+| :arrow_right:`html` | HTML document(s) created, as absolute path(s) | string(s) | |
 | :arrow_right:`res` | resources folder created, as an absolute path | string | |
 
 ## Math

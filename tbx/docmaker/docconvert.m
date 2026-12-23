@@ -1,9 +1,9 @@
-function varargout = docconvert( sMd, options )
+function varargout = docconvert( md, options )
 %docconvert  Convert Markdown documents to HTML
 %
-%   docconvert(md) converts the Markdown document(s) md to HTML.  md can be
-%   a char or string including wildcards, a cellstr or string array, or a
-%   dir struct. Conversion uses bundled cmark-gfm and runs offline.
+%   docconvert(md) converts the Markdown document(s) md to HTML. Specify md
+%   as one or more strings containing absolute or relative paths, which may
+%   include wildcards.
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
@@ -24,9 +24,9 @@ function varargout = docconvert( sMd, options )
 %   docconvert(...,"MathMode",m) selects how mathematical expressions in
 %   Markdown are handled. "off" (default) treats them as ordinary Markdown.
 %   "plain" recognizes math and preserves its source as visible text
-%   without typesetting.
-%   "typeset" recognizes math and typesets it with KaTeX in the generated
-%   HTML, using local scripts, stylesheets, and fonts.
+%   without typesetting. "typeset" recognizes math and typesets it with
+%   KaTeX in the generated HTML, using local scripts, stylesheets, and
+%   fonts.
 %
 %   [html, res] = docconvert(...) returns the names of the HTML document(s)
 %   html and the resources folder res created.
@@ -36,7 +36,7 @@ function varargout = docconvert( sMd, options )
 %   Copyright 2020-2026 The MathWorks, Inc.
 
 arguments ( Repeating )
-    sMd
+    md (1,:) string
 end
 
 arguments
@@ -53,7 +53,8 @@ end
 oFiles = strings( 0, 1 );
 
 % Check documents
-sMd = docmaker.dir( sMd{:} );
+md = [strings(1,0), md{:}];
+sMd = docmaker.dir( md );
 assert( all( docmaker.extensions( sMd ) == ".md" ), ...
     "docmaker:InvalidValue", ...
     "Markdown documents must all have extension .md." )
@@ -210,9 +211,9 @@ end % containsMath
 function doc = convert( xml, fMd, pRez, sCss, sJs )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%   convert(xml,md,res,css,js) assembles converted XML into an HTML document.
-%   css and js are dir structs for resources copied to the folder res,
-%   included with paths relative to md.
+%   convert(xml,md,res,css,js) assembles converted XML into an HTML
+%   document.  css and js are dir structs for resources copied to the
+%   folder res, included with paths relative to md.
 
 pMd = fileparts( fMd );
 
