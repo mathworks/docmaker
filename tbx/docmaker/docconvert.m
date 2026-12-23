@@ -298,31 +298,34 @@ function r = relpath( d, f )
 %   r = relpath(d,f) returns the relative path r from the folder d to the
 %   file f.  The folder and file must exist, and can be specified as
 %   absolute or relative (with respect to the current folder) paths.
+%   The output r is a string.
 
-% Canonicalize
-assert( isfolder( d ), "docmaker:NotFound", "Folder ""%s"" not found.", d )
-sd = dir( d );
-pd = string( sd(1).folder ); % first entry is "."
-assert( isfile( f ), "docmaker:NotFound", "File ""%s"" not found.", f )
-sf = dir( f );
-pf = string( sf(1).folder ); % single matching entry
-nf = string( sf(1).name ); % single matching entry
-
-% Find common ancestor folder
-ps = docmaker.superfolder( pd, pf );
-if isequal( ps, [] )
-    r = fullfile( pf, nf ); % absolute
-else
-    tp = split( pd, filesep );
-    tf = split( pf, filesep );
-    ts = split( ps, filesep );
-    up = repmat( "..", numel( tp ) - numel( ts ), 1 ); % go up
-    dn = tf(numel( ts )+1:end,:); % then down
-    r = fullfile( join( up, filesep ), join( dn, filesep ), nf );
+arguments
+    d (1,1) string {mustBeFolder}
+    f (1,1) string {mustBeFile}
 end
 
-% Return matching datatype
-if ischar( d ) && ischar( f ), r = char( r ); end
+% Resolve absolute paths
+[~, ad] = fileattrib( d );
+pd = string( ad.Name );
+[~, af] = fileattrib( f );
+[pf, nf, ef] = fileparts( string( af.Name ) );
+
+% Form relative path
+ps = docmaker.superfolder( pd, pf ); % common ancestor
+if ps == ""
+    r = fullfile( pf, nf + ef ); % absolute
+else
+    r = nf + ef; % start from name + extension
+    while pf ~= ps % walk down from ancestor
+        [pf, nf, ef] = fileparts( pf );1
+        r = fullfile( nf + ef, r );
+    end
+    while pd ~= ps % walk up to ancestor
+        pd = fileparts( pd );
+        r = fullfile( "..", r );
+    end
+end
 
 end % relpath
 

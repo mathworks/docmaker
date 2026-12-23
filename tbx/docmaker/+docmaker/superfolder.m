@@ -1,44 +1,65 @@
-function s = superfolder( varargin )
+function s = superfolder( p )
 %docmaker.superfolder  Common ancestor folder
 %
-%   s = docmaker.superfolder(p1,p2,...) returns the common ancestor of the
-%   folders p1, p2, ... The folders must exist. If there is no common
-%   ancestor, then docmaker.superfolder returns [].
+%   s = docmaker.superfolder(p) returns the absolute path to the deepest
+%   common ancestor of the folders p, specified as a vector of strings.
+%   The output s is a string.
+%
+%   s = docmaker.superfolder(p1,p2,...) combines the folders in p1, p2, ...
+%   before finding their common ancestor.
+%
+%   The folders must exist. If the folder list is empty or there is no
+%   common ancestor, the output is "".
+%
+%   See also: fileattrib, fileparts
 
 %   Copyright 2024-2026 The MathWorks, Inc.
 
-% Check inputs
-narginchk( 1, Inf )
-dd = string( varargin );
-
-% Canonicalize using dir
-for ii = 1:numel( dd )
-    d = dd(ii);
-    assert( isfolder( d ), "docmaker:NotFound", "Folder ""%s"" not found.", d )
-    sd = dir( d );
-    dd(ii) = sd(1).folder; % first entry is "."
+arguments ( Repeating )
+    p (1,:) string {mustBeFolder}
 end
 
-% Loop, split, compare
-s = dd(1); % initialize
-for ii = 2:numel( dd )
-    d = dd(ii);
-    ts = split( s, filesep ); % split
-    td = split( d, filesep ); % split
-    n = min( numel( ts ), numel( td ) ); % comparable length
-    tf = ts(1:n) == td(1:n); % compare
-    i = find( tf == false, 1, "first" ); % first non-match
-    if i == 1 % immediate non-match
-        s = [];
-        return
-    elseif isempty( i ) % full match
-        s = join( ts(1:n), filesep );
-    else % partial match
-        s = join( ts(1:i-1), filesep );
+% Combine inputs
+p = [strings(1,0), p{:}];
+
+% Resolve absolute folder paths
+for ii = 1:numel( p )
+    [~, a] = fileattrib( p(ii) ); %#ok<*FILEATTRIB>
+    p(ii) = string( a.Name );
+end
+
+% Process
+if isempty( p )
+    s = ""; % degenerate case
+else
+    as = ancestors( p(1) ); % initialize
+    for ii = 2:numel( p )
+        as = intersect( as, ancestors( p(ii) ), "stable" );
+        if isempty( as )
+            s = "";
+            return
+        end
     end
+    s = as(end);
 end
-
-% Return matching datatype
-if iscellstr( varargin ), s = char( s ); end %#ok<ISCLSTR>
 
 end % superfolder
+
+function a = ancestors( p )
+%ancestors  List folder ancestors
+%
+%   a = ancestors(p) returns the absolute folder path p and its ancestors
+%   as a vector of strings, ordered from root to branch.
+
+a = p; % start with branch
+while true
+    [p, n, e] = fileparts( p ); % folder names can include dots
+    if strlength( n + e ) == 0 % root
+        break
+    else
+        a = [p, a]; %#ok<AGROW> % prepend
+    end
+end
+if startsWith( a(1), "\\" ), a = a(2:end); end % UNC
+
+end % ancestors
