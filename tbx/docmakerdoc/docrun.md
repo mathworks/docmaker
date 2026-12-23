@@ -4,11 +4,11 @@ Run MATLAB code in HTML documents and insert output
 
 ## Syntax
 
-`docrun(html)` runs MATLAB code blocks in the HTML document(s) `html`, and inserts the textual and graphical output.
+`docrun(html)` runs MATLAB code blocks in the HTML document(s) `html` and inserts the textual and graphical output.
 
 Multiple documents may also be specified using `docrun(html1,html2,...)`.
  
-`docrun(...,"Level",n)` specifies the batching level `n`. With `Level=0` (default), all blocks in a document are run in a single batch. With `Level=n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With `Level=7`, each block is run as a separate batch.
+`docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all blocks in a document are run in a single batch. With `Level=n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With `Level=7`, each block is run as a separate batch.
 
 `docrun(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
@@ -18,11 +18,11 @@ Multiple documents may also be specified using `docrun(html1,html2,...)`.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
-| `html`:arrow_right: | HTML document(s), as an absolute or relative path; wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
+| `html`:arrow_right: | HTML document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) or `dir` struct | yes |
 | `n`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
 | `s`:arrow_right: | default figure size, in default figure `Units` | double | |
 | `t`:arrow_right: | theme: `none`, `light`, `dark`, or `auto`; default is `none` | string(s) | |
-| :arrow_right:`html` | HTML document(s) modified, as an absolute path | string(s) | |
+| :arrow_right:`html` | HTML document(s) modified, as absolute path(s) | string(s) | |
 
 ## Examples
 

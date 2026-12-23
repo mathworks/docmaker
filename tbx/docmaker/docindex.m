@@ -1,12 +1,13 @@
 function varargout = docindex( pRoot )
 %docindex  Create info.xml and helptoc.xml from helptoc.md
 %
-%   docindex(d) creates documentation index files "info.xml" and
-%   "helptoc.xml" and search database "helpsearch-v4" in the folder d.
-%   It converts helptoc.md locally using bundled cmark-gfm.
+%   docindex(d) creates documentation index files info.xml and helptoc.xml
+%   and the search database helpsearch-v4 in the folder d, using helptoc.md
+%   as the table of contents. Specify d as a string containing an absolute
+%   or relative path.
 %
-%   [xml,db] = docindex(...) returns the names of the index files xml and
-%   the search database folder db created.
+%   [xml,db] = docindex(...) returns the absolute paths to the index files
+%   xml and the search database db created.
 %
 %   See also: docconvert, docrun, docdelete, builddocsearchdb
 

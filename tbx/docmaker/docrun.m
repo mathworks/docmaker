@@ -1,9 +1,10 @@
 function varargout = docrun( sHtml, options )
 %docrun  Run MATLAB code in HTML documents and insert output
 %
-%   docrun(html) runs MATLAB code blocks in the HTML document(s) html, and
-%   inserts the textual and graphical output.  html can be a char or string
-%   including wildcards, a cellstr or string array, or a dir struct.
+%   docrun(html) runs MATLAB code blocks in the HTML document(s) html and
+%   inserts the textual and graphical output. Specify html as one or more
+%   strings containing absolute or relative paths, which may include
+%   wildcards.
 %
 %   Multiple documents can also be specified as docrun(html1,html2,...).
 %
@@ -14,20 +15,20 @@ function varargout = docrun( sHtml, options )
 %   potential vector for malicious attacks.  Only run code from people or
 %   organizations you trust.
 %
-%   docrun(...,"Level",n) specifies the batching level n.  With level 0
+%   docrun(...,"Level",n) sets the batching level n. With level 0
 %   (default), all blocks in a document are run in a single batch. With
 %   level n, each level-n heading is run as a separate batch, with the
-%   workspace cleared and figures closed between batches.  With level 7,
+%   workspace cleared and figures closed between batches. With level 7,
 %   each block is run as a separate batch.
 %
-%   docrun(...,"FigureSize",s) specifies the default figure size s, in
-%   default figure Units.
+%   docrun(...,"FigureSize",s) sets the default figure size s, in default
+%   figure Units.
 %
-%   docrun(...,"Theme",t) specifies the theme t.  Available themes are
-%   "none" (as is, default), "light", "dark", "auto" (responsive), or a
-%   GraphicsTheme.
+%   docrun(...,"Theme",t) sets the theme t. Available themes are "none" (as
+%   is, default), "light", "dark", "auto" (responsive), or a GraphicsTheme.
 %
-%   html = docrun(...) returns the HTML document(s) modified html.
+%   html = docrun(...) returns the absolute paths to the HTML document(s)
+%   modified.
 %
 %   See also: docconvert, docindex, docdelete
 

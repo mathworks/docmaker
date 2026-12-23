@@ -4,14 +4,14 @@ Create documentation index files
 
 ## Syntax
 
-`docindex(d)` creates documentation index files `info.xml` and `helptoc.xml` and search database `helpsearch_v4` in the folder `d`. It converts `helptoc.md` locally using bundled [cmark-gfm](conversion.md).
+`docindex(d)` creates documentation index files `info.xml` and `helptoc.xml` and the search database `helpsearch-v4` in the folder `d`, using `helptoc.md` as the table of contents.
 
-`[xml,db] = docindex(...)` returns the names of the index files `xml` and search database folder `db` created.
+`[xml,db] = docindex(...)` returns the absolute paths to the index files `xml` and the search database `db` created.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `d`:arrow_right: | documentation folder, as an absolute or relative path | string | yes |
-| :arrow_right:`xml` | index files created, as an absolute path | strings | |
+| :arrow_right:`xml` | index files created, as absolute paths | strings | |
 | :arrow_right:`db` | search database folder created, as an absolute path | string | |
 
 ## Examples
