@@ -191,13 +191,14 @@ function tf = containsMath( xml )
 %   an element with class "math" and attribute "data-math-style", as
 %   selected by the KaTeX adapter.
 
-tf = false;
-elements = docmaker.list2array( xml.getElementsByTagName( "*" ) );
-for ii = 1:numel( elements )
-    if elements(ii).hasAttribute( "data-math-style" ) && ...
-            docmaker.hasclass( elements(ii), "math" )
-        tf = true;
-        return
+tf = false; % initialize
+nodes = xml.getElementsByTagName( "*" );
+for ii = 1:nodes.Length
+    element = nodes.node( ii );
+    if element.hasAttribute( "data-math-style" ) && ...
+            docmaker.hasclass( element, "math" )
+        tf = true; % found
+        return % stop looking
     end
 end
 
@@ -318,7 +319,7 @@ if ps == ""
 else
     r = nf + ef; % start from name + extension
     while pf ~= ps % walk down from ancestor
-        [pf, nf, ef] = fileparts( pf );1
+        [pf, nf, ef] = fileparts( pf );
         r = fullfile( nf + ef, r );
     end
     while pd ~= ps % walk up to ancestor
