@@ -1,9 +1,15 @@
 classdef DocMakerTask < matlab.buildtool.Task
-    %DocMakerTask  Generate toolbox documentation using DocMaker
-    %   Markdown conversion uses bundled cmark-gfm and runs offline.
+    %DocMakerTask  Custom build task for generating documentation
     %
-    % See also: docconvert, docrun, docindex
+    %   t = DocMakerTask(md) creates a documentation generation task for
+    %   the Markdown document(s) md. Specify md as one or more strings
+    %   containing absolute or relative paths, which may include wildcards.
     %
+    %   Multiple documents may also be specified using
+    %   DocMakerTask(md1,md2,...).
+    %
+    %   See also: docconvert, docrun, docindex
+
     %   Copyright 2026 The MathWorks, Inc.
 
     properties
