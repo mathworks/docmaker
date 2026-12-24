@@ -14,6 +14,51 @@ classdef tdocdelete < tDocMaker
 
         end % tDeletionIsWarningFree
 
+        function tMarkdownDirectoryPreservesHtml( testCase )
+            nested = fullfile( testCase.Folder, "nested" );
+            markdown = fullfile( nested, "Example.md" );
+            html = fullfile( nested, "Example.html" );
+            mkdir( markdown )
+            copyfile( testCase.ExampleFile, html )
+
+            [files, folders] = docdelete( testCase.Folder );
+
+            testCase.verifyTrue( isfolder( markdown ) )
+            testCase.verifyTrue( isfile( html ) )
+            testCase.verifyEqual( files, strings( 0, 1 ) )
+            testCase.verifyEqual( folders, strings( 0, 1 ) )
+        end % tMarkdownDirectoryPreservesHtml
+
+        function tRelativeRootCanBeCleanedTwice( testCase )
+            root = fullfile( testCase.Folder, "docs" );
+            optionalFolder = fullfile( root, "helptoc.xml" );
+            searchFolder = fullfile( root, "helpsearch-v4_en" );
+            mkdir( optionalFolder )
+            mkdir( searchFolder )
+            expectedFiles = fullfile( root, ...
+                ["Example.html"; "info.xml"; "custom_toolbox.json"] );
+            keptFiles = fullfile( root, ...
+                ["Example.md"; "resources"; "helpsearch-v4.txt"] );
+            copyfile( testCase.ExampleFile, expectedFiles(1) )
+            copyfile( testCase.ExampleFile, expectedFiles(2) )
+            copyfile( testCase.ExampleFile, expectedFiles(3) )
+            copyfile( testCase.ExampleFile, keptFiles(1) )
+            copyfile( testCase.ExampleFile, keptFiles(2) )
+            copyfile( testCase.ExampleFile, keptFiles(3) )
+
+            [files, folders] = docdelete( "docs" );
+            [filesAgain, foldersAgain] = docdelete( "docs" );
+
+            testCase.verifyEqual( files, expectedFiles )
+            testCase.verifyEqual( folders, searchFolder )
+            testCase.verifyFalse( any( isfile( expectedFiles ) ) )
+            testCase.verifyFalse( isfolder( searchFolder ) )
+            testCase.verifyTrue( all( isfile( keptFiles ) ) )
+            testCase.verifyTrue( isfolder( optionalFolder ) )
+            testCase.verifyEqual( filesAgain, strings( 0, 1 ) )
+            testCase.verifyEqual( foldersAgain, strings( 0, 1 ) )
+        end % tRelativeRootCanBeCleanedTwice
+
         function tFilesAreRemovedAfterConversion( testCase )
 
             docconvert( testCase.ExampleFile, "Root", testCase.Folder )
