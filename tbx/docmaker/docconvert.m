@@ -16,6 +16,9 @@ function varargout = docconvert( md, options )
 %   included at the end of the body in the order specified to ensure that
 %   the HTML content is loaded and rendered before the scripts run.
 %
+%   Stylesheet and script paths can include wildcards. Patterns with no
+%   matches contribute no files.
+%
 %   docconvert(...,"Root",r) publishes to the root folder r, placing
 %   stylesheets and scripts in the subfolder "resources".  The root folder
 %   must be a common ancestor of the Markdown documents.  If not specified,
@@ -42,8 +45,8 @@ end
 arguments
     options.Theme (1,1) string {mustBeMember( ...
         options.Theme, ["light","dark","auto"] )} = "auto"
-    options.Stylesheets (1,:) string {mustBeFile}
-    options.Scripts (1,:) string {mustBeFile}
+    options.Stylesheets (1,:) string
+    options.Scripts (1,:) string
     options.Root (1,1) string {mustBeFolder}
     options.MathMode (1,1) string {mustBeMember( ...
         options.MathMode, ["off", "plain", "typeset"] )} = "off"
@@ -58,7 +61,7 @@ sMd = docmaker.dir( md );
 % Handle degenerate case
 if isempty( sMd )
     if nargout > 0
-        varargout = {strings( size( sMd ) ), ""};
+        varargout = {strings( 0, 1 ), ""};
     end
     return
 end
@@ -67,9 +70,10 @@ end
 fMd = fullfile( {sMd.folder}, {sMd.name} ); % recompose
 fMd = string( reshape( fMd, [], 1 ) ); % normalize
 [pMd, nMd, eMd] = fileparts( fMd ); % decompose
-assert( all( eMd == ".md" ), ... % check
+xMd = reshape( [sMd.isdir], [], 1 ); % folder
+assert( all( eMd == ".md" & xMd == false ), ... % check
     "docmaker:InvalidValue", ...
-    "Markdown documents must all have extension .md." )
+    "Markdown documents must all be .md files." )
 
 % Check root
 if isfield( options, "Root" ) % specified
@@ -88,7 +92,6 @@ end
 % Folders
 pTem = fullfile( fileparts( mfilename( "fullpath" ) ), "resources" );
 pRez = fullfile( pRoot, "resources" );
-if ~isfolder( pRez ), mkdir( pRez ), end
 
 % Find stylesheets
 switch options.Theme
@@ -104,9 +107,10 @@ if isfield( options, "Stylesheets" )
     fUserCss = fullfile( {sUserCss.folder}, {sUserCss.name} ); % recompose
     fUserCss = string( reshape( fUserCss, [], 1 ) ); % normalize
     [~, ~, eUserCss] = fileparts( fUserCss ); % decompose
-    assert( all( eUserCss == ".css" ), ... % check
+    xUserCss = reshape( [sUserCss.isdir], [], 1 ); % folder
+    assert( all( eUserCss == ".css" & xUserCss == false ), ... % check
         "docmaker:InvalidValue", ...
-        "Stylesheets must all have extension .css." )
+        "Stylesheets must all be .css files." )
 else
     fUserCss = strings( 0, 1 ); % empty
 end
@@ -119,9 +123,10 @@ if isfield( options, "Scripts" )
     fUserJs = fullfile( {sUserJs.folder}, {sUserJs.name} ); % recompose
     fUserJs = string( reshape( fUserJs, [], 1 ) ); % normalize
     [~, ~, eUserJs] = fileparts( fUserJs ); % decompose
-    assert( all( eUserJs == ".js" ), ...
+    xUserJs = reshape( [sUserJs.isdir], [], 1 ); % folder
+    assert( all( eUserJs == ".js" & xUserJs == false ), ...
         "docmaker:InvalidValue", ...
-        "Scripts must all have extension .js." )
+        "Scripts must all be .js files." )
 else
     fUserJs = strings( 0, 1 ); % empty
 end
@@ -135,6 +140,9 @@ fMathFont = string( reshape( fMathFont, [], 1 ) ); % normalize
 % Find other files
 fBaseRights = fullfile( pTem, "github-markdown-css.rights" );
 fMathRights = fullfile( pTem, "katex.rights" );
+
+% Create resources folder
+if ~isfolder( pRez ), mkdir( pRez ), end
 
 % Copy stylesheets
 copyfiles( fBaseCss, pRez )
