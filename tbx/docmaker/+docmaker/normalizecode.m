@@ -35,10 +35,10 @@ for ii = 1:numel( containers )
     end
 
     % Find descendants with the requested code tag and class.
-    codes = docmaker.list2array( container.getElementsByTagName( codeTag ) );
+    codes = container.getElementsByTagName( codeTag );
     hasCode = false; % initialize
-    for jj = 1:numel( codes )
-        code = codes(jj);
+    for jj = 1:codes.Length
+        code = codes.node( jj );
         if codeClass == "" || docmaker.hasclass( code, codeClass )
             hasCode = true; % matching code
             if endsWith( string( code.TextContent ), newline() )

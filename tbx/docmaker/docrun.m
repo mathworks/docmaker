@@ -183,10 +183,10 @@ next = div.getNextSibling(); % for result insertion
 
 % Extract code
 inDiv = div;
-pres = docmaker.list2array( div.getElementsByTagName( "pre" ) );
-inString = strings( size( pres ) );
-for ii = 1:numel( inString )
-    inString(ii) = pres(ii).TextContent;
+pres = div.getElementsByTagName( "pre" );
+inString = strings( pres.Length, 1 );
+for ii = 1:pres.Length
+    inString(ii) = pres.node( ii ).TextContent;
 end
 inString = strjoin( inString, newline() );
 
