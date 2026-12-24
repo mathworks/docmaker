@@ -7,7 +7,7 @@ Run MATLAB code in HTML documents and insert output
 `docrun(html)` runs MATLAB code blocks in the HTML document(s) `html` and inserts the textual and graphical output.
 
 Multiple documents may also be specified using `docrun(html1,html2,...)`.
- 
+
 `docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all blocks in a document are run in a single batch. With `Level=n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With `Level=7`, each block is run as a separate batch.
 
 `docrun(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
@@ -66,7 +66,7 @@ docrun("mickey/pluto.html","FigureSize",[600 400])
 ```
 sets the default figure size to 600 wide by 400 high. The previous default figure size is restored when `docrun` completes.
 
-## Description
+## Details
 
 ### Steps
 

@@ -32,7 +32,7 @@ The deletion consists of 4 steps:
 1. Delete HTML documents corresponding to Markdown documents
 2. Delete the resources subfolder, `resources`, containing stylesheets and scripts
 3. Delete the index files `info.xml` and `helptoc.xml`
-4. Delete the search database subfolder, `helpsearch-v4`
+4. Delete the search database subfolder, `helpsearch-v4` (or similar)
 
 ___
 
