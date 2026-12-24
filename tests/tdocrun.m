@@ -23,7 +23,7 @@ classdef tdocrun < tDocMaker
             copiedOutputFile = fullfile( testCase.Folder, ...
                 "CopiedExample.html" );
             copyfile( outputFile, copiedOutputFile )
-            docrun( outputFile )
+            docrun( outputFile, "FigureSize", [600; 400] )
 
             originalContents = fileread( copiedOutputFile );
             newContents = fileread( outputFile );
@@ -60,6 +60,21 @@ classdef tdocrun < tDocMaker
             testCase.verifyEqual( get( 0, "DefaultFigureWindowStyle" ), windowStyle )
             testCase.verifyEqual( get( 0, "DefaultFigurePosition" ), position )
         end % tRejectsInvalidSelection
+
+        function tRejectsNonfiniteFigureSize( testCase )
+            html = testCase.writeHtml( "Example.html" );
+            windowStyle = get( 0, "DefaultFigureWindowStyle" );
+            position = get( 0, "DefaultFigurePosition" );
+            testCase.addTeardown( @() set( 0, ...
+                "DefaultFigureWindowStyle", windowStyle, ...
+                "DefaultFigurePosition", position ) )
+
+            testCase.verifyError( @() docrun( html, "FigureSize", [Inf 400] ), ...
+                "MATLAB:validators:mustBeFinite" )
+
+            testCase.verifyEqual( get( 0, "DefaultFigureWindowStyle" ), windowStyle )
+            testCase.verifyEqual( get( 0, "DefaultFigurePosition" ), position )
+        end % tRejectsNonfiniteFigureSize
 
         function tRunsUniqueMatchesInInputOrder( testCase )
             first = testCase.writeHtml( "run-z.html" );
