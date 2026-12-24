@@ -34,11 +34,15 @@ if isstruct( p ) && all( ismember( fieldnames( p ), fieldnames( dir() ) ) )
     s = p(:);
 else
     p = cellstr( p );
-    s = cell( size( p ) );
-    for ii = 1:numel( p )
-        s{ii} = dir( p{ii} );
+    if isempty( p )
+        s = docmaker.dir();
+    else
+        s = cell( size( p ) );
+        for ii = 1:numel( p )
+            s{ii} = dir( p{ii} );
+        end
+        s = vertcat( s{:} );
     end
-    s = vertcat( s{:} );
 end
 
 % Process subsequent inputs
