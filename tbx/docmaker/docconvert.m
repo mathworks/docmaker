@@ -238,11 +238,12 @@ head = createElement( doc, "head" );
 appendChild( root, head );
 
 % Add generator
+persistent DOCMAKER_VER % cache
+if isempty( DOCMAKER_VER ), DOCMAKER_VER = ver( "docmaker" ); end
 generator = createElement( doc, "meta" );
-v = ver( "docmaker" );
 generator.setAttribute( "name", "generator" );
 generator.setAttribute( "content", "MATLAB " + matlabRelease().Release + ...
-    " with " + v(1).Name + " " + v(1).Version );
+    " with " + DOCMAKER_VER(1).Name + " " + DOCMAKER_VER(1).Version );
 appendChild( head, generator );
 
 % Add charset
