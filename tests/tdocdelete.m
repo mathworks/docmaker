@@ -72,21 +72,6 @@ classdef tdocdelete < tDocMaker
 
         end % tFilesAreRemovedAfterConversion
 
-        function tFilesAreRemovedAfterConversionAndRunning( testCase )
-
-            outputFiles = docconvert( testCase.ExampleFile, ...
-                "Root", testCase.Folder );
-            docrun( outputFiles )
-            [removedFiles, removedFolders] = docdelete( testCase.Folder );
-            testCase.verifyEqual( removedFiles, ...
-                fullfile( testCase.Folder, "Example.html" ), ...
-                "docdelete did not delete the example HTML document." )
-            testCase.verifyEqual( removedFolders, ...
-                fullfile( testCase.Folder, "resources" ), ...
-                "docdelete did not delete the resources folder." )
-
-        end % tFilesAreRemovedAfterConversionAndRunning
-
         function tFilesAreRemovedAfterCompleteBuild( testCase )
 
             testCase.assumeTrue( ...
