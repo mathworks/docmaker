@@ -46,7 +46,7 @@ classdef tdocrun < tDocMaker
         end % tEmptySelection
 
         function tRejectsInvalidSelection( testCase, invalidSelection )
-            html = docconvert( testCase.ExampleFile );
+            html = testCase.writeHtml( "Example.html" );
             originalContents = fileread( html );
             mkdir( fullfile( testCase.Folder, "Folder.html" ) )
             invalidPath = fullfile( testCase.Folder, invalidSelection(1) );
@@ -62,7 +62,7 @@ classdef tdocrun < tDocMaker
         end % tRejectsInvalidSelection
 
         function tRejectsDirStruct( testCase )
-            html = docconvert( testCase.ExampleFile );
+            html = testCase.writeHtml( "Example.html" );
             listing = dir( html );
 
             testCase.verifyError( @() docrun( listing ), ...
@@ -70,11 +70,8 @@ classdef tdocrun < tDocMaker
         end % tRejectsDirStruct
 
         function tRunsUniqueMatchesInInputOrder( testCase )
-            html = docconvert( testCase.ExampleFile );
-            first = fullfile( testCase.Folder, "run-z.html" );
-            second = fullfile( testCase.Folder, "run-a.html" );
-            copyfile( html, first )
-            copyfile( html, second )
+            first = testCase.writeHtml( "run-z.html" );
+            second = testCase.writeHtml( "run-a.html" );
 
             [log, files] = evalc( ...
                 'docrun( first, fullfile( testCase.Folder, "run-*.html" ), first )' );
@@ -85,5 +82,19 @@ classdef tdocrun < tDocMaker
         end % tRunsUniqueMatchesInInputOrder
 
     end % methods ( Test )
+
+    methods ( Access = private )
+
+        function html = writeHtml( testCase, name )
+            html = fullfile( testCase.Folder, name );
+            fileID = fopen( html, "w" );
+            testCase.assertNotEqual( fileID, -1, "Could not write " + html )
+            fileCloser = onCleanup( @() fclose( fileID ) );
+            fprintf( fileID, '%s\n', '<html><body>', ...
+                '<div class="highlight-source-matlab"><pre>disp(17)</pre></div>', ...
+                '</body></html>' );
+        end % writeHtml
+
+    end % methods ( Access = private )
 
 end % classdef
