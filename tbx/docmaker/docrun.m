@@ -46,14 +46,14 @@ arguments
 end
 
 % Check documents
-html = [strings(1,0), html{:}];
-[~, fHtml, ~, ~, eHtml, xHtml] = docmaker.dir( html );
-assert( all( eHtml == ".html" & xHtml == false ), ...
+tHtml = docmaker.dir( html{:} );
+assert( all( tHtml.extension == ".html" & ~tHtml.isdir ), ...
     "docmaker:InvalidValue", ...
     "HTML documents must all be .html files." )
+fHtml = tHtml.path;
 
 % Handle degenerate case
-if isempty( fHtml )
+if height( tHtml ) == 0
     if nargout > 0
         varargout = {fHtml};
     end

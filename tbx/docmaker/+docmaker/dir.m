@@ -1,14 +1,12 @@
-function [s, f, p, n, e, x] = dir( q )
+function t = dir( q )
 %docmaker.dir  List files and folders
 %
-%   s = docmaker.dir(q) lists files and folders matching the absolute or
-%   relative path(s) q. The output s is a struct array of file and folder
-%   attributes with fields name, folder, date, bytes, isdir, and datenum.
+%   t = docmaker.dir(q) lists files and folders matching the absolute or
+%   relative path(s) q. The output t is a table of file and folder
+%   attributes with fields path, folder, name, extension, date, bytes,
+%   and isdir.
 %
-%   s = docmaker.dir(q1,q2,...) combines the results for multiple inputs.
-%
-%   [s,f,p,n,e,x] = docmaker.dir(...) also returns the absolute paths f,
-%   folders p, names n, extensions e, and folder flags x.
+%   t = docmaker.dir(q1,q2,...) combines the results for multiple inputs.
 %
 %   The wildcard * matches characters within a path component. Use ** as
 %   a path component to search subfolders recursively. Literal folder
@@ -43,16 +41,16 @@ f = fullfile( {s.folder}, {s.name} ); % recompose
 f = string( reshape( f, [], 1 ) ); % normalize
 [~, i] = unique( f, "stable" ); % unique
 s = s(i); % select
+f = f(i);
 
-% Return additional requested outputs
-if nargout >= 2
-    f = f(i);
-end
-if nargout >= 3
-    [p, n, e] = fileparts( f );
-end
-if nargout >= 6
-    x = reshape( logical( [s.isdir] ), [], 1 ); % folder
-end
+% Prepare table columns
+[p, n, e] = fileparts( f );
+d = string( reshape( {s.date}, [], 1 ) );
+b = reshape( [s.bytes], [], 1 );
+x = reshape( logical( [s.isdir] ), [], 1 ); % folder
+
+% Build table
+t = table( f, p, n, e, d, b, x, 'VariableNames', ...
+    ["path", "folder", "name", "extension", "date", "bytes", "isdir"] );
 
 end % dir

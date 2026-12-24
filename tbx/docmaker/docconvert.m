@@ -52,17 +52,14 @@ arguments
         options.MathMode, ["off", "plain", "typeset"] )} = "off"
 end
 
-% Combine inputs
-md = reshape( [strings(1,0), md{:}], [], 1 );
-
 % Check documents
-[~, fMd, pMd, nMd, eMd, xMd] = docmaker.dir( md );
-assert( all( eMd == ".md" & xMd == false ), ... % check
+tMd = docmaker.dir( md{:} );
+assert( all( tMd.extension == ".md" & ~tMd.isdir ), ...
     "docmaker:InvalidValue", ...
     "Markdown documents must all be .md files." )
 
 % Handle degenerate case
-if isempty( fMd )
+if height( tMd ) == 0
     if nargout > 0
         varargout = {strings( 0, 1 ), ""};
     end
@@ -73,11 +70,11 @@ end
 if isfield( options, "Root" ) % specified
     [~, aRoot] = fileattrib( options.Root );
     pRoot = string( aRoot.Name ); % absolute path
-    assert( docmaker.superfolder( pRoot, pMd ) == pRoot, ... % under
+    assert( docmaker.superfolder( pRoot, tMd.folder ) == pRoot, ...
         "docmaker:InvalidValue", ...
         "Markdown documents must be under folder %s.", pRoot )
 else % inferred
-    pRoot = docmaker.superfolder( pMd );
+    pRoot = docmaker.superfolder( tMd.folder );
     assert( pRoot ~= "", ... % common
         "docmaker:InvalidValue", ...
         "Markdown documents must be under a common folder." )
@@ -97,11 +94,11 @@ end
 fBaseCss = fullfile( pTem, [nGmd; "matlaby.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
 if isfield( options, "Stylesheets" )
-    [~, fUserCss, ~, ~, eUserCss, xUserCss] = ...
-        docmaker.dir( options.Stylesheets );
-    assert( all( eUserCss == ".css" & xUserCss == false ), ... % check
+    tUserCss = docmaker.dir( options.Stylesheets );
+    assert( all( tUserCss.extension == ".css" & ~tUserCss.isdir ), ...
         "docmaker:InvalidValue", ...
         "Stylesheets must all be .css files." )
+    fUserCss = tUserCss.path;
 else
     fUserCss = strings( 0, 1 ); % empty
 end
@@ -110,18 +107,18 @@ end
 fBaseJs = fullfile( pTem, "copycode.js" );
 fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
 if isfield( options, "Scripts" )
-    [~, fUserJs, ~, ~, eUserJs, xUserJs] = docmaker.dir( options.Scripts );
-    assert( all( eUserJs == ".js" & xUserJs == false ), ...
+    tUserJs = docmaker.dir( options.Scripts );
+    assert( all( tUserJs.extension == ".js" & ~tUserJs.isdir ), ...
         "docmaker:InvalidValue", ...
         "Scripts must all be .js files." )
+    fUserJs = tUserJs.path;
 else
     fUserJs = strings( 0, 1 ); % empty
 end
 
 % Find fonts
-[~, fMathFont, ~, ~, ~, xMathFont] = ...
-    docmaker.dir( fullfile( pTem, "fonts", "*" ) );
-fMathFont(xMathFont) = []; % remove folders
+tMathFont = docmaker.dir( fullfile( pTem, "fonts", "*" ) );
+fMathFont = tMathFont.path(~tMathFont.isdir);
 
 % Find other files
 fBaseRights = fullfile( pTem, "github-markdown-css.rights" );
@@ -146,11 +143,11 @@ anyHasMath = false; % flag, initialize
 writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
-fHtml = fullfile( pMd, nMd + ".html" );
-for ii = 1:numel( fMd ) % loop over files
+fHtml = fullfile( tMd.folder, tMd.name + ".html" );
+for ii = 1:height( tMd ) % loop over files
 
     % Convert Markdown to XML
-    xml = docmaker.md2xml( fileread( fMd(ii) ), ...
+    xml = docmaker.md2xml( fileread( tMd.path(ii) ), ...
         "MathMode", options.MathMode );
 
     % Has typeset math?
@@ -179,7 +176,7 @@ for ii = 1:numel( fMd ) % loop over files
     fJs = unique( fJs, "stable" );
 
     % Write XML to file
-    doc = convert( xml, fMd(ii), pRez, fCss, fJs );
+    doc = convert( xml, tMd.path(ii), pRez, fCss, fJs );
     writer.writeToFile( doc, fHtml(ii), "utf-8" )
     fprintf( 1, "[+] %s\n", fHtml(ii) );
 

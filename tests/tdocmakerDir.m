@@ -3,10 +3,6 @@ classdef tdocmakerDir < matlab.unittest.TestCase
     %
     %   Copyright 2026 The MathWorks, Inc.
 
-    properties ( TestParameter )
-        numberOfOutputs = num2cell( [1 2 5 6] )
-    end
-
     methods ( Test )
         function tMissingLiteralWithValidPath( testCase )
             fixture = testCase.applyFixture( ...
@@ -43,50 +39,51 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             matching = fullfile( root, "**", "*.m" );
             unmatched = fullfile( root, "**", "*.md" );
 
-            s = docmaker.dir( first, unmatched, matching );
+            actual = docmaker.dir( first, unmatched, matching );
 
-            testCase.verifyEqual( string( {s.name} ), ["z.m", "a.m"] )
-            testCase.verifyEqual( docmaker.dir( unmatched ), dir( '' ) )
+            testCase.verifyEqual( actual.path, ...
+                [first; fullfile( subfolder, "a.m" )] )
         end % tRecursivePatternsKeepFirstOccurrence
 
-        function tPathOutputsFollowListing( testCase, numberOfOutputs )
+        function tTableColumnsFollowListing( testCase )
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture() );
             root = string( fixture.Folder );
-            first = fullfile( root, "z.md" );
+            first = fullfile( root, "z.archive.md" );
             second = fullfile( root, "a.md" );
+            third = fullfile( root, "README" );
             copyfile( which( "docmaker.dir" ), first )
+            copyfile( first, third )
             mkdir( second )
             query = fullfile( root, "*.md" );
-            listing = dir( query );
-            [~, order] = ismember( ["z.md"; "a.md"], string( {listing.name} ) );
-            expected = {listing(order), [first; second], [root; root], ...
-                ["z"; "a"], [".md"; ".md"], [false; true]};
-            actual = cell( 1, numberOfOutputs );
+            listing = [dir( query ); dir( third )];
+            [~, order] = ismember( ["z.archive.md"; "a.md"; "README"], ...
+                string( {listing.name} ) );
+            listing = listing(order);
+            expected = table( [first; second; third], repmat( root, 3, 1 ), ...
+                ["z.archive"; "a"; "README"], [".md"; ".md"; ""], ...
+                string( {listing.date}.' ), [listing.bytes].', [false; true; false], ...
+                'VariableNames', ...
+                ["path", "folder", "name", "extension", "date", "bytes", "isdir"] );
 
-            [actual{:}] = docmaker.dir( first, query );
+            actual = docmaker.dir( [first, query], third );
 
-            testCase.verifyEqual( actual, expected(1:numberOfOutputs) )
-        end % tPathOutputsFollowListing
+            testCase.verifyEqual( actual, expected )
+        end % tTableColumnsFollowListing
 
-        function tUnmatchedPathOutputs( testCase )
+        function tEmptyResults( testCase )
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture() );
             query = fullfile( fixture.Folder, "*.md" );
-
-            [s, f, p, n, e, x] = docmaker.dir( query );
-
-            emptyText = strings( 0, 1 );
-            testCase.verifyEqual( {s, f, p, n, e, x}, ...
-                {dir( '' ), emptyText, emptyText, emptyText, emptyText, false( 0, 1 )} )
-        end % tUnmatchedPathOutputs
-
-        function tEmptyInputs( testCase )
-            expected = dir( '' );
+            expected = table( 'Size', [0 7], 'VariableTypes', ...
+                ["string", "string", "string", "string", ...
+                "string", "double", "logical"], 'VariableNames', ...
+                ["path", "folder", "name", "extension", "date", "bytes", "isdir"] );
 
             testCase.verifyEqual( docmaker.dir(), expected )
             testCase.verifyEqual( docmaker.dir( strings( 1, 0 ) ), expected )
-        end % tEmptyInputs
+            testCase.verifyEqual( docmaker.dir( query ), expected )
+        end % tEmptyResults
     end % methods
 
 end % classdef

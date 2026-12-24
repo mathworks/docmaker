@@ -25,10 +25,9 @@ end
 pRoot = string( aRoot.Name );
 
 % Find derived files
-[~, ~, pMd, nMd, ~, xMd] = docmaker.dir( fullfile( pRoot, "**", "*.md" ) );
-pMd(xMd) = [];
-nMd(xMd) = [];
-fHtml = fullfile( pMd, nMd + ".html" );
+tMd = docmaker.dir( fullfile( pRoot, "**", "*.md" ) );
+tMd = tMd(~tMd.isdir,:);
+fHtml = fullfile( tMd.folder, tMd.name + ".html" );
 fXml = fullfile( pRoot, ["info.xml"; "helptoc.xml"; "helpindex.xml"] );
 fJson = fullfile( pRoot, "custom_toolbox.json" );
 fFiles = [fHtml; fXml; fJson];
@@ -47,8 +46,8 @@ end
 fFiles(~ok) = [];
 
 % Find derived folders
-[~, fDb, ~, ~, ~, xDb] = docmaker.dir( fullfile( pRoot, "helpsearch-v*" ) );
-fDb(~xDb) = [];
+tDb = docmaker.dir( fullfile( pRoot, "helpsearch-v*" ) );
+fDb = tDb.path(tDb.isdir);
 fRez = fullfile( pRoot, "resources" );
 fFolders = [fRez; fDb];
 

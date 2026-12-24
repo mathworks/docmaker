@@ -73,10 +73,8 @@ classdef DocMakerTask < matlab.buildtool.Task
             % Derive the task outputs.
 
             % HTML files.
-            md = docmaker.dir( markdownFiles{:} );
-            [~, name] = fileparts( string( {md.name} ) );
-            mdFolders = string( {md.folder} );
-            html = fullfile( mdFolders, name + ".html" );
+            tMd = docmaker.dir( markdownFiles{:} );
+            html = fullfile( tMd.folder, tMd.name + ".html" );
             task.HTMLFiles = html;
 
             % Root folder.
@@ -84,7 +82,7 @@ classdef DocMakerTask < matlab.buildtool.Task
                 rootInfo = dir( task.Root );
                 root = rootInfo(1).folder;
             else
-                root = docmaker.superfolder( md.folder );
+                root = docmaker.superfolder( tMd.folder );
             end % if
 
             % XML files.
@@ -154,9 +152,8 @@ classdef DocMakerTask < matlab.buildtool.Task
             if ~isempty( task.Root )
                 pRoot = task.Root;
             else
-                sMd = docmaker.dir( task.MarkdownFiles.paths() );
-                pMd = reshape( {sMd.folder}, size( sMd ) );
-                pRoot = docmaker.superfolder( pMd{:} );
+                tMd = docmaker.dir( task.MarkdownFiles.paths() );
+                pRoot = docmaker.superfolder( tMd.folder );
             end % if
             docindex( pRoot )
             fprintf( 1, "** Indexed doc\n" )
