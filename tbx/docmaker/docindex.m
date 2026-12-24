@@ -1,10 +1,10 @@
 function varargout = docindex( pRoot )
 %docindex  Create info.xml and helptoc.xml from helptoc.md
 %
-%   docindex(d) creates documentation index files info.xml and helptoc.xml
-%   and the search database helpsearch-v4 in the folder d, using helptoc.md
-%   as the table of contents. Specify d as a string containing an absolute
-%   or relative path.
+%   docindex(r) creates documentation index files info.xml and helptoc.xml
+%   and the search database helpsearch-v4 in the documentation root folder
+%   r, using helptoc.md as the table of contents. Specify r as a string
+%   containing an absolute or relative path.
 %
 %   [xml,db] = docindex(...) returns the absolute paths to the index files
 %   xml and the search database db created.

@@ -4,13 +4,13 @@ Delete generated artifacts
 
 ## Syntax
 
-`docdelete(d)` deletes generated artifacts in the folder `d`.
+`docdelete(r)` deletes generated artifacts in the documentation root folder `r`.
 
 `[files,folders] = docdelete(...)` returns the names of the files and folders deleted.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
-| `d`:arrow_right: | documentation folder, as an absolute or relative path | string | yes |
+| `r`:arrow_right: | documentation root folder, as an absolute or relative path | string | yes |
 | :arrow_right:`files` | file(s) deleted, as absolute path(s) | string(s) | |
 | :arrow_right:`folders` | folder(s) deleted, as absolute path(s) | string(s) | |
 
@@ -22,7 +22,7 @@ docdelete("mickey/goofy")
 deletes artifacts in the folder `mickey/goofy`. Note that this path is *relative*.
 
 ```matlab
-docconvert("C:\daisy\mickey\goofy") 
+docdelete("C:\daisy\mickey\goofy") 
 ```
 also deletes artifacts, this time specified using an *absolute* path.
 

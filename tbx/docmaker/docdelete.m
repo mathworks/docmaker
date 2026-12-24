@@ -1,8 +1,9 @@
 function varargout = docdelete( pRoot )
 %docdelete  Delete generated artifacts
 %
-%   docdelete(d) deletes the generated artifacts in the folder d. Specify d
-%   as a string containing an absolute or relative path.
+%   docdelete(r) deletes generated artifacts in the documentation root
+%   folder r. Specify r as a string containing an absolute or
+%   relative path.
 %
 %   * HTML documents corresponding to Markdown documents
 %   * the resources subfolder, "resources"
