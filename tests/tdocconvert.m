@@ -283,6 +283,20 @@ classdef tdocconvert < matlab.unittest.TestCase
 
         end % tConversionProducesHTMLFile
 
+        function tRewritesPercentEncodedMarkdownLink( testCase )
+
+            markdownFile = fullfile( testCase.Folder, "EncodedLink.md" );
+            testCase.writeLines( ...
+                "[Guide](guide%20intro.md?view=%2F#setup%20steps)", markdownFile )
+
+            output = docconvert( markdownFile, "Root", testCase.Folder );
+            html = fileread( output );
+
+            testCase.verifyTrue( contains( html, ...
+                'href="guide%20intro.html?view=%2F#setup%20steps"' ) )
+
+        end % tRewritesPercentEncodedMarkdownLink
+
         function tCmarkConversionPreservesNonBreakingSpace( testCase )
 
             markdown = "a" + string( char( 160 ) ) + "b";
