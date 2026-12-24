@@ -1,10 +1,10 @@
 function varargout = docindex( pRoot )
 %docindex  Create info.xml and helptoc.xml from helptoc.md
 %
-%   docindex(d) creates documentation index files info.xml and helptoc.xml
-%   and the search database helpsearch-v4 in the folder d, using helptoc.md
-%   as the table of contents. Specify d as a string containing an absolute
-%   or relative path.
+%   docindex(r) creates documentation index files info.xml and helptoc.xml
+%   and the search database helpsearch-v4 (or similar) in the documentation
+%   root folder r, using helptoc.md as the table of contents. Specify r as
+%   a string containing an absolute or relative path.
 %
 %   [xml,db] = docindex(...) returns the absolute paths to the index files
 %   xml and the search database db created.
@@ -38,11 +38,11 @@ xToc = docmaker.md2xml( mToc ); % convert
 docmaker.replacelinks( xToc, ".md", ".html" ) % replace links
 
 % Extract name
-h1 = docmaker.list2array( xToc.getElementsByTagName( "h1" ) ); % headings
-if isempty( h1 )
+h1 = xToc.getElementsByTagName( "h1" ); % headings
+if h1.Length == 0
     name = "Unknown Toolbox"; % unknown
 else
-    name = docmaker.removeemojis( h1(1).TextContent ); % first heading
+    name = docmaker.removeemojis( h1.node( 1 ).TextContent ); % first heading
 end
 
 % Write info.xml

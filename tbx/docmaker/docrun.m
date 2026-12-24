@@ -8,12 +8,15 @@ function varargout = docrun( html, options )
 %
 %   Multiple documents can also be specified as docrun(html1,html2,...).
 %
-%   Textual output is text written to the command window.  Graphical output
+%   Textual output is text written to the command window. Graphical output
 %   is new figures or changes to existing figures.
 %
-%   docrun runs arbitrary MATLAB code blocks in HTML documents.  This is a
-%   potential vector for malicious attacks.  Only run code from people or
+%   docrun runs arbitrary MATLAB code blocks in HTML documents. This is a
+%   potential vector for malicious attacks. Only run code from people or
 %   organizations you trust.
+%
+%   To display a code block without executing it, add trailing whitespace
+%   to the last line of the block.
 %
 %   docrun(...,"Level",n) sets the batching level n. With level 0
 %   (default), all blocks in a document are run in a single batch. With
@@ -24,8 +27,10 @@ function varargout = docrun( html, options )
 %   docrun(...,"FigureSize",s) sets the default figure size s, in default
 %   figure Units.
 %
-%   docrun(...,"Theme",t) sets the theme t. Available themes are "none" (as
-%   is, default), "light", "dark", "auto" (responsive), or a GraphicsTheme.
+%   docrun(...,"Theme",t) sets the figure theme t. The default, "none",
+%   captures each figure with its existing theme. Use "light" or "dark"
+%   for a fixed theme, "auto" for a responsive theme, or a scalar
+%   GraphicsTheme object to specify a theme directly.
 %
 %   html = docrun(...) returns the absolute paths to the HTML document(s)
 %   modified.
@@ -178,10 +183,10 @@ next = div.getNextSibling(); % for result insertion
 
 % Extract code
 inDiv = div;
-pres = docmaker.list2array( div.getElementsByTagName( "pre" ) );
-inString = strings( size( pres ) );
-for ii = 1:numel( inString )
-    inString(ii) = pres(ii).TextContent;
+pres = div.getElementsByTagName( "pre" );
+inString = strings( pres.Length, 1 );
+for ii = 1:pres.Length
+    inString(ii) = pres.node( ii ).TextContent;
 end
 inString = strjoin( inString, newline() );
 
@@ -327,7 +332,7 @@ function s = removePattern( s, o, c )
 %   s = removePattern(s,o,c) removes the opening pattern o and the closing
 %   pattern from the string s, leaving the content between intact.
 %
-%   This function can be used to strip tags from strings.  For example,
+%   This function can be used to strip tags from strings. For example,
 %   removePattern("This is <em>not</em> a drill!","<em>","</em>") returns
 %   "This is not a drill!".
 
@@ -384,8 +389,8 @@ end % createThemedImage
 function picture = createResponsiveImage( doc, fig )
 %createResponsiveImage  Create responsive image from figure
 %
-%   e = createThemedImage(doc,f) creates a responsive image element from
-%   the figure f in the document doc.
+%   picture = createResponsiveImage(doc,f) creates a responsive picture
+%   element from the figure f in the document doc.
 
 oldTheme = fig.Theme;
 undo = onCleanup( @()set( fig, "Theme", oldTheme ) );

@@ -7,12 +7,12 @@ function varargout = docconvert( md, options )
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
-%   docconvert(...,"Theme",t) sets the theme t.  Available themes are
+%   docconvert(...,"Theme",t) sets the theme t. Available themes are
 %   "light", "dark", and "auto" (responsive, default).
 %
 %   docconvert(...,"Stylesheets",css) includes the stylesheet(s) css.
 %
-%   docconvert(...,"Scripts",js) includes the script(s) js.  Scripts are
+%   docconvert(...,"Scripts",js) includes the script(s) js. Scripts are
 %   included at the end of the body in the order specified to ensure that
 %   the HTML content is loaded and rendered before the scripts run.
 %
@@ -20,8 +20,8 @@ function varargout = docconvert( md, options )
 %   matches contribute no files.
 %
 %   docconvert(...,"Root",r) publishes to the root folder r, placing
-%   stylesheets and scripts in the subfolder "resources".  The root folder
-%   must be a common ancestor of the Markdown documents.  If not specified,
+%   stylesheets and scripts in the subfolder "resources". The root folder
+%   must be a common ancestor of the Markdown documents. If not specified,
 %   the root folder is the lowest common ancestor.
 %
 %   docconvert(...,"MathMode",m) selects how mathematical expressions in
@@ -238,11 +238,12 @@ head = createElement( doc, "head" );
 appendChild( root, head );
 
 % Add generator
+persistent DOCMAKER_VER % cache
+if isempty( DOCMAKER_VER ), DOCMAKER_VER = ver( "docmaker" ); end
 generator = createElement( doc, "meta" );
-v = ver( "docmaker" );
 generator.setAttribute( "name", "generator" );
 generator.setAttribute( "content", "MATLAB " + matlabRelease().Release + ...
-    " with " + v(1).Name + " " + v(1).Version );
+    " with " + DOCMAKER_VER(1).Name + " " + DOCMAKER_VER(1).Version );
 appendChild( head, generator );
 
 % Add charset
@@ -251,11 +252,12 @@ charset.setAttribute( "charset", "utf-8" );
 appendChild( head, charset );
 
 % Add title
-h1 = docmaker.list2array( getElementsByTagName( xml, "h1" ) );
-if ~isempty( h1 )
+h1 = xml.getElementsByTagName( "h1" );
+if h1.Length > 0
     title = doc.createElement( "title" );
     head.appendChild( title );
-    titleText = doc.createTextNode( docmaker.removeemojis( h1(1).TextContent ) );
+    heading = h1.node( 1 );
+    titleText = doc.createTextNode( docmaker.removeemojis( heading.TextContent ) );
     title.appendChild( titleText );
 end
 
@@ -312,7 +314,7 @@ function r = relpath( d, f )
 %relpath  Relative path from folder to file
 %
 %   r = relpath(d,f) returns the relative path r from the folder d to the
-%   file f.  The folder and file must exist, and can be specified as
+%   file f. The folder and file must exist, and can be specified as
 %   absolute or relative (with respect to the current folder) paths.
 %   The output r is a string.
 

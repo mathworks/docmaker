@@ -22,7 +22,7 @@ Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 
 `plan("doc") = DocMakerTask(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
-`plan("doc") = DocMakerTask(...,"FigureTheme",f)` sets the figure theme `f`. `FigureTheme="none"` (default) uses figures as is; `FigureTheme="light"` and `FigureTheme="dark"` select a fixed theme; and `FigureTheme="auto"` selects a responsive theme. For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
+`plan("doc") = DocMakerTask(...,"FigureTheme",f)` sets the figure theme `f`. `FigureTheme="none"` (default) captures each figure with its existing theme. `FigureTheme="light"` and `FigureTheme="dark"` select a fixed theme, and `FigureTheme="auto"` selects a responsive theme. You can also specify a scalar `GraphicsTheme` object. For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
 
 | Name | Description | Type | Required |
@@ -35,7 +35,7 @@ Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 | `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
 | `n`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
 | `s`:arrow_right: | default figure size, in default figure `Units` | double | |
-| `f`:arrow_right: | figure theme: `none`, `light`, `dark`, or `auto`; default is `none` | string(s) | |
+| `f`:arrow_right: | figure theme: `none`, `light`, `dark`, or `auto`; default is `none` | string or `GraphicsTheme` | |
 
 
 ## Examples

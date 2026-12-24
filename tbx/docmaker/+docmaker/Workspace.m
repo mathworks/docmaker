@@ -17,7 +17,8 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
         function obj = Workspace( varargin )
             %Workspace  Private workspace
             %
-            %   w = docmaker.Workspace() creates an empty private workspace.
+            %   w = docmaker.Workspace() creates an empty
+            %   private workspace.
             %
             %   w = docmaker.Workspace(n1,v1,n2,v2,...) assigns the values
             %   v1, v2, ... to the variables n1, n2, ...
@@ -79,9 +80,10 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
         function varargout = evalin( obj, block )
             %evalin  Evaluate block in workspace
             %
-            %   evalin(w,b) evaluates the block b in the workspace w.
+            %   evalin(w,s) evaluates the statement string s
+            %   in the workspace w.
             %
-            %   [o1,o2,...] = evalin(w,b) returns the outputs from the
+            %   [o1,o2,...] = evalin(w,s) returns the outputs from the
             %   evaluation, if the block contains a single statement.
             %
             %   See also: evalin
@@ -103,11 +105,12 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
         function varargout = evalinc( obj, block )
             %evalinc  Evaluate block in workspace and capture output
             %
-            %   c = evalinc(w,b) evaluates the block b in the workspace w,
-            %   and returns the command window output c.
+            %   c = evalinc(w,s) evaluates the statement string s in the
+            %   workspace w and returns the command window output c.
             %
-            %   [c,o1,o2,...] = evalinc(w,e) also returns the outputs from
-            %   the evaluation, if the block contains a single statement.
+            %   [c,o1,o2,...] = evalinc(w,s) also returns the evaluated
+            %   outputs. To return these outputs, s must contain a single
+            %   statement other than an assignment.
 
             arguments
                 obj (1,1) %#ok<INUSA>
@@ -170,15 +173,15 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
         function clearvars( obj, args )
             %clearvars  Clear workspace variables
             %
-            %   clearvars(w,v1,v2,...) clears the variables v1, v2, ...
+            %   clearvars(w,n1,n2,...) clears the variables n1, n2, ...
             %   from the workspace w.
             %
             %   clearvars(w,"*") clears all variables.
             %
             %   clearvars(w,"x*") clears all variables beginning with x.
             %
-            %   clearvars(w,"-except",v1,v2,...) clears all variables
-            %   except v1, v2, ...
+            %   clearvars(w,"-except",n1,n2,...) clears all variables
+            %   except n1, n2, ...
             %
             %   Other options of clearvars are also supported.
             %
@@ -210,7 +213,7 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
             %   save(w,f) saves all variables in the workspace w to the
             %   file f.
             %
-            %   save(w,f,v1,v2,...) saves only the variables v1, v2, ...
+            %   save(w,f,n1,n2,...) saves only the variables n1, n2, ...
             %
             %   Other options of save are also supported.
             %
@@ -242,7 +245,7 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
             %   load(w,f) loads variables from the file f to the workspace
             %   w.
             %
-            %   load(w,f,v1,v2,...) loads the variables v1, v2, ...
+            %   load(w,f,n1,n2,...) loads the variables n1, n2, ...
             %
             %   Other options of load are also supported.
             %
@@ -309,7 +312,7 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
             %
             %   db16a6c786 and db2ccd973c are reserved variable names.
             %   Before debugging, these are used for the workspace and a
-            %   loop index respectively.  After debugging, these are used
+            %   loop index respectively. After debugging, these are used
             %   to return the workspace names and values.
 
             % Unpack

@@ -4,13 +4,13 @@ Create documentation index files
 
 ## Syntax
 
-`docindex(d)` creates documentation index files `info.xml` and `helptoc.xml` and the search database `helpsearch-v4` in the folder `d`, using `helptoc.md` as the table of contents.
+`docindex(r)` creates documentation index files `info.xml` and `helptoc.xml` and the search database `helpsearch-v4` (or similar) in the documentation root folder `r`, using `helptoc.md` as the table of contents.
 
 `[xml,db] = docindex(...)` returns the absolute paths to the index files `xml` and the search database `db` created.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
-| `d`:arrow_right: | documentation folder, as an absolute or relative path | string | yes |
+| `r`:arrow_right: | documentation root folder, as an absolute or relative path | string | yes |
 | :arrow_right:`xml` | index files created, as absolute paths | strings | |
 | :arrow_right:`db` | search database folder created, as an absolute path | string | |
 
