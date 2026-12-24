@@ -1,9 +1,15 @@
 classdef DocMakerTask < matlab.buildtool.Task
-    %DocMakerTask  Generate toolbox documentation using DocMaker
-    %   Markdown conversion uses bundled cmark-gfm and runs offline.
+    %DocMakerTask  Custom build task for generating documentation
     %
-    % See also: docconvert, docrun, docindex
+    %   t = DocMakerTask(md) creates a documentation generation task for
+    %   the Markdown document(s) md. Specify md as one or more strings
+    %   containing absolute or relative paths, which may include wildcards.
     %
+    %   Multiple documents may also be specified using
+    %   DocMakerTask(md1,md2,...).
+    %
+    %   See also: docconvert, docrun, docindex
+
     %   Copyright 2026 The MathWorks, Inc.
 
     properties
@@ -67,28 +73,26 @@ classdef DocMakerTask < matlab.buildtool.Task
             % Derive the task outputs.
 
             % HTML files.
-            md = docmaker.dir( markdownFiles{:} );
-            [~, name] = fileparts( string( {md.name} ) );
-            mdFolders = string( {md.folder} );
-            html = fullfile( mdFolders, name + ".html" );
-            task.HTMLFiles = html;
+            tMd = docmaker.dir( markdownFiles{:} );
+            fHtml = fullfile( tMd.folder, tMd.name + ".html" );
+            task.HTMLFiles = fHtml;
 
             % Root folder.
             if ~isempty( task.Root )
-                rootInfo = dir( task.Root );
-                root = rootInfo(1).folder;
+                sRoot = dir( task.Root );
+                pRoot = sRoot(1).folder;
             else
-                root = docmaker.superfolder( md.folder );
+                pRoot = docmaker.superfolder( tMd.folder );
             end % if
 
             % XML files.
-            task.XMLFiles = fullfile( root, ["info.xml", "helptoc.xml"] );
+            task.XMLFiles = fullfile( pRoot, ["info.xml", "helptoc.xml"] );
 
             % Resources folder.
-            task.Resources = fullfile( root, "resources" );
+            task.Resources = fullfile( pRoot, "resources" );
 
             % Search index.
-            task.SearchIndex = fullfile( root, "helpsearch-v*" );
+            task.SearchIndex = fullfile( pRoot, "helpsearch-v*" );
 
             % Add the task metadata.
             task.Description = ...
@@ -131,14 +135,14 @@ classdef DocMakerTask < matlab.buildtool.Task
             end % if
 
             % Convert Markdown to HTML.
-            html = docconvert( task.MarkdownFiles.paths(), ...
+            fHtml = docconvert( task.MarkdownFiles.paths(), ...
                 "Theme", task.Theme, ...
                 "MathMode", task.MathMode, ...
                 convertArgs{:} );
             fprintf( 1, "** Converted Markdown doc to HTML\n" )
 
             % Execute MATLAB code and insert output into the HTML.
-            docrun( html, ...
+            docrun( fHtml, ...
                 "Level", task.Level, ...
                 "Theme", task.FigureTheme, ...
                 "FigureSize", task.FigureSize )
@@ -148,9 +152,8 @@ classdef DocMakerTask < matlab.buildtool.Task
             if ~isempty( task.Root )
                 pRoot = task.Root;
             else
-                sMd = docmaker.dir( task.MarkdownFiles.paths() );
-                pMd = reshape( {sMd.folder}, size( sMd ) );
-                pRoot = docmaker.superfolder( pMd{:} );
+                tMd = docmaker.dir( task.MarkdownFiles.paths() );
+                pRoot = docmaker.superfolder( tMd.folder );
             end % if
             docindex( pRoot )
             fprintf( 1, "** Indexed doc\n" )

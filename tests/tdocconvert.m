@@ -16,6 +16,17 @@ classdef tdocconvert < matlab.unittest.TestCase
     end
 
     properties ( TestParameter )
+        emptySelection = struct( ...
+            'noInputs', @(~){}, ...
+            'emptyArray', @(~){strings( 0, 1 )}, ...
+            'unmatchedWildcard', @(folder){fullfile( folder, "*.md" )} )
+        emptyResourceSelection = struct( ...
+            'emptyArrays', @(~){strings( 1, 0 ), strings( 1, 0 )}, ...
+            'unmatchedWildcards', @(folder){fullfile( folder, "*.css" ), ...
+                fullfile( folder, "*.js" )} )
+        assetOption = struct( ...
+            'stylesheets', ["Stylesheets", ".css"], ...
+            'scripts', ["Scripts", ".js"] )
         noMath = struct( ...
             'prose', "# Ordinary page" + newline() + "Some text.", ...
             'currency', "$20,000 and $30,000", ...
@@ -37,6 +48,75 @@ classdef tdocconvert < matlab.unittest.TestCase
     end % properties ( TestParameter )
 
     methods ( Test )
+
+        function tEmptySelection( testCase, emptySelection )
+            args = emptySelection( testCase.Folder );
+
+            docconvert( args{:} );
+            html = docconvert( args{:} );
+            [htmlWithRoot, resources] = docconvert( args{:}, ...
+                "Root", testCase.Folder );
+
+            testCase.verifyEqual( html, strings( 0, 1 ) )
+            testCase.verifyEqual( htmlWithRoot, strings( 0, 1 ) )
+            testCase.verifyEqual( resources, "" )
+            listing = dir( testCase.Folder );
+            names = string( {listing.name} );
+            testCase.verifyEmpty( setdiff( names, [".", ".."] ) )
+        end % tEmptySelection
+
+        function tEmptyResourceOptions( testCase, emptyResourceSelection )
+            md = testCase.writeBatch( "Some text." );
+            assets = emptyResourceSelection( testCase.Folder );
+
+            html = docconvert( md, "Stylesheets", assets{1}, "Scripts", assets{2} );
+
+            testCase.verifyEqual( html, replace( md, ".md", ".html" ) )
+            testCase.assertTrue( isfile( html ) )
+            contents = fileread( html );
+            testCase.verifyTrue( contains( contents, "resources/copycode.css" ) )
+            testCase.verifyTrue( contains( contents, "resources/copycode.js" ) )
+        end % tEmptyResourceOptions
+
+        function tWildcardResourceOptions( testCase )
+            md = testCase.writeBatch( "Some text." );
+            testCase.writeLines( "/* Custom style */", ...
+                fullfile( testCase.Folder, "custom.css" ) )
+            testCase.writeLines( "// Custom script", ...
+                fullfile( testCase.Folder, "custom.js" ) )
+            css = fullfile( testCase.Folder, "*.css" );
+            js = fullfile( testCase.Folder, "*.js" );
+
+            [html, resources] = docconvert( md, "Stylesheets", css, "Scripts", js );
+
+            contents = fileread( html );
+            testCase.verifyTrue( contains( contents, "resources/custom.css" ) )
+            testCase.verifyTrue( contains( contents, "resources/custom.js" ) )
+            testCase.verifyTrue( all( isfile( fullfile( resources, ...
+                ["custom.css", "custom.js"] ) ) ) )
+        end % tWildcardResourceOptions
+
+        function tWildcardRejectsResourceDirectory( testCase, assetOption )
+            md = testCase.writeBatch( "Some text." );
+            mkdir( fullfile( testCase.Folder, "custom" + assetOption(2) ) )
+            pattern = fullfile( testCase.Folder, "*" + assetOption(2) );
+
+            testCase.verifyError( @() docconvert( md, assetOption(1), pattern ), ...
+                "docmaker:InvalidValue" )
+            testCase.verifyFalse( isfile( replace( md, ".md", ".html" ) ) )
+            testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
+        end % tWildcardRejectsResourceDirectory
+
+        function tWildcardRejectsMarkdownDirectory( testCase )
+            testCase.writeBatch( "Some text." );
+            mkdir( fullfile( testCase.Folder, "Example.md" ) )
+            pattern = fullfile( testCase.Folder, "*.md" );
+
+            testCase.verifyError( @() docconvert( pattern, "Root", testCase.Folder ), ...
+                "docmaker:InvalidValue" )
+            testCase.verifyEmpty( dir( fullfile( testCase.Folder, "*.html" ) ) )
+            testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
+        end % tWildcardRejectsMarkdownDirectory
 
         function tLiteralBatchSkipsKaTeX( testCase, mathMode )
             examples = struct2cell( tMarkdownConversion.LiteralCases );
@@ -202,6 +282,20 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources", "fonts" ) ) )
 
         end % tConversionProducesHTMLFile
+
+        function tRewritesPercentEncodedMarkdownLink( testCase )
+
+            markdownFile = fullfile( testCase.Folder, "EncodedLink.md" );
+            testCase.writeLines( ...
+                "[Guide](guide%20intro.md?view=%2F#setup%20steps)", markdownFile )
+
+            output = docconvert( markdownFile, "Root", testCase.Folder );
+            html = fileread( output );
+
+            testCase.verifyTrue( contains( html, ...
+                'href="guide%20intro.html?view=%2F#setup%20steps"' ) )
+
+        end % tRewritesPercentEncodedMarkdownLink
 
         function tCmarkConversionPreservesNonBreakingSpace( testCase )
 

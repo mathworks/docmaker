@@ -15,7 +15,14 @@ classdef tdocindex < tDocMaker
             outputFile = docconvert( testCase.ExampleFile, ...
                 "Root", testCase.Folder );
             docrun( outputFile )
-            [files, folders] = docindex( testCase.Folder );
+            stale = fullfile( testCase.Folder, "helpsearch-v0_stale" );
+            mkdir( stale )
+            marker = fullfile( stale, "marker.txt" );
+            copyfile( testCase.ExampleFile, marker )
+
+            [files, folders] = docindex( "." );
+            [filesAgain, foldersAgain] = docindex( "." );
+
             testCase.verifyEqual( files(1), ...
                 fullfile( testCase.Folder, "info.xml" ), ...
                 "docindex did not generate info.xml." )
@@ -26,8 +33,43 @@ classdef tdocindex < tDocMaker
                 fullfile( testCase.Folder, "helpsearch-v4_en" ), ...
                 "docindex did not generate the " + ...
                 "documentation search database." )
+            testCase.verifyEqual( filesAgain, files )
+            testCase.verifyEqual( foldersAgain, folders )
+            testCase.verifyTrue( isfolder( foldersAgain ) )
+            testCase.verifyEqual( fileread( marker ), ...
+                fileread( testCase.ExampleFile ) )
 
         end % tIndexCreatesExpectedFiles
+
+        function tMissingTableOfContents( testCase )
+            root = fullfile( testCase.Folder, "missing-toc" );
+            mkdir( root )
+
+            testCase.verifyError( @() docindex( root ), "docmaker:NotFound" )
+
+            testCase.verifyFalse( isfile( fullfile( root, "info.xml" ) ) )
+            testCase.verifyFalse( isfile( fullfile( root, "helptoc.xml" ) ) )
+        end % tMissingTableOfContents
+
+        function tRestoresDatabaseWhenBuildProducesNone( testCase )
+            stub = fullfile( testCase.Folder, "stub" );
+            mkdir( stub )
+            [fileID, msg] = fopen( fullfile( stub, "builddocsearchdb.m" ), "w" );
+            testCase.assertNotEqual( fileID, -1, msg )
+            closer = onCleanup( @() fclose( fileID ) );
+            fprintf( fileID, 'function builddocsearchdb(~)\nend\n' );
+            clear closer
+            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( stub ) );
+            stale = fullfile( testCase.Folder, "helpsearch-v0_stale" );
+            mkdir( stale )
+            marker = fullfile( stale, "marker.txt" );
+            copyfile( testCase.ExampleFile, marker )
+
+            testCase.verifyError( @() docindex( "." ), "docmaker:OperationFailed" )
+
+            testCase.verifyEqual( fileread( marker ), ...
+                fileread( testCase.ExampleFile ) )
+        end % tRestoresDatabaseWhenBuildProducesNone
 
     end % methods ( Test )
 

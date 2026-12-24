@@ -11,8 +11,8 @@ Delete generated artifacts
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `d`:arrow_right: | documentation folder, as an absolute or relative path | string | yes |
-| :arrow_right:`files` | files(s) deleted, as an absolute path | string(s) | |
-| :arrow_right:`folders` | folders(s) deleted, as an absolute path | string(s) | |
+| :arrow_right:`files` | file(s) deleted, as absolute path(s) | string(s) | |
+| :arrow_right:`folders` | folder(s) deleted, as absolute path(s) | string(s) | |
 
 ## Examples
 
