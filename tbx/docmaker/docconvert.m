@@ -7,12 +7,12 @@ function varargout = docconvert( md, options )
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
-%   docconvert(...,"Theme",t) sets the theme t.  Available themes are
+%   docconvert(...,"Theme",t) sets the theme t. Available themes are
 %   "light", "dark", and "auto" (responsive, default).
 %
 %   docconvert(...,"Stylesheets",css) includes the stylesheet(s) css.
 %
-%   docconvert(...,"Scripts",js) includes the script(s) js.  Scripts are
+%   docconvert(...,"Scripts",js) includes the script(s) js. Scripts are
 %   included at the end of the body in the order specified to ensure that
 %   the HTML content is loaded and rendered before the scripts run.
 %
@@ -20,8 +20,8 @@ function varargout = docconvert( md, options )
 %   matches contribute no files.
 %
 %   docconvert(...,"Root",r) publishes to the root folder r, placing
-%   stylesheets and scripts in the subfolder "resources".  The root folder
-%   must be a common ancestor of the Markdown documents.  If not specified,
+%   stylesheets and scripts in the subfolder "resources". The root folder
+%   must be a common ancestor of the Markdown documents. If not specified,
 %   the root folder is the lowest common ancestor.
 %
 %   docconvert(...,"MathMode",m) selects how mathematical expressions in
@@ -313,7 +313,7 @@ function r = relpath( d, f )
 %relpath  Relative path from folder to file
 %
 %   r = relpath(d,f) returns the relative path r from the folder d to the
-%   file f.  The folder and file must exist, and can be specified as
+%   file f. The folder and file must exist, and can be specified as
 %   absolute or relative (with respect to the current folder) paths.
 %   The output r is a string.
 

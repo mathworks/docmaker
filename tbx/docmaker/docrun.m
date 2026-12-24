@@ -8,11 +8,11 @@ function varargout = docrun( html, options )
 %
 %   Multiple documents can also be specified as docrun(html1,html2,...).
 %
-%   Textual output is text written to the command window.  Graphical output
+%   Textual output is text written to the command window. Graphical output
 %   is new figures or changes to existing figures.
 %
-%   docrun runs arbitrary MATLAB code blocks in HTML documents.  This is a
-%   potential vector for malicious attacks.  Only run code from people or
+%   docrun runs arbitrary MATLAB code blocks in HTML documents. This is a
+%   potential vector for malicious attacks. Only run code from people or
 %   organizations you trust.
 %
 %   To display a code block without executing it, add trailing whitespace
@@ -332,7 +332,7 @@ function s = removePattern( s, o, c )
 %   s = removePattern(s,o,c) removes the opening pattern o and the closing
 %   pattern from the string s, leaving the content between intact.
 %
-%   This function can be used to strip tags from strings.  For example,
+%   This function can be used to strip tags from strings. For example,
 %   removePattern("This is <em>not</em> a drill!","<em>","</em>") returns
 %   "This is not a drill!".
 

@@ -17,7 +17,8 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
         function obj = Workspace( varargin )
             %Workspace  Private workspace
             %
-            %   w = docmaker.Workspace() creates an empty private workspace.
+            %   w = docmaker.Workspace() creates an empty
+            %   private workspace.
             %
             %   w = docmaker.Workspace(n1,v1,n2,v2,...) assigns the values
             %   v1, v2, ... to the variables n1, n2, ...
@@ -79,7 +80,8 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
         function varargout = evalin( obj, block )
             %evalin  Evaluate block in workspace
             %
-            %   evalin(w,s) evaluates the statement string s in the workspace w.
+            %   evalin(w,s) evaluates the statement string s
+            %   in the workspace w.
             %
             %   [o1,o2,...] = evalin(w,s) returns the outputs from the
             %   evaluation, if the block contains a single statement.
@@ -310,7 +312,7 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
             %
             %   db16a6c786 and db2ccd973c are reserved variable names.
             %   Before debugging, these are used for the workspace and a
-            %   loop index respectively.  After debugging, these are used
+            %   loop index respectively. After debugging, these are used
             %   to return the workspace names and values.
 
             % Unpack
