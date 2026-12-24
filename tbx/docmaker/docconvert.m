@@ -55,25 +55,19 @@ end
 % Combine inputs
 md = reshape( [strings(1,0), md{:}], [], 1 );
 
-% Find documents
-sMd = docmaker.dir( md );
+% Check documents
+[fMd, pMd, nMd, eMd, xMd] = findfiles( md );
+assert( all( eMd == ".md" & xMd == false ), ... % check
+    "docmaker:InvalidValue", ...
+    "Markdown documents must all be .md files." )
 
 % Handle degenerate case
-if isempty( sMd )
+if isempty( fMd )
     if nargout > 0
         varargout = {strings( 0, 1 ), ""};
     end
     return
 end
-
-% Check documents
-fMd = fullfile( {sMd.folder}, {sMd.name} ); % recompose
-fMd = string( reshape( fMd, [], 1 ) ); % normalize
-[pMd, nMd, eMd] = fileparts( fMd ); % decompose
-xMd = reshape( [sMd.isdir], [], 1 ); % folder
-assert( all( eMd == ".md" & xMd == false ), ... % check
-    "docmaker:InvalidValue", ...
-    "Markdown documents must all be .md files." )
 
 % Check root
 if isfield( options, "Root" ) % specified
@@ -103,11 +97,7 @@ end
 fBaseCss = fullfile( pTem, [nGmd; "matlaby.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
 if isfield( options, "Stylesheets" )
-    sUserCss = docmaker.dir( options.Stylesheets ); % find
-    fUserCss = fullfile( {sUserCss.folder}, {sUserCss.name} ); % recompose
-    fUserCss = string( reshape( fUserCss, [], 1 ) ); % normalize
-    [~, ~, eUserCss] = fileparts( fUserCss ); % decompose
-    xUserCss = reshape( [sUserCss.isdir], [], 1 ); % folder
+    [fUserCss, ~, ~, eUserCss, xUserCss] = findfiles( options.Stylesheets );
     assert( all( eUserCss == ".css" & xUserCss == false ), ... % check
         "docmaker:InvalidValue", ...
         "Stylesheets must all be .css files." )
@@ -119,11 +109,7 @@ end
 fBaseJs = fullfile( pTem, "copycode.js" );
 fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
 if isfield( options, "Scripts" )
-    sUserJs = docmaker.dir( options.Scripts ); % find
-    fUserJs = fullfile( {sUserJs.folder}, {sUserJs.name} ); % recompose
-    fUserJs = string( reshape( fUserJs, [], 1 ) ); % normalize
-    [~, ~, eUserJs] = fileparts( fUserJs ); % decompose
-    xUserJs = reshape( [sUserJs.isdir], [], 1 ); % folder
+    [fUserJs, ~, ~, eUserJs, xUserJs] = findfiles( options.Scripts );
     assert( all( eUserJs == ".js" & xUserJs == false ), ...
         "docmaker:InvalidValue", ...
         "Scripts must all be .js files." )
@@ -132,10 +118,8 @@ else
 end
 
 % Find fonts
-sMathFont = dir( fullfile( pTem, "fonts" ) );
-sMathFont([sMathFont.isdir]) = []; % remove folders
-fMathFont = fullfile( {sMathFont.folder}, {sMathFont.name} ); % recompose
-fMathFont = string( reshape( fMathFont, [], 1 ) ); % normalize
+[fMathFont, ~, ~, ~, xMathFont] = findfiles( fullfile( pTem, "fonts", "*" ) );
+fMathFont(xMathFont) = []; % remove folders
 
 % Find other files
 fBaseRights = fullfile( pTem, "github-markdown-css.rights" );
@@ -161,7 +145,7 @@ writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
 fHtml = fullfile( pMd, nMd + ".html" );
-for ii = 1:numel( sMd ) % loop over files
+for ii = 1:numel( fMd ) % loop over files
 
     % Convert Markdown to XML
     xml = docmaker.md2xml( fileread( fMd(ii) ), ...
@@ -213,6 +197,21 @@ if nargout > 0
 end
 
 end % docconvert
+
+function [f, p, n, e, x] = findfiles( q )
+%findfiles  Find and decompose matching paths
+%
+%   [f,p,n,e,x] = findfiles(q) returns the absolute paths f, folders p,
+%   names n, extensions e, and folder flags x for entries matching the
+%   query q.
+
+s = docmaker.dir( q ); % find
+f = fullfile( {s.folder}, {s.name} ); % recompose
+f = string( reshape( f, [], 1 ) ); % normalize
+[p, n, e] = fileparts( f ); % decompose
+x = reshape( [s.isdir], [], 1 ); % folder
+
+end % findfiles
 
 function tf = containsMath( xml )
 %containsMath  Test for structured math in XML document
