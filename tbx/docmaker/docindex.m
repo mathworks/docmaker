@@ -26,9 +26,9 @@ fToc = fullfile( pRoot, "helptoc.md" ); % source
 if isfile( fToc )
     try
         mToc = fileread( fToc );
-    catch
-        error( "docmaker:OperationFailed", ...
-            "Cannot read table of contents ""%s"".", fToc )
+    catch e
+        throw( addCause( MException( "docmaker:OperationFailed", ...
+            "Cannot read table of contents ""%s"".", fToc ), e ) )
     end
 else
     error( "docmaker:NotFound", ...
@@ -65,7 +65,7 @@ transform( transformer, oToc, oXsl, oHelp ); % transform
 fprintf( 1, "[+] %s\n", fHelp ); % echo
 
 % Build search database
-fDb = buildsearchdb( pRoot );
+fDb = builddb( pRoot );
 fprintf( 1, "[+] %s\n", fDb ); % echo
 fDrool = fullfile( pRoot, "custom_toolbox.json" ); % drool
 if isfile( fDrool ), delete( fDrool ), end % clean up
@@ -119,78 +119,55 @@ element.appendChild( text ); % add
 
 end % addElement
 
-function pDb = buildsearchdb( pRoot )
-%buildsearchdb  Build and identify the search database
-%   pDb = buildsearchdb(pRoot) builds the search database pDb in pRoot.
+function pDb = builddb( pRoot )
+%builddb  Build documentation search database
+%
+%   db = builddb(r) builds the documentation search database in the folder
+%   r and returns the path to the database folder.
 
-pOld = searchfolders( pRoot );
-pBackup = "";
-if ~isempty( pOld )
-    pBackup = string( tempname( pRoot ) );
-    mkdir( pBackup )
+% Setup
+pTemp = tempname( pRoot ); % tempdir
+e = []; % exception
+
+% Backup
+mkdir( pTemp )
+sDb = dir( fullfile( pRoot, "helpsearch-v*" ) );
+sDb = sDb([sDb.isdir]);
+for ii = 1:numel( sDb )
+    src = fullfile( sDb(ii).folder, sDb(ii).name );
+    movefile( src, pTemp )
 end
 
+% Build
 try
-    % Set existing databases aside so the new database is unambiguous.
-    for ii = 1:numel( pOld )
-        movefile( pOld(ii), pBackup )
-    end
-    evalc( 'builddocsearchdb( char( pRoot ) )' );
-    pDb = searchfolders( pRoot );
-    if ~isscalar( pDb )
-        error( "docmaker:OperationFailed", ...
-            "Expected one search database in ""%s"" after indexing, found %d.", ...
-            pRoot, numel( pDb ) )
-    end
+    evalc( "builddocsearchdb( char( pRoot ) )" ); % build
+    sDb = dir( fullfile( pRoot, "helpsearch-v*" ) ); % search
+    sDb = sDb([sDb.isdir]); % only folders
+    assert( isscalar( sDb ), "docmaker:OperationFailed", ...
+        "Found %d search databases in ""%s"" after indexing.", ...
+        numel( sDb ), pRoot )
+    pDb = string( fullfile( sDb.folder, sDb.name ) ); % to return
 catch e
-    if pBackup ~= ""
-        try
-            restoresearchdb( pRoot, pBackup, "" )
-        catch restoreError
-            e = addCause( e, restoreError );
-        end
+    sDb = dir( fullfile( pRoot, "helpsearch-v*" ) );
+    sDb = sDb([sDb.isdir]);
+    for ii = 1:numel( sDb )
+        rmdir( fullfile( sDb(ii).folder, sDb(ii).name ), "s" )
     end
-    rethrow( e )
 end
 
-if pBackup ~= ""
-    restoresearchdb( pRoot, pBackup, pDb )
+% Restore
+sDb = dir( fullfile( pTemp, "helpsearch-v*" ) );
+sDb = sDb([sDb.isdir]);
+for ii = 1:numel( sDb )
+    src = fullfile( sDb(ii).folder, sDb(ii).name );
+    dst = fullfile( pRoot, sDb(ii).name );
+    if ~isfolder( dst ) && ~isfile( dst )
+        movefile( src, dst )
+    end
 end
+rmdir( pTemp, "s" )
 
-end % buildsearchdb
+% Issues?
+if ~isempty( e ), rethrow( e ), end
 
-function p = searchfolders( pRoot )
-%searchfolders  Find search database folders
-%   p = searchfolders(pRoot) returns the search database folders in pRoot.
-
-[~, p, ~, ~, ~, x] = docmaker.dir( fullfile( pRoot, "helpsearch-v*" ) );
-p(~x) = [];
-
-end % searchfolders
-
-function restoresearchdb( pRoot, pBackup, pDb )
-%restoresearchdb  Restore search databases from temporary storage
-%   restoresearchdb(pRoot,pBackup,pDb) restores saved databases to pRoot
-%   and keeps the new database pDb. Pass "" after a failed build.
-
-pSaved = searchfolders( pBackup );
-for ii = 1:numel( pSaved )
-    [~, n, e] = fileparts( pSaved(ii) );
-    p = fullfile( pRoot, n + e );
-    if isfolder( p ) && strcmpi( p, pDb )
-        continue
-    end
-    if pDb == "" && isfolder( p )
-        % Set aside a partial replacement before restoring the original.
-        movefile( p, tempname( pBackup ) )
-    end
-    if isfolder( p ) || isfile( p )
-        error( "docmaker:OperationFailed", ...
-            "Could not restore search database ""%s"" from ""%s"" because the destination exists.", ...
-            p, pSaved(ii) )
-    end
-    movefile( pSaved(ii), p )
-end
-rmdir( pBackup, "s" )
-
-end % restoresearchdb
+end % builddb
