@@ -46,11 +46,7 @@ end
 
 % Check documents
 html = [strings(1,0), html{:}];
-sHtml = docmaker.dir( html );
-fHtml = fullfile( {sHtml.folder}, {sHtml.name} ); % recompose
-fHtml = string( reshape( fHtml, [], 1 ) ); % normalize
-[~, ~, eHtml] = fileparts( fHtml );
-xHtml = reshape( [sHtml.isdir], [], 1 ); % folder
+[~, fHtml, ~, ~, eHtml, xHtml] = docmaker.dir( html );
 assert( all( eHtml == ".html" & xHtml == false ), ...
     "docmaker:InvalidValue", ...
     "HTML documents must all be .html files." )

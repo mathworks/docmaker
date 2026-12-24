@@ -3,6 +3,10 @@ classdef tdocmakerDir < matlab.unittest.TestCase
     %
     %   Copyright 2026 The MathWorks, Inc.
 
+    properties ( TestParameter )
+        numberOfOutputs = num2cell( 1:6 )
+    end
+
     methods ( Test )
         function tMissingLiteralWithValidPath( testCase )
             fixture = testCase.applyFixture( ...
@@ -46,6 +50,38 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             testCase.verifyEqual( string( {s.name} ), ["z.m", "a.m"] )
             testCase.verifyEqual( docmaker.dir( unmatched ), dir( '' ) )
         end % tRecursivePatternsKeepFirstOccurrence
+
+        function tPathOutputsFollowListing( testCase, numberOfOutputs )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            root = string( fixture.Folder );
+            first = fullfile( root, "z.md" );
+            second = fullfile( root, "a.md" );
+            copyfile( which( "docmaker.dir" ), first )
+            mkdir( second )
+            query = fullfile( root, "*.md" );
+            listing = dir( query );
+            [~, order] = ismember( ["z.md"; "a.md"], string( {listing.name} ) );
+            expected = {listing(order), [first; second], [root; root], ...
+                ["z"; "a"], [".md"; ".md"], [false; true]};
+            actual = cell( 1, numberOfOutputs );
+
+            [actual{:}] = docmaker.dir( first, query );
+
+            testCase.verifyEqual( actual, expected(1:numberOfOutputs) )
+        end % tPathOutputsFollowListing
+
+        function tUnmatchedPathOutputs( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            query = fullfile( fixture.Folder, "*.md" );
+
+            [s, f, p, n, e, x] = docmaker.dir( query );
+
+            emptyText = strings( 0, 1 );
+            testCase.verifyEqual( {s, f, p, n, e, x}, ...
+                {dir( '' ), emptyText, emptyText, emptyText, emptyText, false( 0, 1 )} )
+        end % tUnmatchedPathOutputs
 
         function tEmptyInputs( testCase )
             expected = dir( '' );

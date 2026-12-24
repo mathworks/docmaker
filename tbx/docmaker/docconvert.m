@@ -56,7 +56,7 @@ end
 md = reshape( [strings(1,0), md{:}], [], 1 );
 
 % Check documents
-[fMd, pMd, nMd, eMd, xMd] = findfiles( md );
+[~, fMd, pMd, nMd, eMd, xMd] = docmaker.dir( md );
 assert( all( eMd == ".md" & xMd == false ), ... % check
     "docmaker:InvalidValue", ...
     "Markdown documents must all be .md files." )
@@ -97,7 +97,8 @@ end
 fBaseCss = fullfile( pTem, [nGmd; "matlaby.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
 if isfield( options, "Stylesheets" )
-    [fUserCss, ~, ~, eUserCss, xUserCss] = findfiles( options.Stylesheets );
+    [~, fUserCss, ~, ~, eUserCss, xUserCss] = ...
+        docmaker.dir( options.Stylesheets );
     assert( all( eUserCss == ".css" & xUserCss == false ), ... % check
         "docmaker:InvalidValue", ...
         "Stylesheets must all be .css files." )
@@ -109,7 +110,7 @@ end
 fBaseJs = fullfile( pTem, "copycode.js" );
 fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
 if isfield( options, "Scripts" )
-    [fUserJs, ~, ~, eUserJs, xUserJs] = findfiles( options.Scripts );
+    [~, fUserJs, ~, ~, eUserJs, xUserJs] = docmaker.dir( options.Scripts );
     assert( all( eUserJs == ".js" & xUserJs == false ), ...
         "docmaker:InvalidValue", ...
         "Scripts must all be .js files." )
@@ -118,7 +119,8 @@ else
 end
 
 % Find fonts
-[fMathFont, ~, ~, ~, xMathFont] = findfiles( fullfile( pTem, "fonts", "*" ) );
+[~, fMathFont, ~, ~, ~, xMathFont] = ...
+    docmaker.dir( fullfile( pTem, "fonts", "*" ) );
 fMathFont(xMathFont) = []; % remove folders
 
 % Find other files
@@ -197,21 +199,6 @@ if nargout > 0
 end
 
 end % docconvert
-
-function [f, p, n, e, x] = findfiles( q )
-%findfiles  Find and decompose matching paths
-%
-%   [f,p,n,e,x] = findfiles(q) returns the absolute paths f, folders p,
-%   names n, extensions e, and folder flags x for entries matching the
-%   query q.
-
-s = docmaker.dir( q ); % find
-f = fullfile( {s.folder}, {s.name} ); % recompose
-f = string( reshape( f, [], 1 ) ); % normalize
-[p, n, e] = fileparts( f ); % decompose
-x = reshape( [s.isdir], [], 1 ); % folder
-
-end % findfiles
 
 function tf = containsMath( xml )
 %containsMath  Test for structured math in XML document
