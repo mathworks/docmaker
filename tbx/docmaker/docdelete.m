@@ -21,48 +21,52 @@ arguments
 end
 
 % Resolve the absolute root
-[~, aRoot] = fileattrib( pRoot );
+[~, aRoot] = fileattrib( pRoot ); %#ok<*FILEATTRIB>
 pRoot = string( aRoot.Name );
 
-% Initialize output
-oFiles = strings( 0, 1 );
-oFolders = strings( 0, 1 );
-
-% Find HTML paths corresponding to Markdown files
-sMd = dir( fullfile( pRoot, "**", "*.md" ) );
-sMd([sMd.isdir]) = [];
-fMd = fullfile( string( {sMd.folder} ), string( {sMd.name} ) );
-[pMd, nMd] = fileparts( fMd );
+% Find derived files
+[~, ~, pMd, nMd, ~, xMd] = docmaker.dir( fullfile( pRoot, "**", "*.md" ) );
+pMd(xMd) = [];
+nMd(xMd) = [];
 fHtml = fullfile( pMd, nMd + ".html" );
+fXml = fullfile( pRoot, ["info.xml"; "helptoc.xml"; "helpindex.xml"] );
+fJson = fullfile( pRoot, "custom_toolbox.json" );
+fFiles = [fHtml; fXml; fJson];
 
-% Delete HTML and optional XML and JSON files
-nOptional = ["info.xml", "helptoc.xml", "helpindex.xml", "custom_toolbox.json"];
-fOptional = fullfile( pRoot, nOptional );
-for f = [fHtml, fOptional]
-    if isfile( f )
-        delete( f )
-        if ~isfile( f )
-            fprintf( 1, "[-] %s\n", f );
-            oFiles(end+1,:) = f; %#ok<AGROW>
+% Delete derived files
+ok = false( size( fFiles ) );
+for ii = 1:numel( fFiles )
+    if isfile( fFiles(ii) )
+        delete( fFiles(ii) )
+        ok(ii) = ~isfile( fFiles(ii) );
+        if ok(ii)
+            fprintf( 1, "[-] %s\n", fFiles(ii) );
         end
     end
 end
+fFiles(~ok) = [];
 
-% Delete resources and help search folders
-sHelp = dir( fullfile( pRoot, "helpsearch-v*" ) );
-pFolders = fullfile( pRoot, ["resources", string( {sHelp.name} )] );
-for p = pFolders
-    if isfolder( p )
-        rmdir( p, "s" )
-        fprintf( 1, "[-] %s\n", p );
-        oFolders(end+1,:) = p; %#ok<AGROW>
+% Find derived folders
+[~, fDb, ~, ~, ~, xDb] = docmaker.dir( fullfile( pRoot, "helpsearch-v*" ) );
+fDb(~xDb) = [];
+fRez = fullfile( pRoot, "resources" );
+fFolders = [fRez; fDb];
+
+% Delete derived folders
+ok = false( size( fFolders ) );
+for ii = 1:numel( fFolders )
+    if isfolder( fFolders(ii) )
+        ok(ii) = rmdir( fFolders(ii), "s" ) ~= 0;
+        if ok(ii)
+            fprintf( 1, "[-] %s\n", fFolders(ii) );
+        end
     end
 end
+fFolders(~ok,:) = [];
 
 % Return outputs
 if nargout > 0
-    varargout{1} = oFiles;
-    varargout{2} = oFolders;
+    varargout = {fFiles, fFolders};
 end
 
 end % docdelete
