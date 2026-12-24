@@ -65,14 +65,14 @@ transform( transformer, oToc, oXsl, oHelp ); % transform
 fprintf( 1, "[+] %s\n", fHelp ); % echo
 
 % Build search database
-fDb = builddb( pRoot );
-fprintf( 1, "[+] %s\n", fDb ); % echo
+pDb = builddb( pRoot );
+fprintf( 1, "[+] %s\n", pDb ); % echo
 fDrool = fullfile( pRoot, "custom_toolbox.json" ); % drool
 if isfile( fDrool ), delete( fDrool ), end % clean up
 
 % Return outputs
 if nargout > 0
-    varargout = {[fInfo; fHelp], fDb};
+    varargout = {[fInfo; fHelp], pDb};
 end
 
 end % docindex

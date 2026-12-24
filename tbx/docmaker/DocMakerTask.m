@@ -74,25 +74,25 @@ classdef DocMakerTask < matlab.buildtool.Task
 
             % HTML files.
             tMd = docmaker.dir( markdownFiles{:} );
-            html = fullfile( tMd.folder, tMd.name + ".html" );
-            task.HTMLFiles = html;
+            fHtml = fullfile( tMd.folder, tMd.name + ".html" );
+            task.HTMLFiles = fHtml;
 
             % Root folder.
             if ~isempty( task.Root )
-                rootInfo = dir( task.Root );
-                root = rootInfo(1).folder;
+                sRoot = dir( task.Root );
+                pRoot = sRoot(1).folder;
             else
-                root = docmaker.superfolder( tMd.folder );
+                pRoot = docmaker.superfolder( tMd.folder );
             end % if
 
             % XML files.
-            task.XMLFiles = fullfile( root, ["info.xml", "helptoc.xml"] );
+            task.XMLFiles = fullfile( pRoot, ["info.xml", "helptoc.xml"] );
 
             % Resources folder.
-            task.Resources = fullfile( root, "resources" );
+            task.Resources = fullfile( pRoot, "resources" );
 
             % Search index.
-            task.SearchIndex = fullfile( root, "helpsearch-v*" );
+            task.SearchIndex = fullfile( pRoot, "helpsearch-v*" );
 
             % Add the task metadata.
             task.Description = ...
@@ -135,14 +135,14 @@ classdef DocMakerTask < matlab.buildtool.Task
             end % if
 
             % Convert Markdown to HTML.
-            html = docconvert( task.MarkdownFiles.paths(), ...
+            fHtml = docconvert( task.MarkdownFiles.paths(), ...
                 "Theme", task.Theme, ...
                 "MathMode", task.MathMode, ...
                 convertArgs{:} );
             fprintf( 1, "** Converted Markdown doc to HTML\n" )
 
             % Execute MATLAB code and insert output into the HTML.
-            docrun( html, ...
+            docrun( fHtml, ...
                 "Level", task.Level, ...
                 "Theme", task.FigureTheme, ...
                 "FigureSize", task.FigureSize )

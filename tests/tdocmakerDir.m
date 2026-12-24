@@ -39,9 +39,9 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             matching = fullfile( root, "**", "*.m" );
             unmatched = fullfile( root, "**", "*.md" );
 
-            actual = docmaker.dir( first, unmatched, matching );
+            tActual = docmaker.dir( first, unmatched, matching );
 
-            testCase.verifyEqual( actual.path, ...
+            testCase.verifyEqual( tActual.file, ...
                 [first; fullfile( subfolder, "a.m" )] )
         end % tRecursivePatternsKeepFirstOccurrence
 
@@ -56,33 +56,33 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             copyfile( first, third )
             mkdir( second )
             query = fullfile( root, "*.md" );
-            listing = [dir( query ); dir( third )];
+            s = [dir( query ); dir( third )];
             [~, order] = ismember( ["z.archive.md"; "a.md"; "README"], ...
-                string( {listing.name} ) );
-            listing = listing(order);
-            expected = table( [first; second; third], repmat( root, 3, 1 ), ...
+                string( {s.name} ) );
+            s = s(order);
+            tExpected = table( [first; second; third], repmat( root, 3, 1 ), ...
                 ["z.archive"; "a"; "README"], [".md"; ".md"; ""], ...
-                string( {listing.date}.' ), [listing.bytes].', [false; true; false], ...
+                string( {s.date}.' ), [s.bytes].', [false; true; false], ...
                 'VariableNames', ...
-                ["path", "folder", "name", "extension", "date", "bytes", "isdir"] );
+                ["file", "folder", "name", "extension", "date", "bytes", "isdir"] );
 
-            actual = docmaker.dir( [first, query], third );
+            tActual = docmaker.dir( [first, query], third );
 
-            testCase.verifyEqual( actual, expected )
+            testCase.verifyEqual( tActual, tExpected )
         end % tTableColumnsFollowListing
 
         function tEmptyResults( testCase )
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture() );
             query = fullfile( fixture.Folder, "*.md" );
-            expected = table( 'Size', [0 7], 'VariableTypes', ...
+            tExpected = table( 'Size', [0 7], 'VariableTypes', ...
                 ["string", "string", "string", "string", ...
                 "string", "double", "logical"], 'VariableNames', ...
-                ["path", "folder", "name", "extension", "date", "bytes", "isdir"] );
+                ["file", "folder", "name", "extension", "date", "bytes", "isdir"] );
 
-            testCase.verifyEqual( docmaker.dir(), expected )
-            testCase.verifyEqual( docmaker.dir( strings( 1, 0 ) ), expected )
-            testCase.verifyEqual( docmaker.dir( query ), expected )
+            testCase.verifyEqual( docmaker.dir(), tExpected )
+            testCase.verifyEqual( docmaker.dir( strings( 1, 0 ) ), tExpected )
+            testCase.verifyEqual( docmaker.dir( query ), tExpected )
         end % tEmptyResults
     end % methods
 

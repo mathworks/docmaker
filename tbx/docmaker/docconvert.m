@@ -98,7 +98,7 @@ if isfield( options, "Stylesheets" )
     assert( all( tUserCss.extension == ".css" & ~tUserCss.isdir ), ...
         "docmaker:InvalidValue", ...
         "Stylesheets must all be .css files." )
-    fUserCss = tUserCss.path;
+    fUserCss = tUserCss.file;
 else
     fUserCss = strings( 0, 1 ); % empty
 end
@@ -111,14 +111,14 @@ if isfield( options, "Scripts" )
     assert( all( tUserJs.extension == ".js" & ~tUserJs.isdir ), ...
         "docmaker:InvalidValue", ...
         "Scripts must all be .js files." )
-    fUserJs = tUserJs.path;
+    fUserJs = tUserJs.file;
 else
     fUserJs = strings( 0, 1 ); % empty
 end
 
 % Find fonts
 tMathFont = docmaker.dir( fullfile( pTem, "fonts", "*" ) );
-fMathFont = tMathFont.path(~tMathFont.isdir);
+fMathFont = tMathFont.file(~tMathFont.isdir);
 
 % Find other files
 fBaseRights = fullfile( pTem, "github-markdown-css.rights" );
@@ -147,7 +147,7 @@ fHtml = fullfile( tMd.folder, tMd.name + ".html" );
 for ii = 1:height( tMd ) % loop over files
 
     % Convert Markdown to XML
-    xml = docmaker.md2xml( fileread( tMd.path(ii) ), ...
+    xml = docmaker.md2xml( fileread( tMd.file(ii) ), ...
         "MathMode", options.MathMode );
 
     % Has typeset math?
@@ -176,7 +176,7 @@ for ii = 1:height( tMd ) % loop over files
     fJs = unique( fJs, "stable" );
 
     % Write XML to file
-    doc = convert( xml, tMd.path(ii), pRez, fCss, fJs );
+    doc = convert( xml, tMd.file(ii), pRez, fCss, fJs );
     writer.writeToFile( doc, fHtml(ii), "utf-8" )
     fprintf( 1, "[+] %s\n", fHtml(ii) );
 

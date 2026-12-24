@@ -50,7 +50,7 @@ tHtml = docmaker.dir( html{:} );
 assert( all( tHtml.extension == ".html" & ~tHtml.isdir ), ...
     "docmaker:InvalidValue", ...
     "HTML documents must all be .html files." )
-fHtml = tHtml.path;
+fHtml = tHtml.file;
 
 % Handle degenerate case
 if height( tHtml ) == 0

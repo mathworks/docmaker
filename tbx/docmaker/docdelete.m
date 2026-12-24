@@ -47,25 +47,25 @@ fFiles(~ok) = [];
 
 % Find derived folders
 tDb = docmaker.dir( fullfile( pRoot, "helpsearch-v*" ) );
-fDb = tDb.path(tDb.isdir);
-fRez = fullfile( pRoot, "resources" );
-fFolders = [fRez; fDb];
+pDb = tDb.file(tDb.isdir);
+pRez = fullfile( pRoot, "resources" );
+pFolders = [pRez; pDb];
 
 % Delete derived folders
-ok = false( size( fFolders ) );
-for ii = 1:numel( fFolders )
-    if isfolder( fFolders(ii) )
-        ok(ii) = rmdir( fFolders(ii), "s" ) ~= 0;
+ok = false( size( pFolders ) );
+for ii = 1:numel( pFolders )
+    if isfolder( pFolders(ii) )
+        ok(ii) = rmdir( pFolders(ii), "s" ) ~= 0;
         if ok(ii)
-            fprintf( 1, "[-] %s\n", fFolders(ii) );
+            fprintf( 1, "[-] %s\n", pFolders(ii) );
         end
     end
 end
-fFolders(~ok,:) = [];
+pFolders(~ok,:) = [];
 
 % Return outputs
 if nargout > 0
-    varargout = {fFiles, fFolders};
+    varargout = {fFiles, pFolders};
 end
 
 end % docdelete

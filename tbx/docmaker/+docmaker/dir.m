@@ -3,8 +3,8 @@ function t = dir( q )
 %
 %   t = docmaker.dir(q) lists files and folders matching the absolute or
 %   relative path(s) q. The output t is a table of file and folder
-%   attributes with fields path, folder, name, extension, date, bytes,
-%   and isdir.
+%   attributes with fields file, folder, name, extension, date, bytes,
+%   and isdir. The file field contains the full path.
 %
 %   t = docmaker.dir(q1,q2,...) combines the results for multiple inputs.
 %
@@ -45,12 +45,12 @@ f = f(i);
 
 % Prepare table columns
 [p, n, e] = fileparts( f );
-d = string( reshape( {s.date}, [], 1 ) );
+m = string( reshape( {s.date}, [], 1 ) );
 b = reshape( [s.bytes], [], 1 );
-x = reshape( logical( [s.isdir] ), [], 1 ); % folder
+d = reshape( logical( [s.isdir] ), [], 1 ); % folder
 
 % Build table
-t = table( f, p, n, e, d, b, x, 'VariableNames', ...
-    ["path", "folder", "name", "extension", "date", "bytes", "isdir"] );
+t = table( f, p, n, e, m, b, d, 'VariableNames', ...
+    ["file", "folder", "name", "extension", "date", "bytes", "isdir"] );
 
 end % dir
