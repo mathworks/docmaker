@@ -8,7 +8,7 @@ function varargout = docdelete( pRoot )
 %   * HTML documents corresponding to Markdown documents
 %   * the resources subfolder, "resources"
 %   * the index files, "info.xml" and "helptoc.xml"
-%   * the search database subfolder, "helpsearch-v4"
+%   * the search database subfolder, "helpsearch-v4" (or similar)
 %
 %   [files,folders] = docdelete(...) returns the absolute paths to the
 %   files and folders deleted.

@@ -12,7 +12,7 @@ Multiple documents may also be specified using `docrun(html1,html2,...)`.
 
 `docrun(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
-`docrun(...,"Theme",t)` sets the theme `t`. `Theme="none"` (default) uses the current MATLAB mode; `Theme="light"` and `Theme="dark"` select a fixed theme; and `Theme="auto"` selects a responsive theme. For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
+`docrun(...,"Theme",t)` sets the figure theme `t`. `Theme="none"` (default) captures each figure with its existing theme. `Theme="light"` and `Theme="dark"` select a fixed theme, and `Theme="auto"` selects a responsive theme. You can also specify a scalar `GraphicsTheme` object. For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
 `html = docrun(...)` returns the names of the HTML document(s) modified.
 
@@ -21,7 +21,7 @@ Multiple documents may also be specified using `docrun(html1,html2,...)`.
 | `html`:arrow_right: | HTML document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
 | `n`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
 | `s`:arrow_right: | default figure size, in default figure `Units` | double | |
-| `t`:arrow_right: | theme: `none`, `light`, `dark`, or `auto`; default is `none` | string(s) | |
+| `t`:arrow_right: | figure theme: `none`, `light`, `dark`, or `auto`; default is `none` | string or `GraphicsTheme` | |
 | :arrow_right:`html` | HTML document(s) modified, as absolute path(s) | string(s) | |
 
 ## Examples
@@ -59,7 +59,7 @@ generates output in light mode.
 ```matlab
 docrun("mickey/pluto.html","Theme","auto") 
 ```
-generates responsive output -- light in light mode, dark in dark mode. If `Theme` is not specified -- or `Theme="none"` -- then output is generated in the current MATLAB mode.
+generates responsive output, light in light mode and dark in dark mode. With the default `Theme="none"`, `docrun` captures each figure with its existing theme.
 
 ```matlab
 docrun("mickey/pluto.html","FigureSize",[600 400]) 

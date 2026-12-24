@@ -10,7 +10,7 @@ function doc = md2xml( md, options )
 %   display as text without typesetting. "typeset" recognizes math
 %   and emits structured spans for KaTeX to typeset downstream.
 %
-%   See also docconvert, docmaker.html2xml, docmaker.cmarkpost
+%   See also: docconvert, docmaker.html2xml, docmaker.cmarkpost
 
 %   Copyright 2026 The MathWorks, Inc.
 

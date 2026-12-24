@@ -11,7 +11,7 @@ function normalizecode( doc, conTag, conClass, codeTag, codeClass )
 %   "highlight-source-matlab", containing a pre element. Non-div containers
 %   are placed in a new div.
 %
-%   See also docmaker.cmarkpost
+%   See also: docmaker.cmarkpost
 
 %   Copyright 2026 The MathWorks, Inc.
 

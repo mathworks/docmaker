@@ -15,6 +15,9 @@ function varargout = docrun( html, options )
 %   potential vector for malicious attacks.  Only run code from people or
 %   organizations you trust.
 %
+%   To display a code block without executing it, add trailing whitespace
+%   to the last line of the block.
+%
 %   docrun(...,"Level",n) sets the batching level n. With level 0
 %   (default), all blocks in a document are run in a single batch. With
 %   level n, each level-n heading is run as a separate batch, with the
@@ -24,8 +27,10 @@ function varargout = docrun( html, options )
 %   docrun(...,"FigureSize",s) sets the default figure size s, in default
 %   figure Units.
 %
-%   docrun(...,"Theme",t) sets the theme t. Available themes are "none" (as
-%   is, default), "light", "dark", "auto" (responsive), or a GraphicsTheme.
+%   docrun(...,"Theme",t) sets the figure theme t. The default, "none",
+%   captures each figure with its existing theme. Use "light" or "dark"
+%   for a fixed theme, "auto" for a responsive theme, or a scalar
+%   GraphicsTheme object to specify a theme directly.
 %
 %   html = docrun(...) returns the absolute paths to the HTML document(s)
 %   modified.
@@ -384,8 +389,8 @@ end % createThemedImage
 function picture = createResponsiveImage( doc, fig )
 %createResponsiveImage  Create responsive image from figure
 %
-%   e = createThemedImage(doc,f) creates a responsive image element from
-%   the figure f in the document doc.
+%   picture = createResponsiveImage(doc,f) creates a responsive picture
+%   element from the figure f in the document doc.
 
 oldTheme = fig.Theme;
 undo = onCleanup( @()set( fig, "Theme", oldTheme ) );
