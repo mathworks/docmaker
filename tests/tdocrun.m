@@ -3,6 +3,17 @@ classdef tdocrun < tDocMaker
     %
     %   Copyright 2026 The MathWorks, Inc.
 
+    properties ( TestParameter )
+        emptySelection = struct( ...
+            'noInputs', @(~){}, ...
+            'emptyArray', @(~){strings( 0, 1 )}, ...
+            'unmatchedWildcard', @(folder){fullfile( folder, "*.html" )} )
+        invalidSelection = struct( ...
+            'missingLiteral', ["Missing.html", "docmaker:NotFound"], ...
+            'wrongExtension', ["Example.md", "docmaker:InvalidValue"], ...
+            'folderMatch', ["Folder*.html", "docmaker:InvalidValue"] )
+    end
+
     methods ( Test )
 
         function tRunningModifiesHTMLFile( testCase )
@@ -20,6 +31,58 @@ classdef tdocrun < tDocMaker
                 "docrun did not modify the example HTML document." )
             
         end % tRunningModifiesHTMLFile
+
+        function tEmptySelection( testCase, emptySelection )
+            args = emptySelection( testCase.Folder );
+            windowStyle = get( 0, "DefaultFigureWindowStyle" );
+            position = get( 0, "DefaultFigurePosition" );
+
+            docrun( args{:} )
+            html = docrun( args{:} );
+
+            testCase.verifyEqual( html, strings( 0, 1 ) )
+            testCase.verifyEqual( get( 0, "DefaultFigureWindowStyle" ), windowStyle )
+            testCase.verifyEqual( get( 0, "DefaultFigurePosition" ), position )
+        end % tEmptySelection
+
+        function tRejectsInvalidSelection( testCase, invalidSelection )
+            html = docconvert( testCase.ExampleFile );
+            originalContents = fileread( html );
+            mkdir( fullfile( testCase.Folder, "Folder.html" ) )
+            invalidPath = fullfile( testCase.Folder, invalidSelection(1) );
+            windowStyle = get( 0, "DefaultFigureWindowStyle" );
+            position = get( 0, "DefaultFigurePosition" );
+
+            testCase.verifyError( @() docrun( html, invalidPath ), ...
+                invalidSelection(2) )
+
+            testCase.verifyEqual( fileread( html ), originalContents )
+            testCase.verifyEqual( get( 0, "DefaultFigureWindowStyle" ), windowStyle )
+            testCase.verifyEqual( get( 0, "DefaultFigurePosition" ), position )
+        end % tRejectsInvalidSelection
+
+        function tRejectsDirStruct( testCase )
+            html = docconvert( testCase.ExampleFile );
+            listing = dir( html );
+
+            testCase.verifyError( @() docrun( listing ), ...
+                "MATLAB:validation:UnableToConvert" )
+        end % tRejectsDirStruct
+
+        function tRunsUniqueMatchesInInputOrder( testCase )
+            html = docconvert( testCase.ExampleFile );
+            first = fullfile( testCase.Folder, "run-z.html" );
+            second = fullfile( testCase.Folder, "run-a.html" );
+            copyfile( html, first )
+            copyfile( html, second )
+
+            [log, files] = evalc( ...
+                'docrun( first, fullfile( testCase.Folder, "run-*.html" ), first )' );
+
+            testCase.verifyEqual( files, [first; second] )
+            testCase.verifyEqual( count( log, first ), 1 )
+            testCase.verifyEqual( count( log, second ), 1 )
+        end % tRunsUniqueMatchesInInputOrder
 
     end % methods ( Test )
 

@@ -1,4 +1,4 @@
-function varargout = docrun( sHtml, options )
+function varargout = docrun( html, options )
 %docrun  Run MATLAB code in HTML documents and insert output
 %
 %   docrun(html) runs MATLAB code blocks in the HTML document(s) html and
@@ -35,7 +35,7 @@ function varargout = docrun( sHtml, options )
 %   Copyright 2024-2026 The MathWorks, Inc.
 
 arguments ( Repeating )
-    sHtml
+    html (1,:) string
 end
 
 arguments
@@ -44,7 +44,26 @@ arguments
     options.FigureSize (1,2) double {mustBePositive,mustBeReal} = docmaker.getDefaultFigureSize()
 end
 
-% Validate inputs
+% Check documents
+html = [strings(1,0), html{:}];
+sHtml = docmaker.dir( html );
+fHtml = fullfile( {sHtml.folder}, {sHtml.name} ); % recompose
+fHtml = string( reshape( fHtml, [], 1 ) ); % normalize
+[~, ~, eHtml] = fileparts( fHtml );
+xHtml = reshape( [sHtml.isdir], [], 1 ); % folder
+assert( all( eHtml == ".html" & xHtml == false ), ...
+    "docmaker:InvalidValue", ...
+    "HTML documents must all be .html files." )
+
+% Handle degenerate case
+if isempty( fHtml )
+    if nargout > 0
+        varargout = {fHtml};
+    end
+    return
+end
+
+% Normalize theme
 if ischar( options.Theme ), options.Theme = string( options.Theme ); end
 
 % Set default figure size, temporarily
@@ -58,27 +77,15 @@ set( 0, "DefaultFigureWindowStyle", "normal", ...
 undo = onCleanup( @()set( 0, "DefaultFigureWindowStyle", oldWindowStyle, ...
     "DefaultFigurePosition", oldPosition ) ); % revert
 
-% Initialize output
-oFiles = strings( 0, 1 );
-
-% Check documents
-sHtml = docmaker.dir( sHtml{:} );
-assert( all( docmaker.extensions( sHtml ) == ".html" ), ...
-    "docmaker:InvalidValue", ...
-    "HTML documents must all have extension .html." )
-if isempty( sHtml ), return, end
-
 % Run
-for ii = 1:numel( sHtml ) % loop over files
-    fHtml = fullfile( sHtml(ii).folder, sHtml(ii).name ); % this file
-    run( fHtml, options.Level, options.Theme )
-    fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml );
-    oFiles(end+1,:) = fHtml; %#ok<AGROW>
+for ii = 1:numel( fHtml ) % loop over files
+    run( fHtml(ii), options.Level, options.Theme )
+    fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml(ii) );
 end
 
 % Return output
 if nargout > 0
-    varargout{1} = oFiles;
+    varargout{1} = fHtml;
 end
 
 end % docrun
