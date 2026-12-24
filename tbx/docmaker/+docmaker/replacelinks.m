@@ -15,11 +15,11 @@ arguments
     new (1,1) string
 end
 
-aa = docmaker.list2array( doc.getElementsByTagName( "a" ) );
-for ii = 1:numel( aa )
-    a = aa(ii);
+anchors = doc.getElementsByTagName( "a" );
+for ii = 1:anchors.Length
+    a = anchors.node( ii );
     if a.hasAttribute( "href" )
-        href = matlab.net.URI( a.getAttribute( "href" ) );
+        href = matlab.net.URI( a.getAttribute( "href" ), "literal" );
         path = href.EncodedPath;
         if endsWith( path, old )
             path = extractBefore( path, ...

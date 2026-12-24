@@ -4,15 +4,15 @@ Delete generated artifacts
 
 ## Syntax
 
-`docdelete(d)` deletes generated artifacts in the folder `d`.
+`docdelete(r)` deletes generated artifacts in the documentation root folder `r`.
 
 `[files,folders] = docdelete(...)` returns the names of the files and folders deleted.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
-| `d`:arrow_right: | documentation folder, as an absolute or relative path | string | yes |
-| :arrow_right:`files` | files(s) deleted, as an absolute path | string(s) | |
-| :arrow_right:`folders` | folders(s) deleted, as an absolute path | string(s) | |
+| `r`:arrow_right: | documentation root folder, as an absolute or relative path | string | yes |
+| :arrow_right:`files` | file(s) deleted, as absolute path(s) | string(s) | |
+| :arrow_right:`folders` | folder(s) deleted, as absolute path(s) | string(s) | |
 
 ## Examples
 
@@ -22,7 +22,7 @@ docdelete("mickey/goofy")
 deletes artifacts in the folder `mickey/goofy`. Note that this path is *relative*.
 
 ```matlab
-docconvert("C:\daisy\mickey\goofy") 
+docdelete("C:\daisy\mickey\goofy") 
 ```
 also deletes artifacts, this time specified using an *absolute* path.
 
@@ -32,7 +32,7 @@ The deletion consists of 4 steps:
 1. Delete HTML documents corresponding to Markdown documents
 2. Delete the resources subfolder, `resources`, containing stylesheets and scripts
 3. Delete the index files `info.xml` and `helptoc.xml`
-4. Delete the search database subfolder, `helpsearch-v4`
+4. Delete the search database subfolder, `helpsearch-v4` (or similar)
 
 ___
 

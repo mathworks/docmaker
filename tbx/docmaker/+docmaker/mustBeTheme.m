@@ -1,6 +1,6 @@
 function mustBeTheme( theme )
 %docmaker.mustBeTheme  Validation function for named argument Theme
-%
+
 %   Copyright 2026 The MathWorks, Inc.
 
 themes = ["none","light","dark","auto"];

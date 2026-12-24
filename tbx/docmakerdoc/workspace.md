@@ -40,7 +40,7 @@ Private workspace for assigning variables and evaluating expressions
 
 `c = evalinc(w,s)` evaluates the statement(s) `s` in the workspace `w`, and returns the command window output `c`.
 
-`[c,o1,o2,...] = evalinc(w,s)` evaluates the statement `s` in the workspace `w`, and returns the outputs `o1`, `o2`, etc. and the command window output `c`.
+`[c,o1,o2,...] = evalinc(w,s)` evaluates the statement `s` in the workspace `w` and returns the command window output `c` and the evaluated outputs `o1`, `o2`, etc. To return the evaluated outputs, `s` must contain a single statement other than an assignment.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |

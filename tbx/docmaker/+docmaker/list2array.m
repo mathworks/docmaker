@@ -5,7 +5,7 @@ function elements = list2array( nodeList )
 %   e.
 %
 %   Node lists are unstable, so moving nodes around in a document can
-%   affect the order in the list.  Element arrays in contrast are stable,
+%   affect the order in the list. Element arrays in contrast are stable,
 %   and so more suitable for iteration.
 
 %   Copyright 2020-2026 The MathWorks, Inc.

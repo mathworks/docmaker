@@ -4,7 +4,7 @@ function cmarkpost( doc )
 %   docmaker.cmarkpost(doc) modifies the XML document doc in place. It
 %   normalizes MATLAB code blocks.
 %
-%   See also docmaker.html2xml, docmaker.md2xml
+%   See also: docmaker.html2xml, docmaker.md2xml
 
 %   Copyright 2026 The MathWorks, Inc.
 

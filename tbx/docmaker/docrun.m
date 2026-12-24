@@ -1,49 +1,71 @@
-function varargout = docrun( sHtml, options )
+function varargout = docrun( html, options )
 %docrun  Run MATLAB code in HTML documents and insert output
 %
-%   docrun(html) runs MATLAB code blocks in the HTML document(s) html, and
-%   inserts the textual and graphical output.  html can be a char or string
-%   including wildcards, a cellstr or string array, or a dir struct.
+%   docrun(html) runs MATLAB code blocks in the HTML document(s) html and
+%   inserts the textual and graphical output. Specify html as one or more
+%   strings containing absolute or relative paths, which may include
+%   wildcards.
 %
 %   Multiple documents can also be specified as docrun(html1,html2,...).
 %
-%   Textual output is text written to the command window.  Graphical output
+%   Textual output is text written to the command window. Graphical output
 %   is new figures or changes to existing figures.
 %
-%   docrun runs arbitrary MATLAB code blocks in HTML documents.  This is a
-%   potential vector for malicious attacks.  Only run code from people or
+%   docrun runs arbitrary MATLAB code blocks in HTML documents. This is a
+%   potential vector for malicious attacks. Only run code from people or
 %   organizations you trust.
 %
-%   docrun(...,"Level",n) specifies the batching level n.  With level 0
+%   To display a code block without executing it, add trailing whitespace
+%   to the last line of the block.
+%
+%   docrun(...,"Level",n) sets the batching level n. With level 0
 %   (default), all blocks in a document are run in a single batch. With
 %   level n, each level-n heading is run as a separate batch, with the
-%   workspace cleared and figures closed between batches.  With level 7,
+%   workspace cleared and figures closed between batches. With level 7,
 %   each block is run as a separate batch.
 %
-%   docrun(...,"FigureSize",s) specifies the default figure size s, in
-%   default figure Units.
+%   docrun(...,"FigureSize",s) sets the default figure size s, in default
+%   figure Units.
 %
-%   docrun(...,"Theme",t) specifies the theme t.  Available themes are
-%   "none" (as is, default), "light", "dark", "auto" (responsive), or a
-%   GraphicsTheme.
+%   docrun(...,"Theme",t) sets the figure theme t. The default, "none",
+%   captures each figure with its existing theme. Use "light" or "dark"
+%   for a fixed theme, "auto" for a responsive theme, or a scalar
+%   GraphicsTheme object to specify a theme directly.
 %
-%   html = docrun(...) returns the HTML document(s) modified html.
+%   html = docrun(...) returns the absolute paths to the HTML document(s)
+%   modified.
 %
 %   See also: docconvert, docindex, docdelete
 
 %   Copyright 2024-2026 The MathWorks, Inc.
 
 arguments ( Repeating )
-    sHtml
+    html (1,:) string
 end
 
 arguments
     options.Level (1,1) double {mustBeInteger,mustBeInRange(options.Level,0,7)} = 0
     options.Theme {docmaker.mustBeTheme(options.Theme)} = "none"
-    options.FigureSize (1,2) double {mustBePositive,mustBeReal} = docmaker.getDefaultFigureSize()
+    options.FigureSize (1,2) double {mustBePositive,mustBeReal,mustBeFinite} = ...
+        docmaker.getDefaultFigureSize()
 end
 
-% Validate inputs
+% Check documents
+tHtml = docmaker.dir( html{:} );
+assert( all( tHtml.extension == ".html" & ~tHtml.isdir ), ...
+    "docmaker:InvalidValue", ...
+    "HTML documents must all be .html files." )
+fHtml = tHtml.file;
+
+% Handle degenerate case
+if height( tHtml ) == 0
+    if nargout > 0
+        varargout = {fHtml};
+    end
+    return
+end
+
+% Normalize theme
 if ischar( options.Theme ), options.Theme = string( options.Theme ); end
 
 % Set default figure size, temporarily
@@ -57,27 +79,15 @@ set( 0, "DefaultFigureWindowStyle", "normal", ...
 undo = onCleanup( @()set( 0, "DefaultFigureWindowStyle", oldWindowStyle, ...
     "DefaultFigurePosition", oldPosition ) ); % revert
 
-% Initialize output
-oFiles = strings( 0, 1 );
-
-% Check documents
-sHtml = docmaker.dir( sHtml{:} );
-assert( all( docmaker.extensions( sHtml ) == ".html" ), ...
-    "docmaker:InvalidValue", ...
-    "HTML documents must all have extension .html." )
-if isempty( sHtml ), return, end
-
 % Run
-for ii = 1:numel( sHtml ) % loop over files
-    fHtml = fullfile( sHtml(ii).folder, sHtml(ii).name ); % this file
-    run( fHtml, options.Level, options.Theme )
-    fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml );
-    oFiles(end+1,:) = fHtml; %#ok<AGROW>
+for ii = 1:numel( fHtml ) % loop over files
+    run( fHtml(ii), options.Level, options.Theme )
+    fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml(ii) );
 end
 
 % Return output
 if nargout > 0
-    varargout{1} = oFiles;
+    varargout{1} = fHtml;
 end
 
 end % docrun
@@ -173,10 +183,10 @@ next = div.getNextSibling(); % for result insertion
 
 % Extract code
 inDiv = div;
-pres = docmaker.list2array( div.getElementsByTagName( "pre" ) );
-inString = strings( size( pres ) );
-for ii = 1:numel( inString )
-    inString(ii) = pres(ii).TextContent;
+pres = div.getElementsByTagName( "pre" );
+inString = strings( pres.Length, 1 );
+for ii = 1:pres.Length
+    inString(ii) = pres.node( ii ).TextContent;
 end
 inString = strjoin( inString, newline() );
 
@@ -322,7 +332,7 @@ function s = removePattern( s, o, c )
 %   s = removePattern(s,o,c) removes the opening pattern o and the closing
 %   pattern from the string s, leaving the content between intact.
 %
-%   This function can be used to strip tags from strings.  For example,
+%   This function can be used to strip tags from strings. For example,
 %   removePattern("This is <em>not</em> a drill!","<em>","</em>") returns
 %   "This is not a drill!".
 
@@ -379,8 +389,8 @@ end % createThemedImage
 function picture = createResponsiveImage( doc, fig )
 %createResponsiveImage  Create responsive image from figure
 %
-%   e = createThemedImage(doc,f) creates a responsive image element from
-%   the figure f in the document doc.
+%   picture = createResponsiveImage(doc,f) creates a responsive picture
+%   element from the figure f in the document doc.
 
 oldTheme = fig.Theme;
 undo = onCleanup( @()set( fig, "Theme", oldTheme ) );

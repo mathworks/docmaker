@@ -1,7 +1,7 @@
 # Function reference :hatching_chick:
 
 * [docconvert](docconvert.md) :arrow_right: - convert Markdown documents to HTML
-* [docrun](docrun.md) :runner: - run MATLAB scripts and save generated figures to image files
+* [docrun](docrun.md) :runner: - run MATLAB code blocks in HTML and insert textual and graphical output
 * [docindex](docindex.md) :scroll: - create documentation index files
 * [docdelete](docdelete.md) :recycle: - delete generated artifacts
 * [DocMakerTask](DocMakerTask.md) :factory: - custom build task for generating documentation
