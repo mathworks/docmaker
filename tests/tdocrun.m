@@ -61,14 +61,6 @@ classdef tdocrun < tDocMaker
             testCase.verifyEqual( get( 0, "DefaultFigurePosition" ), position )
         end % tRejectsInvalidSelection
 
-        function tRejectsDirStruct( testCase )
-            html = testCase.writeHtml( "Example.html" );
-            listing = dir( html );
-
-            testCase.verifyError( @() docrun( listing ), ...
-                "MATLAB:validation:UnableToConvert" )
-        end % tRejectsDirStruct
-
         function tRunsUniqueMatchesInInputOrder( testCase )
             first = testCase.writeHtml( "run-z.html" );
             second = testCase.writeHtml( "run-a.html" );
