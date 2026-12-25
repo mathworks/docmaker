@@ -53,28 +53,15 @@ plan("doc") = DocMakerTask(md, "Theme", "light", ...
 * The resources folder: `fullfile(doc, "resources")`
 * The search database folder: `fullfile(doc, "helpsearch-v*")`
 
-An explicit `Root` sets the location of the shared resources, XML indexes,
-and search database. HTML files are generated beside their Markdown sources.
-For example, with `docs/helptoc.md` and `docs/nested/guide.md`:
+An explicit `Root` sets the location of the shared resources, XML indexes, and search database. HTML files are generated beside their Markdown sources. For example, with `docs/helptoc.md` and `docs/nested/guide.md`:
 
 ```matlab
 plan("doc") = DocMakerTask("docs/nested/guide.md", "Root", "docs");
 ```
 
-This task declares `docs/nested/guide.html`, `docs/info.xml`,
-`docs/helptoc.xml`, `docs/resources`, and `docs/helpsearch-v*` as outputs.
-Absolute and relative roots resolve to the same absolute output paths.
-Read `plan("doc").Root` to get the effective absolute publishing folder.
-Set `plan("doc").RootMode = "auto"` to infer the root again.
-To change the Markdown source selection, create a new task. Wildcards are
-evaluated against the current files. An empty selection yields zero new
-HTML files. A manual root still supplies the shared output declarations
-and the task indexes that folder.
+This task declares `docs/nested/guide.html`, `docs/info.xml`, `docs/helptoc.xml`, `docs/resources`, and `docs/helpsearch-v*` as outputs. Absolute and relative roots resolve to the same absolute output paths. Read `plan("doc").Root` to get the effective absolute publishing folder. Set `plan("doc").RootMode = "auto"` to infer the root again. To change the Markdown source selection, create a new task. Wildcards are evaluated against the current files. An empty selection yields zero new HTML files. A manual root still supplies the shared output declarations and the task indexes that folder.
 
-Build Tool tracks the Markdown sources, `helptoc.md` in the publishing
-root, custom stylesheets and scripts, and the conversion and execution
-settings. A change to `helptoc.md` triggers a rebuild even when it is
-outside the Markdown selection.
+Build Tool tracks the Markdown sources, `helptoc.md` in the publishing root, custom stylesheets and scripts, and the conversion and execution settings. A change to `helptoc.md` triggers a rebuild even when it is outside the Markdown selection.
 
 For further examples of using the task inputs, see [`docconvert`](docconvert.md), [`docrun`](docrun.md), and [`docindex`](docindex.md).
 
