@@ -32,6 +32,15 @@ classdef tdocrun < tDocMaker
             
         end % tRunningModifiesHTMLFile
 
+        function tRunsHtmlWithMixedCaseExtension( testCase )
+            html = testCase.writeHtml( "Example.HTML" );
+
+            files = docrun( html );
+
+            testCase.verifyEqual( files, html )
+            testCase.verifyTrue( contains( fileread( html ), "highlight-output-matlab" ) )
+        end % tRunsHtmlWithMixedCaseExtension
+
         function tEmptySelection( testCase, emptySelection )
             args = emptySelection( testCase.Folder );
             windowStyle = get( 0, "DefaultFigureWindowStyle" );
