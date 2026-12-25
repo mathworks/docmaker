@@ -80,6 +80,15 @@ else % inferred
         "Markdown documents must be under a common folder." )
 end
 
+% Check for duplicate HTML destinations
+fHtml = fullfile( tMd.folder, tMd.name + ".html" );
+[n, ufHtml] = groupcounts( fHtml );
+if any( n > 1 )
+    error( "docmaker:InvalidValue", ...
+        "Conflicting HTML destination(s): %s", ...
+        strjoin( ufHtml(n > 1), ", " ) )
+end
+
 % Folders
 pTem = fullfile( fileparts( mfilename( "fullpath" ) ), "resources" );
 pRez = fullfile( pRoot, "resources" );
@@ -143,7 +152,6 @@ anyHasMath = false; % flag, initialize
 writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
-fHtml = fullfile( tMd.folder, tMd.name + ".html" );
 for ii = 1:height( tMd ) % loop over files
 
     % Convert Markdown to XML
