@@ -41,22 +41,20 @@ Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 ## Examples
 Add a documentation generation task to the build plan for all Markdown documents in the folder `doc`. Use light theme for the documentation files and figure snapshots, and specify a figure size of 600-by-400 pixels.
 ```matlab
-md = fullfile(doc, "**", "*.md"); % Markdown documents
-plan("doc") = DocMakerTask(md, "Theme", "light", ...
-    "FigureSize", [600, 400], ...
-    "FigureTheme", "light"); 
+md = fullfile(doc,"**","*.md"); % Markdown documents
+plan("doc") = DocMakerTask(md,"Theme","light","FigureSize",[600 400],"FigureTheme","light"); 
 ```
 `DocMakerTask` derives its read-only output declarations for incremental builds and cleanup.
 
 * One `.html` file beside each selected Markdown source
-* The index files: `fullfile(doc, ["info.xml", "helptoc.xml"])`
-* The resources folder: `fullfile(doc, "resources")`
-* The search database folder: `fullfile(doc, "helpsearch-v*")`
+* The index files: `fullfile(doc,["info.xml", "helptoc.xml"])`
+* The resources folder: `fullfile(doc,"resources")`
+* The search database folder: `fullfile(doc,"helpsearch-v*")`
 
 An explicit `Root` sets the location of the shared resources, XML indexes, and search database. HTML files are generated beside their Markdown sources. For example, with `docs/helptoc.md` and `docs/nested/guide.md`:
 
 ```matlab
-plan("doc") = DocMakerTask("docs/nested/guide.md", "Root", "docs");
+plan("doc") = DocMakerTask("docs/nested/guide.md","Root","docs");
 ```
 
 This task declares `docs/nested/guide.html`, `docs/info.xml`, `docs/helptoc.xml`, `docs/resources`, and `docs/helpsearch-v*` as outputs. Absolute and relative roots resolve to the same absolute output paths. Read `plan("doc").Root` to get the effective absolute publishing folder. Set `plan("doc").RootMode = "auto"` to infer the root again. To change the Markdown source selection, create a new task. Wildcards are evaluated against the current files. An empty selection yields zero new HTML files. A manual root still supplies the shared output declarations and the task indexes that folder.
