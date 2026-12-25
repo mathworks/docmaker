@@ -10,10 +10,11 @@ DocMaker includes the following third-party releases:
 
 | Component | Version | License |
 | --- | --- | --- |
-| [cmark-gfm](https://github.com/github/cmark-gfm) | [0.29.0.gfm.14](https://github.com/github/cmark-gfm/releases/tag/0.29.0.gfm.14) | [Simplified BSD](https://github.com/github/cmark-gfm/blob/master/COPYING) |
-| [gemoji](https://github.com/github/gemoji) | [4.1.0](https://github.com/github/gemoji/releases/tag/v4.1.0) | [MIT](https://github.com/github/gemoji/blob/master/LICENSE) |
-| [KaTeX](https://github.com/KaTeX/KaTeX) | [0.19.1](https://github.com/KaTeX/KaTeX/releases/tag/v0.19.1) | [MIT](https://github.com/KaTeX/KaTeX/blob/main/LICENSE) |
-| [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) | [5.9.0](https://github.com/sindresorhus/github-markdown-css/releases/tag/v5.9.0) | [MIT](https://github.com/sindresorhus/github-markdown-css/blob/main/license) |
+| [cmark-gfm](https://github.com/github/cmark-gfm) | [0.29.0.gfm.14](https://github.com/github/cmark-gfm/releases/tag/0.29.0.gfm.14) | [Simplified BSD](https://github.com/github/cmark-gfm/blob/0.29.0.gfm.14/COPYING) |
+| [gemoji](https://github.com/github/gemoji) | [4.1.0](https://github.com/github/gemoji/releases/tag/v4.1.0) | [MIT](https://github.com/github/gemoji/blob/v4.1.0/LICENSE) |
+| [KaTeX](https://github.com/KaTeX/KaTeX) | [0.19.1](https://github.com/KaTeX/KaTeX/releases/tag/v0.19.1) | [MIT](https://github.com/KaTeX/KaTeX/blob/v0.19.1/LICENSE) |
+| [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) | [5.9.0](https://github.com/sindresorhus/github-markdown-css/releases/tag/v5.9.0) | [MIT](https://github.com/sindresorhus/github-markdown-css/blob/v5.9.0/license) |
+| [Octicons](https://github.com/primer/octicons) | [19.33.0](https://github.com/primer/octicons/releases/tag/v19.33.0) | [MIT](https://github.com/primer/octicons/blob/v19.33.0/LICENSE) |
 
 See [licenses](license.md) for the full license texts and copyright notices.
 
