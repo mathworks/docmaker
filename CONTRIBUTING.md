@@ -52,7 +52,7 @@ Run `buildtool` tasks in MATLAB from the repository root.
 
 Run `buildtool mex` to build just the converter. The task generates `build/cmark-gfm/cmark-gfm_version.h` and `build/cmark-gfm/emoji_map.c`, then compiles the bundled cmark-gfm sources into `tbx/docmaker/+docmaker/cmarkmd2html.<mexext>`.
 
-Run `buildtool test` for the local MATLAB checks and unit tests. To regenerate the source files and rebuild the MEX before testing, run both tasks in this order.
+Run `buildtool test` for the local MATLAB checks and unit tests. For a clean rebuild, run these commands in order.
 
 ```matlab
 buildtool clean
@@ -64,12 +64,12 @@ buildtool test
 Process the [math playground](demo/math.md) with `docconvert` using each `MathMode` value and open the results in a browser. The following command generates the typeset version.
 
 ```matlab
-docconvert("demo/math.md", "MathMode", "typeset")
+docconvert("demo/math.md","MathMode","typeset")
 ```
 
 Check the results against the documented expectations and verify that the local resources load with network access disabled.
 
-The JavaScript test suite checks the bundled KaTeX renderer and its adapter, including operators, escaped dollar signs, matrix dimensions, and error styling for unknown macros. Run this suite separately from the MATLAB tests. It uses the dependencies included in the checkout and runs from the repository root with version 20 or later of [Node.js](https://nodejs.org/en/download).
+The JavaScript test suite checks the bundled KaTeX renderer and its adapter. It covers operators, escaped dollar signs, matrix dimensions, and error styling for unknown macros. Run the suite from the repository root, separately from the MATLAB tests, with [Node.js](https://nodejs.org/en/download) 20 or later. The suite uses the dependencies included in the checkout.
 
 ```sh
 node --test tests/katex-render.test.cjs
