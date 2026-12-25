@@ -44,7 +44,7 @@ arguments ( Repeating )
 end
 
 arguments
-    options.Level (1,1) double {mustBeInteger,mustBeInRange(options.Level,0,7)} = 0
+    options.Level (1,1) double {mustBeInteger,mustBeInRange(options.Level,0,7)} = 0 %#ok<MUSTINRANGE>
     options.Theme {docmaker.mustBeTheme(options.Theme)} = "none"
     options.FigureSize (1,2) double {mustBePositive,mustBeReal,mustBeFinite} = ...
         docmaker.getDefaultFigureSize()

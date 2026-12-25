@@ -57,7 +57,7 @@ classdef DocMakerTask < matlab.buildtool.Task
             matlab.buildtool.io.FileCollection.empty( 1, 0 )
         % Batching level, from 0 to 7
         Level (1,1) double {mustBeInteger, ...
-            mustBeInRange( Level, 0, 7 )} = 0
+            mustBeInRange( Level, 0, 7 )} = 0 %#ok<MUSTINRANGE>
         % Figure theme, "none", "light", "dark", "auto", or a scalar GraphicsTheme
         FigureTheme {docmaker.mustBeTheme( FigureTheme )} = "none"
         % Figure size
