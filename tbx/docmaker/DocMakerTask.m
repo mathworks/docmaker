@@ -189,44 +189,48 @@ classdef DocMakerTask < matlab.buildtool.Task
 
         function files = get.Resources( obj )
 
-            if obj.Root == ""
+            root = obj.Root;
+            if root == ""
                 files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
             else
                 files = matlab.buildtool.io.FileCollection.fromPaths( ...
-                    fullfile( obj.Root, "resources" ) );
+                    fullfile( root, "resources" ) );
             end
 
         end % get.Resources
 
         function files = get.XMLFiles( obj )
 
-            if obj.Root == ""
+            root = obj.Root;
+            if root == ""
                 files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
             else
                 files = matlab.buildtool.io.FileCollection.fromPaths( ...
-                    fullfile( obj.Root, ["info.xml", "helptoc.xml"] ) );
+                    fullfile( root, ["info.xml", "helptoc.xml"] ) );
             end
 
         end % get.XMLFiles
 
         function files = get.SearchIndex( obj )
 
-            if obj.Root == ""
+            root = obj.Root;
+            if root == ""
                 files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
             else
                 files = matlab.buildtool.io.FileCollection.fromPaths( ...
-                    fullfile( obj.Root, "helpsearch-v*" ) );
+                    fullfile( root, "helpsearch-v*" ) );
             end
 
         end % get.SearchIndex
 
         function files = get.TocFile( obj )
 
-            if obj.Root == ""
+            root = obj.Root;
+            if root == ""
                 files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
             else
                 files = matlab.buildtool.io.FileCollection.fromPaths( ...
-                    fullfile( obj.Root, "helptoc.md" ) );
+                    fullfile( root, "helptoc.md" ) );
             end
 
         end % get.TocFile
