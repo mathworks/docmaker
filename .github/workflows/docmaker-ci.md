@@ -13,7 +13,7 @@
 
 All workflow runs also execute the standalone KaTeX JavaScript tests in the `test-math-rendering` job on Ubuntu 24.04 with Node.js 20. This job runs separately from MATLAB and gates MEX packaging and publishing.
 
-For a master-targeted pull request, `test-math-rendering`, `test-linux-latest`, and the Windows/Mac `test-platforms-latest` matrix run concurrently. `test-linux-releases` starts after the Linux latest MEX artifact is available, so it can overlap the Windows/Mac tests. Intel Mac uses MATLAB R2025b; Windows and Apple Silicon use `latest`. Linux compatibility jobs use Ubuntu 22.04 for R2021a, R2022b, and R2023b, and Ubuntu 24.04 for R2024b and R2025b. R2021a is best-effort on Ubuntu 22.04 because its newest officially supported Ubuntu release, 20.04, is no longer available as a GitHub-hosted runner.
+For a master-targeted pull request, `test-math-rendering`, `test-linux-latest`, and the Windows/Mac `test-platforms-latest` matrix run concurrently. `test-linux-releases` starts after the Linux latest MEX artifact is available, so it can overlap the Windows/Mac tests. Intel Mac uses MATLAB R2025b; Windows and Apple Silicon use `latest`. Linux compatibility jobs use the newest supported Ubuntu LTS available on GitHub-hosted runners for each release. The matrix uses Ubuntu 22.04 for R2021a, R2022b, and R2023b, and Ubuntu 24.04 for R2024b and R2025b. R2021a is best-effort on Ubuntu 22.04 because its newest officially supported Ubuntu release, 20.04, is no longer available as a GitHub-hosted runner.
 
 In the Actions job list, `test-mini` runs `test-math-rendering` and `test-linux-latest`. Manual `test-full` also runs `test-platforms-latest`, with `test-linux-releases` depending only on `test-linux-latest`. Tag packaging runs `check-tag` and `test-math-rendering` before `mex`, `package`, and `publish`.
 
@@ -31,3 +31,9 @@ For tag-push releases, `check-tag` requires the exact `vMAJOR.MINOR.PATCH` forma
 
 `RELEASE_CHANGELOG` configures the repository-relative changelog path for both draft and published releases. Note extraction resolves inline relative Markdown documentation links against that file's directory and emits full GitHub URLs pinned to the selected source commit, such as `https://github.com/mathworks/docmaker/blob/<commit>/tbx/docmakerdoc/math.md`. Full URLs prevent GitHub's release renderer from rewriting documentation links against the release tag, and work on both the release listing and individual release pages. Absolute URLs, existing root-relative URLs, and fragment-only links remain unchanged; the source changelog keeps its relative links for packaged documentation.
 
+## Release-readiness checklist
+
+* Full CI passes across supported MATLAB releases and all four native platforms.
+* The packaged toolbox contains the required MEX binaries, runtime assets, fonts, generated documentation, and license notices.
+* Root and nested pages render correctly in a browser and MATLAB Help Browser with network access disabled, including math and local font loading.
+* Release notes and migration guidance are complete, and linked release requirements have been verified.

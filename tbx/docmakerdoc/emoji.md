@@ -14,7 +14,7 @@ Use emoji shortcodes such as `:smile:` to include emoji in Markdown text. DocMak
 
 Shortcodes are case-sensitive. Unknown shortcodes such as `:not_a_real_emoji:` remain unchanged. To show a recognized shortcode literally, escape its opening colon: `\:smile:` produces the text `:smile:`.
 
-Shortcodes expand in ordinary Markdown text, including headings, lists, blockquotes, link labels, and table cells. They remain literal inside code spans, indented code, and fenced code blocks.
+Shortcodes expand in ordinary Markdown text, including headings, lists, blockquotes, link labels, and table cells. They remain literal inside code spans, indented code, fenced code blocks, HTML tags, and link destinations.
 
 ## Rendering
 
