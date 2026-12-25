@@ -2,21 +2,33 @@ classdef DocMakerTask < matlab.buildtool.Task
     %DocMakerTask  Custom build task for generating documentation
     %
     %   t = DocMakerTask(md) creates a build task for the Markdown
-    %   documents md. Specify absolute or relative paths as strings,
-    %   character vectors, a cell array of character vectors, or a
-    %   FileCollection. Paths may include wildcards.
+    %   documents md. Specify md as one or more strings containing absolute
+    %   or relative paths, which may include wildcards.
     %
     %   Multiple documents can also be specified as
-    %   DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
+    %   t = DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
     %
-    %   t = DocMakerTask(...,"Root",r) publishes shared resources and
-    %   indexes under r. By default, the root is the lowest common
-    %   ancestor of the Markdown files. HTML is generated beside each
-    %   source file.
+    %   t = DocMakerTask(...,"Root",r) sets the publishing root r.
     %
     %   t = DocMakerTask(...,"Theme",theme) sets the documentation theme.
-    %   Other options include MathMode, Stylesheets, Scripts, Level,
-    %   FigureTheme, and FigureSize.
+    %
+    %   t = DocMakerTask(...,"MathMode",m) sets how Markdown math is handled.
+    %
+    %   t = DocMakerTask(...,"Stylesheets",css) includes the stylesheet(s) css.
+    %
+    %   t = DocMakerTask(...,"Scripts",js) includes the script(s) js.
+    %
+    %   See docconvert for more details on Root, Theme, MathMode, Stylesheets,
+    %   and Scripts.
+    %
+    %   t = DocMakerTask(...,"Level",n) sets the batching level n.
+    %
+    %   t = DocMakerTask(...,"FigureSize",s) sets the default figure size s.
+    %
+    %   t = DocMakerTask(...,"FigureTheme",f) passes f as the Theme option
+    %   to docrun.
+    %
+    %   See docrun for more details on Level, FigureSize, and Theme.
     %
     %   See also: docconvert, docrun, docindex
 
@@ -94,25 +106,31 @@ classdef DocMakerTask < matlab.buildtool.Task
             %   t = DocMakerTask(...,o1,v1,o2,v2,...)
 
             arguments ( Repeating )
-                md
+                md (1,:) string
             end
 
             arguments
                 options.?DocMakerTask % options from properties
             end
 
-            % Collect Markdown files
-            for k = 1:numel( md )
-                if ~isa( md{k}, "matlab.buildtool.io.FileCollection" )
-                    mustBeText( md{k} )
-                    md{k} = matlab.buildtool.io.FileCollection.fromPaths( md{k} );
-                end
-                md{k} = reshape( md{k}, 1, [] );
+            % Combine inputs
+            md = [strings(1,0), md{:}];
+
+            % Check inputs
+            tMd = docmaker.dir( md );
+            if ~all( isfile( tMd.file ) & lower( tMd.extension ) == ".md" )
+                throwAsCaller( MException( "docmaker:InvalidValue", ...
+                    "Markdown documents must all be .md files." ) )
             end
-            if ~isempty( md )
-                obj.MarkdownFiles = [md{:}];
+
+            % Check for a common ancestor
+            if height( tMd ) > 0 && docmaker.superfolder( tMd.folder ) == ""
+                throwAsCaller( MException( "docmaker:InvalidValue", ...
+                    "Markdown documents must be under a common folder." ) )
             end
-            docmaker.dir( obj.MarkdownFiles.absolutePaths() );
+
+            % Assign MarkdownFiles
+            obj.MarkdownFiles = matlab.buildtool.io.FileCollection.fromPaths( md );
 
             % Set defaults
             obj.Description = "Generate toolbox documentation " + ...
