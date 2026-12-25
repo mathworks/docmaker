@@ -21,7 +21,7 @@ for ii = 1:anchors.Length
     if a.hasAttribute( "href" )
         href = matlab.net.URI( a.getAttribute( "href" ), "literal" );
         path = href.EncodedPath;
-        if endsWith( path, old )
+        if endsWith( path, old, "IgnoreCase", true )
             path = extractBefore( path, ...
                 1 + strlength( path ) - strlength( old ) ) + new;
             href.EncodedPath = path;
