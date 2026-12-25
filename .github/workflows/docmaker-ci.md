@@ -39,7 +39,7 @@ On a tag push, `check-tag` requires an exact `vMAJOR.MINOR.PATCH` tag at a commi
 
 Manual `draft` runs derive the release tag and title from the toolbox version in [Contents.m](../../tbx/docmaker/Contents.m). Prerelease and build metadata are included in the draft tag and title. Both release flows select the notes under the matching `## Version MAJOR.MINOR.PATCH` heading in the [changelog](../../tbx/docmakerdoc/changelog.md).
 
-`RELEASE_CHANGELOG` sets the repository-relative changelog path. The workflow copies the release notes and rewrites relative inline links to Markdown pages as GitHub URLs pinned to the source commit. The packaged documentation uses the original links from the changelog.
+`RELEASE_CHANGELOG` sets the repository-relative changelog path. In GitHub draft and published release notes, the workflow renders inline links to relative Markdown pages as plain text. The packaged documentation uses the original links from the changelog.
 
 ## Release-readiness checklist
 
