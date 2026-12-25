@@ -14,8 +14,6 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
     properties ( TestParameter )
         RootStyle = {"absolute", "relative"}
-        OutputName = {"HTMLFiles", "XMLFiles", ...
-            "Resources", "SearchIndex"}
     end % properties ( TestParameter )
 
     methods ( TestClassSetup )
@@ -124,7 +122,9 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                     fileparts( root ) ) );
                 configuredRoot = "docs";
             end % if
-            task = DocMakerTask( md, "Root", configuredRoot );
+            task = DocMakerTask( md, "RootMode", "manual", ...
+                "Root", configuredRoot );
+            testCase.verifyEqual( task.RootMode, "manual" )
 
             verifyOutputs( testCase, task, root, md )
             verifyConvertedOutputs( testCase, task )
@@ -182,37 +182,90 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         end % tUnrelatedRootIsRejected
 
-        function tExplicitOutputsOverrideDeclarations( testCase, ...
-                OutputName )
+        function tRootModeUpdatesOutputsInPlan( testCase )
 
             [root, md] = createNestedDocs( testCase );
-            automatic = DocMakerTask( md, "Root", root );
-            custom = fullfile( root, "custom-output" );
-            task = DocMakerTask( md, "Root", root, OutputName, custom );
-            names = ["HTMLFiles", "XMLFiles", ...
-                "Resources", "SearchIndex"];
-            fc = @matlab.buildtool.io.FileCollection.fromPaths;
+            plan = buildplan;
+            plan("doc") = DocMakerTask( md );
+            testCase.verifyEqual( plan("doc").RootMode, "auto" )
+            verifyOutputs( testCase, plan("doc"), fileparts( md ), md )
 
-            testCase.verifyEqual( task.(OutputName), fc( custom ) )
-            for name = names(names ~= OutputName)
-                testCase.verifyEqual( task.(name), automatic.(name) )
-            end % for
-            [html, resources] = docconvert( task.MarkdownFiles.paths(), ...
-                "Root", task.Root );
-            testCase.verifyEqual( html, automatic.HTMLFiles.paths() )
-            testCase.verifyTrue( strcmp( resources, ...
-                automatic.Resources.paths() ) )
-            testCase.verifyFalse( ...
-                isfile( custom ) || isfolder( custom ), ...
-                "Output overrides must not redirect generation." )
+            plan("doc").Root = root;
+            testCase.verifyEqual( plan("doc").RootMode, "manual" )
+            verifyOutputs( testCase, plan("doc"), root, md )
 
-        end % tExplicitOutputsOverrideDeclarations
+            plan("doc").RootMode = "auto";
+            verifyOutputs( testCase, plan("doc"), fileparts( md ), md )
+
+        end % tRootModeUpdatesOutputsInPlan
+
+        function tManualModeRequiresRoot( testCase )
+
+            [~, md] = createNestedDocs( testCase );
+            pattern = fullfile( fileparts( md ), "missing*.md" );
+            testCase.verifyError( ...
+                @() DocMakerTask( pattern, "RootMode", "manual" ), ...
+                "docmaker:InvalidValue" )
+
+            task = DocMakerTask( md, "RootMode", "manual" );
+            testCase.verifyEqual( task.RootMode, "manual" )
+            testCase.verifyEqual( task.Root, fileparts( md ) )
+
+        end % tManualModeRequiresRoot
+
+        function tWildcardOutputsFollowNewSources( testCase )
+
+            [root, md] = createNestedDocs( testCase );
+            folder = fullfile( fileparts( md ), "examples.md" );
+            mkdir( folder )
+            pattern = fullfile( folder, "*.md" );
+            task = DocMakerTask( pattern );
+            testCase.verifyEqual( task.Root, "" )
+            testCase.verifyEmpty( task.HTMLFiles )
+            testCase.verifyEmpty( task.XMLFiles )
+            testCase.verifyEmpty( task.Resources )
+            testCase.verifyEmpty( task.SearchIndex )
+            testCase.verifyWarningFree( @() task.buildDoc() )
+
+            task.Root = root;
+            testCase.verifyEmpty( task.HTMLFiles )
+            testCase.verifyEqual( task.XMLFiles.paths(), fullfile( root, ...
+                ["info.xml", "helptoc.xml"] ) )
+            testCase.verifyEqual( task.Resources.paths(), ...
+                fullfile( root, "resources" ) )
+            testCase.verifyEqual( task.SearchIndex.Pattern, ...
+                fullfile( root, "helpsearch-v*" ) )
+            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( root ) );
+            testCase.verifyWarningFree( @() task.buildDoc() )
+            testCase.verifyTrue( all( isfile( task.XMLFiles.paths() ) ) )
+            testCase.verifyNotEmpty( task.SearchIndex.paths() )
+
+            extra = fullfile( folder, "extra.v1.md" );
+            writeText( extra, "# Extra guide" + newline );
+            verifyOutputs( testCase, task, root, extra )
+            testCase.verifyFalse( isfile( task.HTMLFiles.paths() ) )
+
+            overlapping = DocMakerTask( extra, pattern, "Root", root );
+            testCase.verifyEqual( overlapping.HTMLFiles.paths(), ...
+                task.HTMLFiles.paths() )
+
+        end % tWildcardOutputsFollowNewSources
+
+        function tHtmlOutputsMatchMixedCaseMarkdown( testCase )
+            [root, md] = createNestedDocs( testCase );
+            extra = fullfile( fileparts( md ), "notes.v1.Md" );
+            writeText( extra, "# Notes" + newline );
+
+            task = DocMakerTask( [md, extra], "Root", root );
+
+            verifyOutputs( testCase, task, root, [md, extra] )
+            verifyConvertedOutputs( testCase, task )
+        end % tHtmlOutputsMatchMixedCaseMarkdown
 
         function tConfiguredInputsAndMetadataArePreserved( testCase )
 
             [root, md] = createNestedDocs( testCase );
-            source = fullfile( testCase.TestsFolder, testCase.TestFile );
-            task = DocMakerTask( source, "MarkdownFiles", md, ...
+            task = DocMakerTask( md, ...
                 "Root", root, "Description", "Custom documentation" );
 
             verifyOutputs( testCase, task, root, md )
@@ -364,16 +417,16 @@ arguments ( Input )
     md(1, :) string {mustBeFile}
 end
 
-fc = @matlab.buildtool.io.FileCollection.fromPaths;
-testCase.verifyEqual( task.MarkdownFiles, fc( md ) )
-testCase.verifyEqual( task.HTMLFiles, fc( replace( md, ".md", ...
-    ".html" ) ), "HTML must remain beside each Markdown source." )
-testCase.verifyEqual( task.XMLFiles, fc( fullfile( root, ...
-    ["info.xml", "helptoc.xml"] ) ) )
-testCase.verifyEqual( task.Resources, fc( fullfile( root, ...
-    "resources" ) ) )
-testCase.verifyEqual( task.SearchIndex, fc( fullfile( root, ...
-    "helpsearch-v*" ) ) )
+[folders, names] = fileparts( md );
+testCase.verifyEqual( task.Root, root )
+testCase.verifyEqual( task.MarkdownFiles.absolutePaths(), md )
+testCase.verifyEqual( task.HTMLFiles.paths(), fullfile( ...
+    folders, names + ".html" ), "HTML must remain beside each source." )
+testCase.verifyEqual( task.XMLFiles.paths(), fullfile( root, ...
+    ["info.xml", "helptoc.xml"] ) )
+testCase.verifyEqual( task.Resources.paths(), fullfile( root, "resources" ) )
+testCase.verifyEqual( task.SearchIndex.Pattern, ...
+    fullfile( root, "helpsearch-v*" ) )
 
 end % verifyOutputs
 
@@ -386,7 +439,7 @@ arguments ( Input )
 end
 
 args = {};
-if ~isempty( task.Root )
+if task.RootMode == "manual"
     args = {"Root", task.Root};
 end % if
 [html, resources] = docconvert( task.MarkdownFiles.paths(), args{:} );

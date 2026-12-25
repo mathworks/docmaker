@@ -2,7 +2,7 @@
 
 ## Version 0.9.0
 
-* Fixed `DocMakerTask` output declarations for an explicit `Root`, so incremental builds and cleanup use the generated resource and index locations
+* Fixed `DocMakerTask` to derive read-only output declarations from the Markdown sources and publishing root, so incremental builds and cleanup use the generated paths. Specify the Markdown source selection when creating the task.
 * Markdown conversion now uses bundled [cmark-gfm](https://github.com/github/cmark-gfm) and works offline
 * Included emoji support using [gemoji](https://github.com/github/gemoji)
 * Removed GitHub and GitLab Markdown API support and their authentication and hostname settings
