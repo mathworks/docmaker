@@ -8,6 +8,8 @@ Custom build task for generating documentation
 
 Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 
+Explicit paths accept `.md` extensions in any case. Wildcards follow the filesystem's case rules, so `docs/**/*.md` can miss `docs/Reference.MD` on a case-sensitive filesystem.
+
 `plan("doc") = DocMakerTask(...,"Theme",t)` sets the theme `t`. `Theme="light"` and `Theme="dark"` select a fixed theme; `Theme="auto"` selects a responsive theme (default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
 `plan("doc") = DocMakerTask(...,"Stylesheets",css)` includes the stylesheet(s) `css`.
