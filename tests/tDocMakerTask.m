@@ -225,6 +225,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyEmpty( task.XMLFiles )
             testCase.verifyEmpty( task.Resources )
             testCase.verifyEmpty( task.SearchIndex )
+            testCase.verifyEmpty( task.TocFile )
             testCase.verifyWarningFree( @() task.buildDoc() )
 
             task.Root = root;
@@ -235,6 +236,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 fullfile( root, "resources" ) )
             testCase.verifyEqual( task.SearchIndex.Pattern, ...
                 fullfile( root, "helpsearch-v*" ) )
+            testCase.verifyEqual( task.TocFile.paths(), ...
+                fullfile( root, "helptoc.md" ) )
             testCase.applyFixture( matlab.unittest.fixtures.PathFixture( root ) );
             testCase.verifyWarningFree( @() task.buildDoc() )
             testCase.verifyTrue( all( isfile( task.XMLFiles.paths() ) ) )
@@ -285,40 +288,26 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             setenv( pluginsVariable, "" )
 
             [root, md] = createNestedDocs( testCase );
+            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( root ) );
+            style = fullfile( root, "custom.css" );
+            script = fullfile( root, "custom.js" );
+            writeText( style, "p { color: red; }" + newline );
+            writeText( script, "window.docmakerTest = 1;" + newline );
             buildFile = fullfile( fileparts( root ), "buildfile.m" );
             source = [ ...
                 "function plan = buildfile()"
                 "plan = buildplan;"
                 "root = fullfile( plan.RootFolder, ""docs"" );"
                 "md = fullfile( root, ""nested"", ""guide.md"" );"
-                "task = DocMakerTask( md, ""Root"", root );"
-                "plan(""doc"") = matlab.buildtool.Task;"
-                "plan(""doc"").Inputs = task.MarkdownFiles;"
-                "plan(""doc"").Outputs = [task.HTMLFiles, ..."
-                "    task.XMLFiles, task.Resources, task.SearchIndex];"
-                "plan(""doc"").Actions = @generateDoc;"
+                "plan(""doc"") = DocMakerTask( md, ""Root"", root, ..."
+                "    ""Stylesheets"", fullfile( root, ""custom.css"" ), ..."
+                "    ""Scripts"", fullfile( root, ""custom*.js"" ) );"
                 "plan(""clean"") = matlab.buildtool.tasks.CleanTask;"
-                "end"
-                "function generateDoc(context)"
-                "root = fullfile( context.Plan.RootFolder, ""docs"" );"
-                "docconvert( context.Task.Inputs.paths(), ..."
-                "    ""Root"", root );"
-                "% Controlled index artifacts avoid help registration."
-                "files = fullfile( root, ..."
-                "    [""info.xml"", ""helptoc.xml""] );"
-                "for file = files"
-                "    fileID = fopen( file, ""w"" );"
-                "    cleanup = onCleanup( @() fclose( fileID ) );"
-                "    fprintf( fileID, ""<fixture/>"" );"
-                "    clear cleanup"
-                "end"
-                "database = fullfile( root, ""helpsearch-vfixture"" );"
-                "if ~isfolder( database ), mkdir( database ), end"
                 "end" ];
             writeText( buildFile, join( source, newline ) + newline );
 
             plan = matlab.buildtool.Plan.load( buildFile );
-            task = DocMakerTask( md, "Root", root );
+            task = plan("doc");
             result = run( plan, "doc" );
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
@@ -330,8 +319,44 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyTrue( result.TaskResults.UpToDate, ...
                 "An unchanged documentation task must be up to date." )
 
+            toc = fullfile( root, "helptoc.md" );
+            writeText( toc, "# Updated documentation" + newline + newline + ...
+                "* [Guide](nested/guide.md)" + newline );
+            plan = matlab.buildtool.Plan.load( buildFile );
+            result = run( plan, "doc" );
+            testCase.assertFalse( result.Failed )
+            testCase.verifyFalse( result.TaskResults.UpToDate )
+            testCase.verifySubstring( fileread( fullfile( root, "info.xml" ) ), ...
+                "Updated documentation" )
+
+            writeText( style, "p { color: blue; }" + newline );
+            plan = matlab.buildtool.Plan.load( buildFile );
+            result = run( plan, "doc" );
+            testCase.assertFalse( result.Failed )
+            testCase.verifyFalse( result.TaskResults.UpToDate )
+            testCase.verifySubstring( fileread( fullfile( ...
+                task.Resources.paths(), "custom.css" ) ), "color: blue" )
+
+            writeText( script, "window.docmakerTest = 2;" + newline );
+            plan = matlab.buildtool.Plan.load( buildFile );
+            result = run( plan, "doc" );
+            testCase.assertFalse( result.Failed )
+            testCase.verifyFalse( result.TaskResults.UpToDate )
+            testCase.verifySubstring( fileread( fullfile( ...
+                task.Resources.paths(), "custom.js" ) ), ...
+                "window.docmakerTest = 2;" )
+
+            plan = matlab.buildtool.Plan.load( buildFile );
+            plan("doc").Theme = "dark";
+            result = run( plan, "doc" );
+            testCase.assertFalse( result.Failed )
+            testCase.verifyFalse( result.TaskResults.UpToDate )
+            testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
+                "github-markdown-dark.css" )
+
             writeText( md, "# Updated guide" + newline );
             plan = matlab.buildtool.Plan.load( buildFile );
+            plan("doc").Theme = "dark";
             result = run( plan, "doc" );
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
@@ -345,7 +370,9 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyFalse( isfolder( task.Resources.paths() ) )
             testCase.verifyEmpty( task.SearchIndex.paths() )
             testCase.verifyTrue( isfile( md ) )
-            testCase.verifyTrue( isfile( fullfile( root, "helptoc.md" ) ) )
+            testCase.verifyTrue( isfile( toc ) )
+            testCase.verifyTrue( isfile( style ) )
+            testCase.verifyTrue( isfile( script ) )
 
             plan = matlab.buildtool.Plan.load( buildFile );
             result = run( plan, "doc" );

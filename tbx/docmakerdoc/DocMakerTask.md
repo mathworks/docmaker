@@ -71,6 +71,11 @@ evaluated against the current files. An empty selection yields zero new
 HTML files. A manual root still supplies the shared output declarations
 and the task indexes that folder.
 
+Build Tool tracks the Markdown sources, `helptoc.md` in the publishing
+root, custom stylesheets and scripts, and the conversion and execution
+settings. A change to `helptoc.md` triggers a rebuild even when it is
+outside the Markdown selection.
+
 For further examples of using the task inputs, see [`docconvert`](docconvert.md), [`docrun`](docrun.md), and [`docindex`](docindex.md).
 
 ___

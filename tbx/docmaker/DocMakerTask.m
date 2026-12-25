@@ -42,7 +42,7 @@ classdef DocMakerTask < matlab.buildtool.Task
         RootMode_ (1,1) string = "auto"
     end
 
-    properties
+    properties ( TaskInput )
         % Documentation theme, "light", "dark", or "auto"
         Theme (1,1) string {mustBeMember( ...
             Theme, ["light", "dark", "auto"] )} = "auto"
@@ -50,9 +50,11 @@ classdef DocMakerTask < matlab.buildtool.Task
         MathMode (1,1) string {mustBeMember( ...
             MathMode, ["off", "plain", "typeset"] )} = "off"
         % Stylesheets to include
-        Stylesheets (1,:) string {mustBeFile}
+        Stylesheets (1,:) matlab.buildtool.io.FileCollection = ...
+            matlab.buildtool.io.FileCollection.empty( 1, 0 )
         % Scripts to include
-        Scripts (1,:) string {mustBeFile}
+        Scripts (1,:) matlab.buildtool.io.FileCollection = ...
+            matlab.buildtool.io.FileCollection.empty( 1, 0 )
         % Batching level, from 0 to 7
         Level (1,1) double {mustBeInteger, ...
             mustBeInRange( Level, 0, 7 )} = 0
@@ -61,6 +63,11 @@ classdef DocMakerTask < matlab.buildtool.Task
         % Figure size
         FigureSize (1,2) double {mustBePositive, mustBeReal, mustBeFinite} = ...
             docmaker.getDefaultFigureSize()
+    end
+
+    properties ( Dependent, SetAccess = private, Hidden, TaskInput )
+        % Markdown table of contents file
+        TocFile (1,:) matlab.buildtool.io.FileCollection
     end
 
     properties ( Dependent, SetAccess = private, TaskOutput )
@@ -213,6 +220,17 @@ classdef DocMakerTask < matlab.buildtool.Task
 
         end % get.SearchIndex
 
+        function files = get.TocFile( obj )
+
+            if obj.Root == ""
+                files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
+            else
+                files = matlab.buildtool.io.FileCollection.fromPaths( ...
+                    fullfile( obj.Root, "helptoc.md" ) );
+            end
+
+        end % get.TocFile
+
     end % methods
 
     methods ( TaskAction )
@@ -236,8 +254,8 @@ classdef DocMakerTask < matlab.buildtool.Task
                 rootArgs{:}, ...
                 "Theme", obj.Theme, ...
                 "MathMode", obj.MathMode, ...
-                "Stylesheets", obj.Stylesheets, ...
-                "Scripts", obj.Scripts );
+                "Stylesheets", obj.Stylesheets.absolutePaths(), ...
+                "Scripts", obj.Scripts.absolutePaths() );
             fprintf( 1, "[%c] Converted Markdown files to HTML\n", 0x2713 )
 
             % Execute MATLAB code and insert output into the HTML
