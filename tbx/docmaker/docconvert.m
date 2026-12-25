@@ -7,8 +7,20 @@ function varargout = docconvert( md, options )
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
+%   docconvert(...,"Root",r) publishes to the root folder r, placing
+%   stylesheets and scripts in the subfolder "resources". The root folder
+%   must be a common ancestor of the Markdown documents. If not specified,
+%   the root folder is the lowest common ancestor.
+%
 %   docconvert(...,"Theme",t) sets the theme t. Available themes are
 %   "light", "dark", and "auto" (responsive, default).
+%
+%   docconvert(...,"MathMode",m) selects how mathematical expressions in
+%   Markdown are handled. "off" (default) treats them as ordinary Markdown.
+%   "plain" recognizes math and preserves its source as visible text
+%   without typesetting. "typeset" recognizes math and typesets it with
+%   KaTeX in the generated HTML, using local scripts, stylesheets, and
+%   fonts.
 %
 %   docconvert(...,"Stylesheets",css) includes the stylesheet(s) css.
 %
@@ -18,18 +30,6 @@ function varargout = docconvert( md, options )
 %
 %   Stylesheet and script paths can include wildcards. Patterns with no
 %   matches contribute no files.
-%
-%   docconvert(...,"Root",r) publishes to the root folder r, placing
-%   stylesheets and scripts in the subfolder "resources". The root folder
-%   must be a common ancestor of the Markdown documents. If not specified,
-%   the root folder is the lowest common ancestor.
-%
-%   docconvert(...,"MathMode",m) selects how mathematical expressions in
-%   Markdown are handled. "off" (default) treats them as ordinary Markdown.
-%   "plain" recognizes math and preserves its source as visible text
-%   without typesetting. "typeset" recognizes math and typesets it with
-%   KaTeX in the generated HTML, using local scripts, stylesheets, and
-%   fonts.
 %
 %   [html, res] = docconvert(...) returns the names of the HTML document(s)
 %   html and the resources folder res created.
