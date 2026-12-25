@@ -122,8 +122,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                     fileparts( root ) ) );
                 configuredRoot = "docs";
             end % if
-            task = DocMakerTask( md, "RootMode", "manual", ...
-                "Root", configuredRoot );
+            task = DocMakerTask( md, "Root", configuredRoot );
             testCase.verifyEqual( task.RootMode, "manual" )
 
             verifyOutputs( testCase, task, root, md )
@@ -203,15 +202,36 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
             [~, md] = createNestedDocs( testCase );
             pattern = fullfile( fileparts( md ), "missing*.md" );
+            task = DocMakerTask( pattern );
             testCase.verifyError( ...
-                @() DocMakerTask( pattern, "RootMode", "manual" ), ...
+                @() setfield( task, 'RootMode', "manual" ), ...
                 "docmaker:InvalidValue" )
 
-            task = DocMakerTask( md, "RootMode", "manual" );
+            task = DocMakerTask( md );
+            task.RootMode = "manual";
             testCase.verifyEqual( task.RootMode, "manual" )
             testCase.verifyEqual( task.Root, fileparts( md ) )
 
         end % tManualModeRequiresRoot
+
+        function tConstructorIgnoresRootMode( testCase )
+
+            [root, md] = createNestedDocs( testCase );
+            task = testCase.assertWarningFree( ...
+                @() DocMakerTask( md, "RootMode", "manual" ) );
+            testCase.verifyEqual( task.RootMode, "auto" )
+            testCase.verifyEqual( task.Root, fileparts( md ) )
+
+            task = testCase.assertWarningFree( ...
+                @() DocMakerTask( md, "Root", root, "RootMode", "auto" ) );
+            testCase.verifyEqual( task.RootMode, "manual" )
+            testCase.verifyEqual( task.Root, root )
+
+            testCase.verifyError( ...
+                @() DocMakerTask( md, "RootMode", "invalid" ), ...
+                "MATLAB:validators:mustBeMember" )
+
+        end % tConstructorIgnoresRootMode
 
         function tWildcardOutputsFollowNewSources( testCase )
 

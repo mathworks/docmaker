@@ -1,19 +1,22 @@
 classdef DocMakerTask < matlab.buildtool.Task
     %DocMakerTask  Custom build task for generating documentation
     %
-    %   t = DocMakerTask(md) creates a documentation generation task for
-    %   the Markdown files md. Specify one or more absolute or relative
-    %   paths, which may include wildcards.
+    %   t = DocMakerTask(md) creates a build task for the Markdown
+    %   documents md. Specify absolute or relative paths as strings,
+    %   character vectors, a cell array of character vectors, or a
+    %   FileCollection. Paths may include wildcards.
     %
     %   Multiple documents can also be specified as
-    %   DocMakerTask(md1,md2,...).
+    %   DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
     %
     %   t = DocMakerTask(...,"Root",r) publishes shared resources and
-    %   indexes under the folder r. If omitted, the root is the lowest
-    %   common ancestor of the Markdown files. HTML files are generated
-    %   beside their sources.
+    %   indexes under r. By default, the root is the lowest common
+    %   ancestor of the Markdown files. HTML is generated beside each
+    %   source file.
     %
-    %   Set t.RootMode to "auto" to return to the inferred root.
+    %   t = DocMakerTask(...,"Theme",theme) sets the documentation theme.
+    %   Other options include MathMode, Stylesheets, Scripts, Level,
+    %   FigureTheme, and FigureSize.
     %
     %   See also: docconvert, docrun, docindex
 
@@ -83,29 +86,49 @@ classdef DocMakerTask < matlab.buildtool.Task
 
     methods
 
-        function task = DocMakerTask( markdownFiles, namedArgs )
+        function obj = DocMakerTask( md, options )
+            %DocMakerTask  Create a documentation build task
+            %
+            %   t = DocMakerTask(md)
+            %   t = DocMakerTask(md1,md2,...)
+            %   t = DocMakerTask(...,o1,v1,o2,v2,...)
+
             arguments ( Repeating )
-                markdownFiles
+                md
             end
 
             arguments
-                namedArgs.?DocMakerTask
+                options.?DocMakerTask % options from properties
             end
 
-            if ~isempty( markdownFiles )
-                task.MarkdownFiles = [markdownFiles{:}];
+            % Collect Markdown files
+            for k = 1:numel( md )
+                if ~isa( md{k}, "matlab.buildtool.io.FileCollection" )
+                    mustBeText( md{k} )
+                    md{k} = matlab.buildtool.io.FileCollection.fromPaths( md{k} );
+                end
+                md{k} = reshape( md{k}, 1, [] );
             end
-            docmaker.dir( task.MarkdownFiles.absolutePaths() );
-            task.Description = ...
-                "Generate toolbox documentation using DocMaker";
+            if ~isempty( md )
+                obj.MarkdownFiles = [md{:}];
+            end
+            docmaker.dir( obj.MarkdownFiles.absolutePaths() );
 
-            props = reshape( string( fieldnames( namedArgs ) ), 1, [] );
-            for prop = props(props ~= "RootMode")
-                task.(prop) = namedArgs.(prop);
-            end % for
-            if isfield( namedArgs, "RootMode" )
-                task.RootMode = namedArgs.RootMode;
+            % Set defaults
+            obj.Description = "Generate toolbox documentation " + ...
+                "using MATLAB DocMaker";
+
+            % Apply options
+            o = fieldnames( options );
+            for ii = 1:numel( o )
+                switch o{ii}
+                    case "RootMode"
+                        % ignore
+                    otherwise
+                        obj.( o{ii} ) = options.( o{ii} );
+                end
             end
+
         end % constructor
 
     end % methods
