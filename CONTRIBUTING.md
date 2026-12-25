@@ -87,6 +87,16 @@ We don't have best practices for writing MATLAB code, but we do have some recomm
 * [Loren Shure's blog](https://blogs.mathworks.com/loren) has [great advice on improving your MATLAB code](https://blogs.mathworks.com/loren/category/best-practice/)
 * We adhere to the [CommonMark](https://commonmark.org/) specification where it does not conflict with GitHub rendering. If you edit your Markdown in Visual Studio Code or a similar editor, it uses [markdownlint](https://github.com/DavidAnson/markdownlint) to highlight issues in your Markdown.
 
+### Error identifiers
+
+Use the standard `docmaker:` prefix and one of these identifiers for errors and warnings.
+
+* `InvalidValue`
+* `NotFound`
+* `OperationFailed`
+* `PermissionDenied`
+* `Unavailable`
+
 ### File handling
 
 Use these prefixes for variables that hold paths, path components, and listings. See [`docmaker.dir`](tbx/docmaker/+docmaker/dir.m) for the listing columns.
@@ -97,22 +107,15 @@ Use these prefixes for variables that hold paths, path components, and listings.
 | `p` | Folder path | `pRoot` | `folder` |
 | `n` | Name without a folder path | `nCss` | `name` |
 | `e` | Extension including the leading dot, or an empty string when absent | `eCss` | `extension` |
+| `m` | Modification date as text | `mFile` | `date` |
+| `b` | Size in bytes | `bFile` | `bytes` |
+| `d` | Logical flag that is true for folders | `dFolder` | `isdir` |
 | `q` | Listing query, such as a literal path or wildcard pattern | `q` | — |
 | `r` | Relative path from a known folder | `rCss` | — |
 | `t` | Table returned by `docmaker.dir` | `tMd` | — |
 | `s` | Structure array returned by MATLAB’s built-in `dir` | `sDb` | — |
 
 The `file` column holds full paths for both files and folders. Use `tMd.file(~tMd.isdir)` to select file paths. `docmaker.dir` splits each filename into `name` and `extension`. MATLAB’s built-in `dir` keeps the extension in `name`.
-
-### Error identifiers
-
-Use the standard `docmaker:` prefix and one of these identifiers for errors and warnings.
-
-* `InvalidValue`
-* `NotFound`
-* `OperationFailed`
-* `PermissionDenied`
-* `Unavailable`
 
 ## Updating bundled dependencies
 
