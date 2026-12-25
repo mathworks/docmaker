@@ -29,6 +29,23 @@ classdef tdocdelete < tDocMaker
             testCase.verifyEqual( folders, strings( 0, 1 ) )
         end % tMarkdownDirectoryPreservesHtml
 
+        function tMatchesHtmlByFolderAndStem( testCase )
+            nested = fullfile( testCase.Folder, "nested" );
+            mkdir( nested )
+            md = fullfile( nested, "guide.md.notes.MD" );
+            html = fullfile( nested, "guide.md.notes.HTML" );
+            otherHtml = fullfile( testCase.Folder, "guide.md.notes.HTML" );
+            copyfile( testCase.ExampleFile, md )
+            copyfile( testCase.ExampleFile, html )
+            copyfile( testCase.ExampleFile, otherHtml )
+
+            files = docdelete( testCase.Folder );
+
+            testCase.verifyEqual( files, html )
+            testCase.verifyFalse( isfile( html ) )
+            testCase.verifyTrue( all( isfile( [md, otherHtml] ) ) )
+        end % tMatchesHtmlByFolderAndStem
+
         function tRelativeRootCanBeCleanedTwice( testCase )
             root = fullfile( testCase.Folder, "docs" );
             optionalFolder = fullfile( root, "helptoc.xml" );
@@ -38,7 +55,7 @@ classdef tdocdelete < tDocMaker
             expectedFiles = fullfile( root, ...
                 ["Example.html"; "info.xml"; "custom_toolbox.json"] );
             keptFiles = fullfile( root, ...
-                ["Example.md"; "resources"; "helpsearch-v4.txt"] );
+                ["Example.Md"; "resources"; "helpsearch-v4.txt"] );
             copyfile( testCase.ExampleFile, expectedFiles(1) )
             copyfile( testCase.ExampleFile, expectedFiles(2) )
             copyfile( testCase.ExampleFile, expectedFiles(3) )

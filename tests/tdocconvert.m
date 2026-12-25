@@ -96,6 +96,25 @@ classdef tdocconvert < matlab.unittest.TestCase
                 ["custom.css", "custom.js"] ) ) ) )
         end % tWildcardResourceOptions
 
+        function tMixedCaseExtensions( testCase )
+            md = fullfile( testCase.Folder, "Example.MD" );
+            assetNames = ["custom.CSS", "custom.Js"];
+            assets = fullfile( testCase.Folder, assetNames );
+            testCase.writeLines( "Some text.", md )
+            testCase.writeLines( "/* Custom style */", assets(1) )
+            testCase.writeLines( "// Custom script", assets(2) )
+
+            [html, resources] = docconvert( md, ...
+                "Stylesheets", assets(1), "Scripts", assets(2) );
+
+            testCase.verifyEqual( html, fullfile( testCase.Folder, "Example.html" ) )
+            contents = fileread( html );
+            testCase.verifyTrue( contains( contents, "resources/custom.CSS" ) )
+            testCase.verifyTrue( contains( contents, "resources/custom.Js" ) )
+            listing = dir( resources );
+            testCase.verifyTrue( all( ismember( assetNames, string( {listing.name} ) ) ) )
+        end % tMixedCaseExtensions
+
         function tWildcardRejectsResourceDirectory( testCase, assetOption )
             md = testCase.writeBatch( "Some text." );
             mkdir( fullfile( testCase.Folder, "custom" + assetOption(2) ) )

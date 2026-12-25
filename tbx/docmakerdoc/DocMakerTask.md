@@ -14,7 +14,7 @@ Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 
 `plan("doc") = DocMakerTask(...,"Scripts",js)` includes the script(s) `js`. Scripts are included at the end of the body in the order specified to ensure that the HTML content is loaded and rendered before the scripts run. :test_tube:
 
-`plan("doc") = DocMakerTask(...,"Root",r)` publishes to the root folder `r`, placing stylesheets and scripts in the subfolder `resources`. The root folder must be a common ancestor of the Markdown documents. If not specified, the root folder is the lowest common ancestor.
+`plan("doc") = DocMakerTask(...,"Root",r)` publishes shared resources and indexes under the folder `r` and selects manual root mode. Specify a folder that contains all the Markdown documents. In automatic mode, the root is the lowest common ancestor of the source folders.
 
 `plan("doc") = DocMakerTask(...,"MathMode",m)` selects how mathematical expressions in Markdown are handled. `MathMode="off"` (default) treats them as ordinary Markdown, `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes math and typesets it with KaTeX. Specify inline math between single dollar symbols (`$`), and display math between double dollar symbols (`$$`).
 
@@ -46,12 +46,22 @@ plan("doc") = DocMakerTask(md, "Theme", "light", ...
     "FigureSize", [600, 400], ...
     "FigureTheme", "light"); 
 ```
-The `DocMakerTask` automatically assigns the task outputs to enable incremental builds. The task outputs are:
+`DocMakerTask` derives its read-only output declarations for incremental builds and cleanup.
 
-* The HTML files: `fullfile(doc, "**", "*.html")`
+* One `.html` file beside each selected Markdown source
 * The index files: `fullfile(doc, ["info.xml", "helptoc.xml"])`
 * The resources folder: `fullfile(doc, "resources")`
 * The search database folder: `fullfile(doc, "helpsearch-v*")`
+
+An explicit `Root` sets the location of the shared resources, XML indexes, and search database. HTML files are generated beside their Markdown sources. For example, with `docs/helptoc.md` and `docs/nested/guide.md`:
+
+```matlab
+plan("doc") = DocMakerTask("docs/nested/guide.md", "Root", "docs");
+```
+
+This task declares `docs/nested/guide.html`, `docs/info.xml`, `docs/helptoc.xml`, `docs/resources`, and `docs/helpsearch-v*` as outputs. Absolute and relative roots resolve to the same absolute output paths. Read `plan("doc").Root` to get the effective absolute publishing folder. Set `plan("doc").RootMode = "auto"` to infer the root again. To change the Markdown source selection, create a new task. Wildcards are evaluated against the current files. An empty selection yields zero new HTML files. A manual root still supplies the shared output declarations and the task indexes that folder.
+
+Build Tool tracks the Markdown sources, `helptoc.md` in the publishing root, custom stylesheets and scripts, and the conversion and execution settings. A change to `helptoc.md` triggers a rebuild even when it is outside the Markdown selection.
 
 For further examples of using the task inputs, see [`docconvert`](docconvert.md), [`docrun`](docrun.md), and [`docindex`](docindex.md).
 

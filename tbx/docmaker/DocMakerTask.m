@@ -1,165 +1,305 @@
 classdef DocMakerTask < matlab.buildtool.Task
     %DocMakerTask  Custom build task for generating documentation
     %
-    %   t = DocMakerTask(md) creates a documentation generation task for
-    %   the Markdown document(s) md. Specify md as one or more strings
-    %   containing absolute or relative paths, which may include wildcards.
+    %   t = DocMakerTask(md) creates a build task for the Markdown
+    %   documents md. Specify absolute or relative paths as strings,
+    %   character vectors, a cell array of character vectors, or a
+    %   FileCollection. Paths may include wildcards.
     %
-    %   Multiple documents may also be specified using
-    %   DocMakerTask(md1,md2,...).
+    %   Multiple documents can also be specified as
+    %   DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
+    %
+    %   t = DocMakerTask(...,"Root",r) publishes shared resources and
+    %   indexes under r. By default, the root is the lowest common
+    %   ancestor of the Markdown files. HTML is generated beside each
+    %   source file.
+    %
+    %   t = DocMakerTask(...,"Theme",theme) sets the documentation theme.
+    %   Other options include MathMode, Stylesheets, Scripts, Level,
+    %   FigureTheme, and FigureSize.
     %
     %   See also: docconvert, docrun, docindex
 
     %   Copyright 2026 The MathWorks, Inc.
 
-    properties
-        % Documentation theme.
-        Theme(1, 1) string {mustBeMember( ...
-            Theme, ["light", "dark", "auto"] )} = "auto"
-        % Stylesheets to include.
-        Stylesheets(1, :) string {mustBeFile}
-        % Scripts to include.
-        Scripts(1, :) string {mustBeFile}
-        % Root folder for publishing.
-        Root(1, :) string {mustBeFolder, mustBeScalarOrEmpty}
-        % Math handling mode.
-        MathMode(1, 1) string {mustBeMember( ...
-            MathMode, ["off", "plain", "typeset"] )} = "off"
-        % Batching level.
-        Level(1, 1) double {mustBeInteger, ...
-            mustBeBetween( Level, 0, 7 )} = 0
-        % Figure theme.
-        FigureTheme {docmaker.mustBeTheme( FigureTheme )} = "none"
-        % Figure size.
-        FigureSize(1, 2) double {mustBePositive, mustBeReal} = ...
-            docmaker.getDefaultFigureSize()
-    end % properties
+    properties ( SetAccess = private, TaskInput )
+        % Documentation files in Markdown format
+        MarkdownFiles (1,:) matlab.buildtool.io.FileCollection = ...
+            matlab.buildtool.io.FileCollection.empty( 1, 0 )
+    end
+
+    properties ( Dependent, TaskInput )
+        % Documentation root, must be an ancestor of the Markdown files
+        Root (1,1) string {mustBeFolder}
+    end
+
+    properties ( Dependent, AbortSet )
+        % Root selection mode, "auto" or "manual"
+        RootMode (1,1) string {mustBeMember( RootMode, ["auto", "manual"] )}
+    end
+
+    properties ( Access = private )
+        % Backing for Root
+        Root_ (1,1) string = ""
+        % Backing for RootMode
+        RootMode_ (1,1) string = "auto"
+    end
 
     properties ( TaskInput )
-        % Documentation files in Markdown format.
-        MarkdownFiles(1, :) matlab.buildtool.io.FileCollection
-    end % properties ( TaskInput )
+        % Documentation theme, "light", "dark", or "auto"
+        Theme (1,1) string {mustBeMember( ...
+            Theme, ["light", "dark", "auto"] )} = "auto"
+        % Math handling mode, "off", "plain", or "typeset"
+        MathMode (1,1) string {mustBeMember( ...
+            MathMode, ["off", "plain", "typeset"] )} = "off"
+        % Stylesheets to include
+        Stylesheets (1,:) matlab.buildtool.io.FileCollection = ...
+            matlab.buildtool.io.FileCollection.empty( 1, 0 )
+        % Scripts to include
+        Scripts (1,:) matlab.buildtool.io.FileCollection = ...
+            matlab.buildtool.io.FileCollection.empty( 1, 0 )
+        % Batching level, from 0 to 7
+        Level (1,1) double {mustBeInteger, ...
+            mustBeInRange( Level, 0, 7 )} = 0 %#ok<MUSTINRANGE>
+        % Figure theme, "none", "light", "dark", "auto", or a scalar GraphicsTheme
+        FigureTheme {docmaker.mustBeTheme( FigureTheme )} = "none"
+        % Figure size
+        FigureSize (1,2) double {mustBePositive, mustBeReal, mustBeFinite} = ...
+            docmaker.getDefaultFigureSize()
+    end
 
-    properties ( TaskOutput )
-        % Documentation files in HTML format.
-        HTMLFiles(1, :) matlab.buildtool.io.FileCollection
-        % Index files (info.xml and helptoc.xml).
-        XMLFiles(1, :) matlab.buildtool.io.FileCollection
-        % Documentation resources folder.
-        Resources(1, :) matlab.buildtool.io.FileCollection
-        % Documentation search index.
-        SearchIndex(1, :) matlab.buildtool.io.FileCollection
-    end % properties ( TaskOutput )
+    properties ( Dependent, SetAccess = private, Hidden, TaskInput )
+        % Markdown table of contents file
+        TocFile (1,:) matlab.buildtool.io.FileCollection
+    end
+
+    properties ( Dependent, SetAccess = private, TaskOutput )
+        % Documentation files in HTML format
+        HTMLFiles (1,:) matlab.buildtool.io.FileCollection
+        % Documentation resources folder
+        Resources (1,:) matlab.buildtool.io.FileCollection
+        % Index files (info.xml and helptoc.xml)
+        XMLFiles (1,:) matlab.buildtool.io.FileCollection
+        % Documentation search index
+        SearchIndex (1,:) matlab.buildtool.io.FileCollection
+    end
 
     methods
 
-        function task = DocMakerTask( markdownFiles, namedArgs )
-            %DocMakerTask  Construct the DocMaker build task
+        function obj = DocMakerTask( md, options )
+            %DocMakerTask  Create a documentation build task
             %
-            %   task = DocMakerTask(markdownFiles,Name=Value) constructs a
-            %   task that generates documentation from Markdown files.
+            %   t = DocMakerTask(md)
+            %   t = DocMakerTask(md1,md2,...)
+            %   t = DocMakerTask(...,o1,v1,o2,v2,...)
 
             arguments ( Repeating )
-                markdownFiles
+                md
             end
 
             arguments
-                namedArgs.?DocMakerTask
+                options.?DocMakerTask % options from properties
             end
 
-            % Assign the markdown files (the task input).
-            task.MarkdownFiles = [markdownFiles{:}];
+            % Collect Markdown files
+            for k = 1:numel( md )
+                if ~isa( md{k}, "matlab.buildtool.io.FileCollection" )
+                    mustBeText( md{k} )
+                    md{k} = matlab.buildtool.io.FileCollection.fromPaths( md{k} );
+                end
+                md{k} = reshape( md{k}, 1, [] );
+            end
+            if ~isempty( md )
+                obj.MarkdownFiles = [md{:}];
+            end
+            docmaker.dir( obj.MarkdownFiles.absolutePaths() );
 
-            % Derive the task outputs.
+            % Set defaults
+            obj.Description = "Generate toolbox documentation " + ...
+                "using MATLAB DocMaker";
 
-            % HTML files.
-            tMd = docmaker.dir( markdownFiles{:} );
-            fHtml = fullfile( tMd.folder, tMd.name + ".html" );
-            task.HTMLFiles = fHtml;
-
-            % Root folder.
-            if ~isempty( task.Root )
-                sRoot = dir( task.Root );
-                pRoot = sRoot(1).folder;
-            else
-                pRoot = docmaker.superfolder( tMd.folder );
-            end % if
-
-            % XML files.
-            task.XMLFiles = fullfile( pRoot, ["info.xml", "helptoc.xml"] );
-
-            % Resources folder.
-            task.Resources = fullfile( pRoot, "resources" );
-
-            % Search index.
-            task.SearchIndex = fullfile( pRoot, "helpsearch-v*" );
-
-            % Add the task metadata.
-            task.Description = ...
-                "Generate toolbox documentation using DocMaker";
-
-            % Assign any user-specified properties.
-            props = string( fieldnames( namedArgs ).' );
-            for prop = props
-                task.(prop) = namedArgs.(prop);
-            end % for
+            % Apply options
+            o = fieldnames( options );
+            for ii = 1:numel( o )
+                switch o{ii}
+                    case "RootMode"
+                        % ignore
+                    otherwise
+                        obj.( o{ii} ) = options.( o{ii} );
+                end
+            end
 
         end % constructor
 
     end % methods
 
+    methods
+
+        function root = get.Root( obj )
+
+            switch obj.RootMode_
+                case "auto" % inferred
+                    files = obj.MarkdownFiles.absolutePaths();
+                    if isempty( files )
+                        root = ""; % placeholder
+                    else
+                        root = docmaker.superfolder( fileparts( files ) );
+                    end
+                case "manual" % specified
+                    root = obj.Root_;
+            end
+
+        end % get.Root
+
+        function obj = set.Root( obj, root )
+
+            % Resolve the absolute root
+            [~, a] = fileattrib( root ); %#ok<FILEATTRIB>
+            root = string( a.Name );
+
+            % Check
+            folders = fileparts( obj.MarkdownFiles.absolutePaths() );
+            if docmaker.superfolder( root, folders ) ~= root
+                throwAsCaller( MException( "docmaker:InvalidValue", ...
+                    "Markdown documents must be under folder %s.", root ) )
+            end
+
+            % Set
+            obj.Root_ = root;
+            obj.RootMode_ = "manual";
+
+        end % set.Root
+
+        function mode = get.RootMode( obj )
+
+            mode = obj.RootMode_;
+
+        end % get.RootMode
+
+        function obj = set.RootMode( obj, mode )
+
+            % Check
+            switch mode
+                case "auto"
+                    root = ""; % clear the specified Root
+                case "manual"
+                    root = obj.Root; % lock in the current Root
+                    if root == ""
+                        throwAsCaller( MException( "docmaker:InvalidValue", ...
+                            "Cannot set RootMode to ""%s"" when Root is empty.", mode ) )
+                    end
+            end
+
+            % Set
+            obj.Root_ = root;
+            obj.RootMode_ = mode;
+
+        end % set.RootMode
+
+        function files = get.HTMLFiles( obj )
+
+            % Find Markdown files
+            md = obj.MarkdownFiles.absolutePaths();
+            [p, n, e] = fileparts( md );
+            tf = isfile( md ) & lower( e ) == ".md";
+
+            % Return corresponding HTML files
+            html = fullfile( p(tf), n(tf) + ".html" );
+            html = unique( html, "stable" );
+            files = matlab.buildtool.io.FileCollection.fromPaths( html );
+
+        end % get.HTMLFiles
+
+        function files = get.Resources( obj )
+
+            root = obj.Root;
+            if root == ""
+                files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
+            else
+                files = matlab.buildtool.io.FileCollection.fromPaths( ...
+                    fullfile( root, "resources" ) );
+            end
+
+        end % get.Resources
+
+        function files = get.XMLFiles( obj )
+
+            root = obj.Root;
+            if root == ""
+                files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
+            else
+                files = matlab.buildtool.io.FileCollection.fromPaths( ...
+                    fullfile( root, ["info.xml", "helptoc.xml"] ) );
+            end
+
+        end % get.XMLFiles
+
+        function files = get.SearchIndex( obj )
+
+            root = obj.Root;
+            if root == ""
+                files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
+            else
+                files = matlab.buildtool.io.FileCollection.fromPaths( ...
+                    fullfile( root, "helpsearch-v*" ) );
+            end
+
+        end % get.SearchIndex
+
+        function files = get.TocFile( obj )
+
+            root = obj.Root;
+            if root == ""
+                files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
+            else
+                files = matlab.buildtool.io.FileCollection.fromPaths( ...
+                    fullfile( root, "helptoc.md" ) );
+            end
+
+        end % get.TocFile
+
+    end % methods
+
     methods ( TaskAction )
 
-        function buildDoc( task, ~ )
+        function buildDoc( obj, ~ )
             %buildDoc  Build the toolbox documentation
             %
-            %   buildDoc(task,context) converts, runs, and indexes the
-            %   task's Markdown documentation.
-            %
-            % * Convert Markdown documents to HTML
-            % * Run MATLAB code in HTML documents and insert output
-            % * Create info.xml and helptoc.xml from helptoc.md
+            %   buildDoc(t,c) generates the toolbox documentation by
+            %   running docconvert, docrun and docindex in turn.
 
-            % Prepare docconvert argument list.
-            convertArgs = {};
-            if ~isempty( task.Stylesheets )
-                convertArgs = {"Stylesheets", task.Stylesheets};
-            end % if
-
-            if ~isempty( task.Scripts )
-                convertArgs = [convertArgs, {"Scripts", task.Scripts}];
-            end % if
-
-            if ~isempty( task.Root )
-                convertArgs = [convertArgs, {"Root", task.Root}];
-            end % if
-
-            % Convert Markdown to HTML.
-            fHtml = docconvert( task.MarkdownFiles.paths(), ...
-                "Theme", task.Theme, ...
-                "MathMode", task.MathMode, ...
-                convertArgs{:} );
-            fprintf( 1, "** Converted Markdown doc to HTML\n" )
-
-            % Execute MATLAB code and insert output into the HTML.
-            docrun( fHtml, ...
-                "Level", task.Level, ...
-                "Theme", task.FigureTheme, ...
-                "FigureSize", task.FigureSize )
-            fprintf( 1, "** Inserted MATLAB output into doc\n" )
-
-            % Build the documentation search index.
-            if ~isempty( task.Root )
-                pRoot = task.Root;
+            % Prepare safe Root arguments
+            root = obj.Root;
+            if root == ""
+                rootArgs = cell( 1, 0 );
             else
-                tMd = docmaker.dir( task.MarkdownFiles.paths() );
-                pRoot = docmaker.superfolder( tMd.folder );
-            end % if
-            docindex( pRoot )
-            fprintf( 1, "** Indexed doc\n" )
+                rootArgs = {"Root", root};
+            end
+
+            % Convert Markdown files to HTML
+            fHtml = docconvert( obj.MarkdownFiles.absolutePaths(), ...
+                rootArgs{:}, ...
+                "Theme", obj.Theme, ...
+                "MathMode", obj.MathMode, ...
+                "Stylesheets", obj.Stylesheets.absolutePaths(), ...
+                "Scripts", obj.Scripts.absolutePaths() );
+            fprintf( 1, "[%c] Converted Markdown files to HTML\n", 0x2713 )
+
+            % Execute MATLAB code and insert output into the HTML
+            docrun( fHtml, ...
+                "Level", obj.Level, ...
+                "Theme", obj.FigureTheme, ...
+                "FigureSize", obj.FigureSize )
+            fprintf( 1, "[%c] Inserted MATLAB output into HTML files\n", 0x2713 )
+
+            % Build the documentation search index
+            if root ~= ""
+                docindex( root )
+                fprintf( 1, "[%c] Indexed HTML files\n", 0x2713 )
+            end
 
         end % buildDoc
 
-    end % methods ( TaskAction )
+    end % actions
 
 end % classdef

@@ -25,10 +25,15 @@ end
 [~, aRoot] = fileattrib( pRoot ); %#ok<*FILEATTRIB>
 pRoot = string( aRoot.Name );
 
-% Find derived files
-tMd = docmaker.dir( fullfile( pRoot, "**", "*.md" ) );
-tMd = tMd(~tMd.isdir,:);
-fHtml = fullfile( tMd.folder, tMd.name + ".html" );
+% Find HTML files with corresponding Markdown sources
+tAll = docmaker.dir( fullfile( pRoot, "**", "*" ) );
+isMd = tAll.isdir == false & lower( tAll.extension ) == ".md";
+isHtml = tAll.isdir == false & lower( tAll.extension ) == ".html";
+hasMd = ismember( tAll{:,["folder","name"]}, ...
+    tAll{isMd,["folder","name"]}, "rows" );
+fHtml = tAll.file(isHtml&hasMd);
+
+% Add index files and toolbox metadata
 fXml = fullfile( pRoot, ["info.xml"; "helptoc.xml"; "helpindex.xml"] );
 fJson = fullfile( pRoot, "custom_toolbox.json" );
 fFiles = [fHtml; fXml; fJson];

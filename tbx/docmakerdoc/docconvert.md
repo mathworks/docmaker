@@ -8,7 +8,11 @@ Convert Markdown documents to HTML
 
 Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
+`docconvert(...,"Root",r)` publishes to the root folder `r`, placing stylesheets and scripts in the subfolder `resources`. The root folder must be a common ancestor of the Markdown documents. If not specified, the root folder is the lowest common ancestor.
+
 `docconvert(...,"Theme",t)` sets the theme `t`. `Theme="light"` and `Theme="dark"` select a fixed theme; `Theme="auto"` selects a responsive theme (default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
+
+`docconvert(...,"MathMode",m)` selects how mathematical expressions in Markdown are handled. `MathMode="off"` (default) treats them as ordinary Markdown, `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes math and typesets it with KaTeX. Use single dollar signs `$...$` for inline math, and double dollar signs `$$...$$` for display math.
 
 `docconvert(...,"Stylesheets",css)` includes the stylesheet(s) `css`.
 
@@ -16,20 +20,16 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 Stylesheet and script paths can include wildcards. Patterns with no matches contribute no files.
 
-`docconvert(...,"Root",r)` publishes to the root folder `r`, placing stylesheets and scripts in the subfolder `resources`. The root folder must be a common ancestor of the Markdown documents. If not specified, the root folder is the lowest common ancestor.
-
-`docconvert(...,"MathMode",m)` selects how mathematical expressions in Markdown are handled. `MathMode="off"` (default) treats them as ordinary Markdown, `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes math and typesets it with KaTeX. Use single dollar signs `$...$` for inline math, and double dollar signs `$$...$$` for display math.
-
 `[html,res] = docconvert(...)` returns the names of the HTML document(s) `html` and the resources folder `res` created.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
+| `r`:arrow_right: | root folder, as an absolute or relative path; default is the lowest common ancestor of `md` | string | |
 | `t`:arrow_right: | theme: `light`, `dark`, or `auto`; default is `auto` | string(s) | |
+| `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
 | `css`:arrow_right: | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
 | `js`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
-| `r`:arrow_right: | root folder, as an absolute or relative path; default is the lowest common ancestor of `md` | string | |
-| `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
 | :arrow_right:`html` | HTML document(s) created, as absolute path(s) | string(s) | |
 | :arrow_right:`res` | resources folder created, as an absolute path | string | |
 
@@ -85,6 +85,11 @@ docconvert(["mickey/pluto.md" "mickey/donald.md"])
 converts *multiple* Markdown documents to HTML.
 
 ```matlab
+docconvert("mickey/goofy/*.md","Root","mickey")
+```
+sets the root folder to `mickey`, rather than the lowest common ancestor `mickey/goofy` of the Markdown documents.
+
+```matlab
 docconvert("mickey/pluto.md","Stylesheets","huey/louie.css") 
 ```
 copies the stylesheet `huey/louie.css` to the `resources` folder and includes a `<link>` in the HTML `<head>`.
@@ -93,11 +98,6 @@ copies the stylesheet `huey/louie.css` to the `resources` folder and includes a 
 docconvert("mickey/pluto.md","Scripts","morty/ferdie.js") 
 ```
 copies the script `morty/ferdie.js` to the `resources` folder and includes a `<script>` in the HTML `<body>`. :test_tube:
-
-```matlab
-docconvert("mickey/goofy/*.md","Root","mickey") 
-```
-sets the root folder to `mickey`, rather than the lowest common ancestor `mickey/goofy` of the Markdown documents.
 
 ## Details
 

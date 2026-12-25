@@ -7,8 +7,20 @@ function varargout = docconvert( md, options )
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
+%   docconvert(...,"Root",r) publishes to the root folder r, placing
+%   stylesheets and scripts in the subfolder "resources". The root folder
+%   must be a common ancestor of the Markdown documents. If not specified,
+%   the root folder is the lowest common ancestor.
+%
 %   docconvert(...,"Theme",t) sets the theme t. Available themes are
 %   "light", "dark", and "auto" (responsive, default).
+%
+%   docconvert(...,"MathMode",m) selects how mathematical expressions in
+%   Markdown are handled. "off" (default) treats them as ordinary Markdown.
+%   "plain" recognizes math and preserves its source as visible text
+%   without typesetting. "typeset" recognizes math and typesets it with
+%   KaTeX in the generated HTML, using local scripts, stylesheets, and
+%   fonts.
 %
 %   docconvert(...,"Stylesheets",css) includes the stylesheet(s) css.
 %
@@ -18,18 +30,6 @@ function varargout = docconvert( md, options )
 %
 %   Stylesheet and script paths can include wildcards. Patterns with no
 %   matches contribute no files.
-%
-%   docconvert(...,"Root",r) publishes to the root folder r, placing
-%   stylesheets and scripts in the subfolder "resources". The root folder
-%   must be a common ancestor of the Markdown documents. If not specified,
-%   the root folder is the lowest common ancestor.
-%
-%   docconvert(...,"MathMode",m) selects how mathematical expressions in
-%   Markdown are handled. "off" (default) treats them as ordinary Markdown.
-%   "plain" recognizes math and preserves its source as visible text
-%   without typesetting. "typeset" recognizes math and typesets it with
-%   KaTeX in the generated HTML, using local scripts, stylesheets, and
-%   fonts.
 %
 %   [html, res] = docconvert(...) returns the names of the HTML document(s)
 %   html and the resources folder res created.
@@ -54,7 +54,7 @@ end
 
 % Check documents
 tMd = docmaker.dir( md{:} );
-assert( all( tMd.extension == ".md" & ~tMd.isdir ), ...
+assert( all( lower( tMd.extension ) == ".md" & ~tMd.isdir ), ...
     "docmaker:InvalidValue", ...
     "Markdown documents must all be .md files." )
 
@@ -95,7 +95,7 @@ fBaseCss = fullfile( pTem, [nGmd; "matlaby.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
 if isfield( options, "Stylesheets" )
     tUserCss = docmaker.dir( options.Stylesheets );
-    assert( all( tUserCss.extension == ".css" & ~tUserCss.isdir ), ...
+    assert( all( lower( tUserCss.extension ) == ".css" & ~tUserCss.isdir ), ...
         "docmaker:InvalidValue", ...
         "Stylesheets must all be .css files." )
     fUserCss = tUserCss.file;
@@ -108,7 +108,7 @@ fBaseJs = fullfile( pTem, "copycode.js" );
 fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
 if isfield( options, "Scripts" )
     tUserJs = docmaker.dir( options.Scripts );
-    assert( all( tUserJs.extension == ".js" & ~tUserJs.isdir ), ...
+    assert( all( lower( tUserJs.extension ) == ".js" & ~tUserJs.isdir ), ...
         "docmaker:InvalidValue", ...
         "Scripts must all be .js files." )
     fUserJs = tUserJs.file;
