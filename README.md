@@ -16,7 +16,9 @@ DocMaker converts GitHub-Flavored Markdown to HTML offline and supports math not
 
 ## User documentation
 
-DocMaker ships with documentation that you can [browse online](./tbx/docmakerdoc/index.md), including:
+Download the latest published toolbox from [GitHub Releases](https://github.com/mathworks/docmaker/releases) or [MATLAB Central File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/183126-matlab-docmaker).
+
+DocMaker ships with documentation. The documentation for the current source is also available to [browse online](./tbx/docmakerdoc/index.md).
 
 * a [getting started guide](./tbx/docmakerdoc/index.md) including system requirements, installation instructions, and examples
 * a function reference for [`docconvert`](./tbx/docmakerdoc/docconvert.md), [`docrun`](./tbx/docmakerdoc/docrun.md), [`docindex`](./tbx/docmakerdoc/docindex.md), and [`docdelete`](./tbx/docmakerdoc/docdelete.md)

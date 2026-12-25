@@ -20,7 +20,7 @@ Thank you for your interest in contributing to a MathWorks repository! We encour
 - `src/` contains DocMaker's MEX wrapper and Markdown extensions.
 - `ext/` contains the pinned cmark-gfm and gemoji submodules.
 - `tests/` contains the MATLAB and JavaScript tests.
-- `releases/` archives previous MATLAB toolbox (`.mltbx`) releases.
+- `releases/` holds local packages built with `buildtool package`. Published toolboxes are available on [GitHub Releases](https://github.com/mathworks/docmaker/releases).
 
 ## Development setup
 
@@ -47,12 +47,12 @@ Run `buildtool` tasks in MATLAB from the repository root.
 * `mex` generates cmark-gfm version and emoji sources, then builds the MEX file for the current MATLAB platform.
 * `test` runs the toolbox unit tests after `check` and `mex`.
 * `doc` generates DocMaker's own documentation and exercises the toolbox.
-* `package` builds the `.mltbx` package.
+* `package` runs `test` and `doc`, then builds the `.mltbx` package.
 * `clean` removes generated build artifacts.
 
 Run `buildtool mex` to build just the converter. The task generates `build/cmark-gfm/cmark-gfm_version.h` and `build/cmark-gfm/emoji_map.c`, then compiles the bundled cmark-gfm sources into `tbx/docmaker/+docmaker/cmarkmd2html.<mexext>`.
 
-Run `buildtool test` for the full local check and test workflow. To regenerate the source files and rebuild the MEX before testing, run both tasks in this order.
+Run `buildtool test` for the local MATLAB checks and unit tests. To regenerate the source files and rebuild the MEX before testing, run both tasks in this order.
 
 ```matlab
 buildtool clean
@@ -69,7 +69,7 @@ docconvert("demo/math.md", "MathMode", "typeset")
 
 Check the results against the documented expectations and verify that the local resources load with network access disabled.
 
-The JavaScript test suite checks the bundled KaTeX renderer and its adapter, including operators, escaped dollar signs, matrix dimensions, and error styling for unknown macros. Use the dependencies included in the checkout and run the suite from the repository root with version 20 or later of [Node.js](https://nodejs.org/en/download).
+The JavaScript test suite checks the bundled KaTeX renderer and its adapter, including operators, escaped dollar signs, matrix dimensions, and error styling for unknown macros. Run this suite separately from the MATLAB tests. It uses the dependencies included in the checkout and runs from the repository root with version 20 or later of [Node.js](https://nodejs.org/en/download).
 
 ```sh
 node --test tests/katex-render.test.cjs
@@ -81,11 +81,9 @@ Find workflow triggers, the test matrix, packaging, and the release-readiness ch
 
 ## Guidelines
 
-We don't have best practices for writing MATLAB code, but we do have some recommendations:
-
 * You should not have any warnings or errors in the [code analyzer report](http://www.mathworks.com/help/matlab/matlab_prog/matlab-code-analyzer-report.html)
 * [Loren Shure's blog](https://blogs.mathworks.com/loren) has [great advice on improving your MATLAB code](https://blogs.mathworks.com/loren/category/best-practice/)
-* We adhere to the [CommonMark](https://commonmark.org/) specification where it does not conflict with GitHub rendering. If you edit your Markdown in Visual Studio Code or a similar editor, it uses [markdownlint](https://github.com/DavidAnson/markdownlint) to highlight issues in your Markdown.
+* We adhere to the [CommonMark](https://commonmark.org/) specification where it does not conflict with GitHub rendering. An optional editor extension such as [markdownlint](https://github.com/DavidAnson/markdownlint) can highlight Markdown issues as you edit.
 
 ### Error identifiers
 
