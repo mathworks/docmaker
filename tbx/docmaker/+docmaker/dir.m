@@ -42,8 +42,10 @@ folders = reshape( string( {s.folder} ), [], 1 );
 names = reshape( string( {s.name} ), [], 1 );
 f = fullfile( folders, names );
 
-% Directory and wildcard listings already give the stored entry names
-listed = repelem( isPattern | isfolder( q ), cellfun( @numel, c ) );
+% Directory listings and final-component wildcards give stored names
+[~, n, e] = fileparts( q );
+listed = contains( n + e, "*" ) | isfolder( q );
+listed = repelem( listed, cellfun( @numel, c ) );
 lookup = f;
 lookup(listed) = folders(listed);
 f = docmaker.fspath( lookup );
