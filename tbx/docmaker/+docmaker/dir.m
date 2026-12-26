@@ -14,7 +14,7 @@ function t = dir( q )
 %
 %   docmaker.dir extends dir by combining multiple inputs, deduplicating
 %   the output, and checking that literal paths exist. Deduplication uses
-%   case-sensitive full path comparisons.
+%   full paths with their casing on disk.
 %
 %   See also: dir, fileparts
 
@@ -29,16 +29,26 @@ q = reshape( [strings(1,0), q{:}], [], 1 );
 
 % Look up each path and report missing literals in input order
 c = arrayfun( @dir, q, "UniformOutput", false );
+isPattern = contains( q, "*" );
 for ii = 1:numel( q )
-    if ~contains( q(ii), "*" ) && isempty( c{ii} )
+    if ~isPattern(ii) && isempty( c{ii} )
         error( "docmaker:NotFound", "Path ""%s"" not found.", q(ii) )
     end
 end
 
 % Combine and deduplicate
 s = vertcat( dir( "" ), c{:} ); % combine
-f = fullfile( {s.folder}, {s.name} ); % recompose
-f = string( reshape( f, [], 1 ) ); % normalize
+folders = reshape( string( {s.folder} ), [], 1 );
+names = reshape( string( {s.name} ), [], 1 );
+f = fullfile( folders, names );
+
+% Directory and wildcard listings already give the stored entry names
+listed = repelem( isPattern | isfolder( q ), cellfun( @numel, c ) );
+lookup = f;
+lookup(listed) = folders(listed);
+f = docmaker.pathcase( lookup );
+f(listed) = fullfile( f(listed), names(listed) );
+
 [~, i] = unique( f, "stable" ); % unique
 s = s(i); % select
 f = f(i);

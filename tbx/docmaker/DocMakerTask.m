@@ -172,8 +172,7 @@ classdef DocMakerTask < matlab.buildtool.Task
         function obj = set.Root( obj, root )
 
             % Resolve the absolute root
-            [~, a] = fileattrib( root ); %#ok<FILEATTRIB>
-            root = string( a.Name );
+            root = docmaker.superfolder( root );
 
             % Check
             folders = fileparts( obj.MarkdownFiles.absolutePaths() );
@@ -218,11 +217,12 @@ classdef DocMakerTask < matlab.buildtool.Task
 
             % Find Markdown files
             md = obj.MarkdownFiles.absolutePaths();
-            [p, n, e] = fileparts( md );
+            [~, ~, e] = fileparts( md );
             tf = isfile( md ) & lower( e ) == ".md";
+            [p, n] = fileparts( docmaker.pathcase( md(tf) ) );
 
             % Return corresponding HTML files
-            html = fullfile( p(tf), n(tf) + ".html" );
+            html = fullfile( p, n + ".html" );
             html = unique( html, "stable" );
             files = matlab.buildtool.io.FileCollection.fromPaths( html );
 

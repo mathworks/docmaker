@@ -45,6 +45,26 @@ classdef tdocmakerDir < matlab.unittest.TestCase
                 [first; fullfile( subfolder, "a.m" )] )
         end % tRecursivePatternsKeepFirstOccurrence
 
+        function tDeduplicatesAliasesUsingStoredCase( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            root = string( fixture.Folder );
+            folder = fullfile( root, "MixedCase" );
+            mkdir( folder )
+            md = fullfile( folder, "Guide.MD" );
+            copyfile( which( "docmaker.dir" ), md )
+            alias = fullfile( root, "mixedcase", "guide.md" );
+            testCase.assumeTrue( isfile( alias ), ...
+                "The test directory must accept alternate case." )
+
+            t = docmaker.dir( alias, md, fullfile( folder, "*.MD" ) );
+
+            testCase.verifyEqual( t.file, md )
+            testCase.verifyEqual( t.folder, folder )
+            testCase.verifyEqual( t.name, "Guide" )
+            testCase.verifyEqual( t.extension, ".MD" )
+        end % tDeduplicatesAliasesUsingStoredCase
+
         function tTableColumnsFollowListing( testCase )
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture() );
