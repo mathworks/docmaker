@@ -309,6 +309,15 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
             [root, md] = createNestedDocs( testCase );
             testCase.applyFixture( matlab.unittest.fixtures.PathFixture( root ) );
+
+            % Stub the search indexer for incremental build checks
+            stub = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            writelines( ["function builddocsearchdb( root )"; ...
+                "    mkdir( root, ""helpsearch-v4_test"" )"; "end"], ...
+                fullfile( stub.Folder, "builddocsearchdb.m" ) )
+            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( stub.Folder ) );
+
             style = fullfile( root, "custom.css" );
             script = fullfile( root, "custom.js" );
             writeText( style, "p { color: red; }" + newline );
@@ -332,6 +341,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             verifyGeneratedOutputs( testCase, task )
+            testCase.verifyEqual( task.SearchIndex.paths(), ...
+                fullfile( root, "helpsearch-v4_test" ) )
 
             plan = matlab.buildtool.Plan.load( buildFile );
             result = run( plan, "doc" );
