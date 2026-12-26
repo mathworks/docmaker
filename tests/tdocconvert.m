@@ -115,6 +115,35 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyTrue( all( ismember( assetNames, string( {listing.name} ) ) ) )
         end % tMixedCaseExtensions
 
+        function tRejectsHtmlOutputCollision( testCase )
+            names = ["first.md", "guide.md", "guide.MD"];
+            md = fullfile( testCase.Folder, names );
+            testCase.writeLines( "First page", md(1) )
+            testCase.writeLines( "Lowercase extension", md(2) )
+            testCase.writeLines( "Uppercase extension", md(3) )
+            listing = dir( testCase.Folder );
+            testCase.assumeTrue( all( ismember( names, string( {listing.name} ) ) ), ...
+                "The file system must support both guide.md and guide.MD." )
+            html = fullfile( testCase.Folder, "guide.html" );
+            testCase.writeLines( "Existing HTML", html )
+            previous = fileread( html );
+
+            testCase.verifyError( @() docconvert( md ), "docmaker:InvalidValue" )
+
+            testCase.verifyEqual( fileread( html ), previous )
+            testCase.verifyFalse( isfile( fullfile( testCase.Folder, "first.html" ) ) )
+            testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
+        end % tRejectsHtmlOutputCollision
+
+        function tDeduplicatesOverlappingMarkdownSelections( testCase )
+            md = testCase.writeBatch( "Some text." );
+            pattern = fullfile( testCase.Folder, "*.md" );
+
+            html = docconvert( md, pattern, md );
+
+            testCase.verifyEqual( html, replace( md, ".md", ".html" ) )
+        end % tDeduplicatesOverlappingMarkdownSelections
+
         function tWildcardRejectsResourceDirectory( testCase, assetOption )
             md = testCase.writeBatch( "Some text." );
             mkdir( fullfile( testCase.Folder, "custom" + assetOption(2) ) )
