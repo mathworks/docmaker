@@ -105,7 +105,7 @@ plan("doc") = DocMakerTask(md);
 `DocMakerTask` accepts the same input arguments as [`docconvert`](docconvert.md) and [`docrun`](docrun.md), for example:
 
 ```matlab
-plan("doc") = DocMakerTask(md,"Theme","light","FigureTheme","light","FigureSize",[600,400]); 
+plan("doc") = DocMakerTask(md,"Theme","light","FigureTheme","light","FigureSize",[600 400]); 
 ```
 
 ## Packaging the toolbox
