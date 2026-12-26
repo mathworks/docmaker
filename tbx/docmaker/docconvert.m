@@ -85,8 +85,8 @@ fHtml = fullfile( tMd.folder, tMd.name + ".html" );
 [n, ufHtml] = groupcounts( fHtml );
 if any( n > 1 )
     error( "docmaker:InvalidValue", ...
-        "Conflicting HTML destination(s): %s", ...
-        strjoin( ufHtml(n > 1), ", " ) )
+        "Conflicting HTML destination(s):\n    %s", ...
+        strjoin( ufHtml(n > 1), newline + "    " ) )
 end
 
 % Folders
