@@ -134,6 +134,7 @@ fMathRights = fullfile( pTem, "katex.rights" );
 
 % Create resources folder
 if ~isfolder( pRez ), mkdir( pRez ), end
+pAssets = docmaker.fspath( pRez );
 
 % Copy stylesheets
 copyfiles( fBaseCss, pRez )
@@ -183,7 +184,8 @@ for ii = 1:height( tMd ) % loop over files
     fJs = unique( fJs, "stable" );
 
     % Write XML to file
-    doc = convert( xml, tMd.file(ii), pRez, fCss, fJs );
+    rRez = relpath( tMd.folder(ii), pAssets );
+    doc = convert( xml, rRez, fCss, fJs );
     writer.writeToFile( doc, fHtml(ii), "utf-8" )
     fprintf( 1, "[+] %s\n", fHtml(ii) );
 
@@ -224,14 +226,12 @@ end
 
 end % containsMath
 
-function doc = convert( xml, fMd, pRez, fCss, fJs )
+function doc = convert( xml, rRez, fCss, fJs )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%   doc = convert(xml,md,res,css,js) assembles an HTML document from xml.
-%   css and js are source paths to resources copied to res. The links to
-%   these copies are relative to the folder containing md.
-
-pMd = fileparts( fMd );
+%   doc = convert(xml,res,css,js) assembles an HTML document from xml.
+%   css and js are source paths to resources copied to res, the path to
+%   the resources folder relative to the Markdown document's folder.
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )
@@ -271,7 +271,7 @@ end
 % Add stylesheets
 [~, nCss, eCss] = fileparts( fCss );
 for ii = 1:numel( fCss )
-    rCss = relpath( pMd, fullfile( pRez, nCss(ii) + eCss(ii) ) );
+    rCss = fullfile( rRez, nCss(ii) + eCss(ii) );
     rCss = strrep( rCss, filesep, "/" );
     link = createElement( doc, "link" );
     link.setAttribute( "rel", "stylesheet" );
@@ -307,7 +307,7 @@ end
 % Add scripts
 [~, nJs, eJs] = fileparts( fJs );
 for ii = 1:numel( fJs )
-    rJs = relpath( pMd, fullfile( pRez, nJs(ii) + eJs(ii) ) );
+    rJs = fullfile( rRez, nJs(ii) + eJs(ii) );
     rJs = strrep( rJs, filesep, "/" );
     script = createElement( doc, "script" );
     script.setAttribute( "src", rJs );
@@ -317,40 +317,31 @@ end
 
 end % convert
 
-function r = relpath( d, f )
-%relpath  Relative path from folder to file
+function r = relpath( d, p )
+%relpath  Relative path between folders
 %
-%   r = relpath(d,f) returns the relative path r from the folder d to the
-%   file f. The folder and file must exist, and can be specified as
-%   absolute or relative (with respect to the current folder) paths.
-%   The output r is a string.
+%   r = relpath(d,p) returns the relative path from folder d to folder p.
+%   Specify existing folders as absolute paths in their stored spelling.
+%   If the folders have no common ancestor, r is p.
 
-arguments
-    d (1,1) string {mustBeFolder}
-    f (1,1) string {mustBeFile}
+ps = docmaker.superfolder( d, p );
+r = p; % absolute fallback
+if ps == "", return, end
+
+q = "";
+while p ~= ps % walk down from ancestor
+    [parent, n, e] = fileparts( p );
+    if parent == p || parent == "", return, end
+    q = fullfile( n + e, q );
+    p = parent;
 end
-
-% Resolve absolute paths
-[~, ad] = fileattrib( d );
-pd = string( ad.Name );
-[~, af] = fileattrib( f );
-[pf, nf, ef] = fileparts( string( af.Name ) );
-
-% Form relative path
-ps = docmaker.superfolder( pd, pf ); % common ancestor
-if ps == ""
-    r = fullfile( pf, nf + ef ); % absolute
-else
-    r = nf + ef; % start from name + extension
-    while pf ~= ps % walk down from ancestor
-        [pf, nf, ef] = fileparts( pf );
-        r = fullfile( nf + ef, r );
-    end
-    while pd ~= ps % walk up to ancestor
-        pd = fileparts( pd );
-        r = fullfile( "..", r );
-    end
+while d ~= ps % walk up to ancestor
+    parent = fileparts( d );
+    if parent == d || parent == "", return, end
+    q = fullfile( "..", q );
+    d = parent;
 end
+r = q;
 
 end % relpath
 

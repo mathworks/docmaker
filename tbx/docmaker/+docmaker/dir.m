@@ -14,9 +14,9 @@ function t = dir( q )
 %
 %   docmaker.dir extends dir by combining multiple inputs, deduplicating
 %   the output, and checking that literal paths exist. Deduplication uses
-%   full paths with their casing on disk.
+%   the full paths returned by docmaker.fspath.
 %
-%   See also: dir, fileparts
+%   See also: dir, fileparts, docmaker.fspath
 
 %   Copyright 2024-2026 The MathWorks, Inc.
 
@@ -46,10 +46,10 @@ f = fullfile( folders, names );
 listed = repelem( isPattern | isfolder( q ), cellfun( @numel, c ) );
 lookup = f;
 lookup(listed) = folders(listed);
-f = docmaker.pathcase( lookup );
+f = docmaker.fspath( lookup );
 f(listed) = fullfile( f(listed), names(listed) );
 
-[~, i] = unique( f, "stable" ); % unique
+[~, i] = unique( f, "stable" );
 s = s(i); % select
 f = f(i);
 
