@@ -219,12 +219,13 @@ classdef DocMakerTask < matlab.buildtool.Task
 
             % Find Markdown files
             md = obj.MarkdownFiles.absolutePaths();
-            [~, ~, e] = fileparts( md );
-            tf = isfile( md ) & lower( e ) == ".md";
-            [p, n] = fileparts( docmaker.fspath( md(tf) ) );
+            md = md(isfile( md ));
+            md = docmaker.fspath( md );
+            [p, n, e] = fileparts( md );
+            tf = lower( e ) == ".md";
 
             % Return corresponding HTML files
-            html = fullfile( p, n + ".html" );
+            html = fullfile( p(tf), n(tf) + ".html" );
             html = unique( html, "stable" );
             files = matlab.buildtool.io.FileCollection.fromPaths( html );
 
