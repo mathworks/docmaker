@@ -172,7 +172,9 @@ classdef DocMakerTask < matlab.buildtool.Task
         function obj = set.Root( obj, root )
 
             % Resolve the absolute root
-            root = docmaker.superfolder( root );
+            [~, a] = fileattrib( root ); %#ok<FILEATTRIB>
+            root = string( a.Name );
+            root = docmaker.fspath( root );
 
             % Check
             folders = fileparts( obj.MarkdownFiles.absolutePaths() );
