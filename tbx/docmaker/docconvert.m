@@ -121,7 +121,7 @@ tMathFont = docmaker.dir( fullfile( pTem, "fonts", "*" ) );
 fMathFont = tMathFont.file(~tMathFont.isdir);
 
 % Find other files
-fBaseRights = fullfile( pTem, "github-markdown-css.rights" );
+fBaseRights = fullfile( pTem, ["github-markdown-css.rights"; "octicons.rights"] );
 fMathRights = fullfile( pTem, "katex.rights" );
 
 % Create resources folder
