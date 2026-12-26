@@ -2,15 +2,15 @@
 
 ## Version 0.9.0
 
-* Markdown conversion now uses bundled [cmark-gfm](https://github.com/github/cmark-gfm) and works offline
-* Included emoji support using [gemoji](https://github.com/github/gemoji)
-* Removed GitHub and GitLab Markdown API support and their authentication and hostname settings
-* Added `MathMode` option to `docconvert` and `DocMakerTask`: `MathMode="off"` treats math as ordinary Markdown (default), `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes and typesets math
-* Removed `Interpreter` option; use `MathMode` instead
-* Fixed `DocMakerTask` incremental builds and cleanup when `Root` is set explicitly
-* Switched math typesetting to [KaTeX](https://katex.org/), replacing MathJax
-* Added documentation on [math](math.md) and [emoji](emoji.md) support
-* Updated bundled [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) to version 5.9.0
+* Bundled [cmark-gfm](https://github.com/github/cmark-gfm) for offline Markdown conversion
+* Removed GitHub and GitLab Markdown APIs and their authentication and hostname settings
+* Added emoji support using [gemoji](https://github.com/github/gemoji)
+* Added `MathMode` to `docconvert` and `DocMakerTask` to control math recognition and typesetting
+* Removed `Interpreter` in favor of `MathMode` (`MathMode="typeset"` replaces `Interpreter="latex"`)
+* Switched from MathJax to [KaTeX](https://katex.org/) for offline math typesetting
+* Added guides for [math](math.md) and [emoji](emoji.md)
+* Fixed `DocMakerTask` incremental builds and cleanup with an explicit `Root`
+* Updated bundled [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) to 5.9.0
 
 ## Version 0.8.0
 
