@@ -46,6 +46,24 @@ classdef tdocdelete < tDocMaker
             testCase.verifyTrue( all( isfile( [md, otherHtml] ) ) )
         end % tMatchesHtmlByFolderAndStem
 
+        function tForceRemovesUnmatchedHtml( testCase )
+            nested = fullfile( testCase.Folder, "nested" );
+            mkdir( nested )
+            html = fullfile( nested, "Handwritten.HtMl" );
+            copyfile( testCase.ExampleFile, html )
+
+            defaultFiles = docdelete( testCase.Folder );
+
+            testCase.verifyEmpty( defaultFiles )
+            testCase.assertTrue( isfile( html ) )
+
+            forcedFiles = docdelete( testCase.Folder, Force=true );
+
+            testCase.verifyEqual( forcedFiles, html )
+            testCase.verifyFalse( isfile( html ) )
+            testCase.verifyTrue( isfile( testCase.ExampleFile ) )
+        end % tForceRemovesUnmatchedHtml
+
         function tRelativeRootCanBeCleanedTwice( testCase )
             root = fullfile( testCase.Folder, "docs" );
             optionalFolder = fullfile( root, "helptoc.xml" );

@@ -1,4 +1,4 @@
-function varargout = docdelete( pRoot )
+function varargout = docdelete( pRoot, options )
 %docdelete  Delete generated artifacts
 %
 %   docdelete(r) deletes generated artifacts in the documentation root
@@ -10,6 +10,10 @@ function varargout = docdelete( pRoot )
 %   * the index files, "info.xml" and "helptoc.xml"
 %   * the search database subfolder, "helpsearch-v4" (or similar)
 %
+%   docdelete(r,Force=true) deletes all .html files under r and its
+%   subfolders, including hand-authored HTML. The extension is matched
+%   case-insensitively. Force defaults to false.
+%
 %   [files,folders] = docdelete(...) returns the absolute paths to the
 %   files and folders deleted.
 %
@@ -19,19 +23,23 @@ function varargout = docdelete( pRoot )
 
 arguments
     pRoot (1,1) string {mustBeFolder}
+    options.Force (1,1) logical = false
 end
 
 % Resolve the absolute root
 [~, aRoot] = fileattrib( pRoot ); %#ok<*FILEATTRIB>
 pRoot = string( aRoot.Name );
 
-% Find HTML files with corresponding Markdown sources
+% Find HTML files to delete
 tAll = docmaker.dir( fullfile( pRoot, "**", "*" ) );
-isMd = tAll.isdir == false & lower( tAll.extension ) == ".md";
 isHtml = tAll.isdir == false & lower( tAll.extension ) == ".html";
-hasMd = ismember( tAll{:,["folder","name"]}, ...
-    tAll{isMd,["folder","name"]}, "rows" );
-fHtml = tAll.file(isHtml&hasMd);
+if ~options.Force
+    isMd = tAll.isdir == false & lower( tAll.extension ) == ".md";
+    hasMd = ismember( tAll{:,["folder","name"]}, ...
+        tAll{isMd,["folder","name"]}, "rows" );
+    isHtml = isHtml & hasMd;
+end
+fHtml = tAll.file(isHtml);
 
 % Add index files and toolbox metadata
 fXml = fullfile( pRoot, ["info.xml"; "helptoc.xml"; "helpindex.xml"] );

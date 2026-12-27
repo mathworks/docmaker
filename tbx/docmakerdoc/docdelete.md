@@ -6,6 +6,8 @@ Delete generated artifacts
 
 `docdelete(r)` deletes generated artifacts in the documentation root folder `r`.
 
+`docdelete(r,Force=true)` deletes every `.html` file under `r`, including hand-authored pages and files with mixed-case extensions. `Force` defaults to `false`.
+
 `[files,folders] = docdelete(...)` returns the names of the files and folders deleted.
 
 | Name | Description | Type | Required |
