@@ -237,9 +237,6 @@ classdef DocMakerTask < matlab.buildtool.Task
                 files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
             else
                 pRez = fullfile( root, "resources" );
-                if isfolder( pRez )
-                    pRez = docmaker.fspath( pRez ); % belt *and* braces
-                end
                 files = matlab.buildtool.io.FileCollection.fromPaths( pRez );
             end
 

@@ -135,9 +135,7 @@ fBaseRights = fullfile( pTem, ["github-markdown-css.rights"; "octicons.rights"] 
 fMathRights = fullfile( pTem, "katex.rights" );
 
 % Create resources folder
-if isfolder( pRez )
-    pRez = docmaker.fspath( pRez ); % belt *and* braces
-else
+if ~isfolder( pRez )
     mkdir( pRez )
 end
 
