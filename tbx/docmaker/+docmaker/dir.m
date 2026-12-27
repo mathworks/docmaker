@@ -38,20 +38,10 @@ end
 
 % Combine and deduplicate
 s = vertcat( dir( "" ), dd{:} ); % combine
-folders = reshape( string( {s.folder} ), [], 1 );
-names = reshape( string( {s.name} ), [], 1 );
-f = fullfile( folders, names );
-
-% Directory listings and final-component wildcards give stored names
-[~, n, e] = fileparts( q );
-listed = contains( n + e, "*" ) | isfolder( q );
-listed = repelem( listed, cellfun( @numel, dd ) );
-lookup = f;
-lookup(listed) = folders(listed);
-f = docmaker.fspath( lookup );
-f(listed) = fullfile( f(listed), names(listed) );
-
-[~, i] = unique( f, "stable" );
+f = fullfile( {s.folder}, {s.name} ); % recompose
+f = string( reshape( f, [], 1 ) ); % normalize
+f = docmaker.fspath( f ); % file system case
+[~, i] = unique( f, "stable" ); % unique
 s = s(i); % select
 f = f(i);
 
