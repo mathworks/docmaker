@@ -1,7 +1,7 @@
 function s = fspath( s )
-%docmaker.fspath  Return file and folder absolute paths, as stored
+%docmaker.fspath  Absolute paths, in file system case
 %
-%   q = docmaker.fspath(p) returns file and folder paths as stored by the
+%   p = docmaker.fspath(p) returns file and folder paths as stored by the
 %   file system. Specify p as absolute paths such as those returned by dir
 %   or fileattrib.
 %
@@ -9,18 +9,20 @@ function s = fspath( s )
 %   same file or folder. MATLAB reports the supplied spelling for literal
 %   paths, and this may differ from the stored spelling.
 %
-%   On Windows, drive letters are returned in uppercase and UNC server
-%   and share names are returned in lowercase.
+%   On Windows, drive letters are normalized to uppercase and UNC server
+%   and share names to lowercase.
 %
 %   See also: docmaker.dir, fileparts
 
 %   Copyright 2026 The MathWorks, Inc.
 
-if isempty( s ), return, end
+if isempty( s ), return, end % avoid creating maps
 
+% Maintain maps of resolved paths and folder contents
 resolved = containers.Map( 'KeyType', 'char', 'ValueType', 'char' );
 contents = containers.Map( 'KeyType', 'char', 'ValueType', 'any' );
 
+% Loop over paths; recursive resolver is chars-in, chars-out
 f = cellstr( s );
 for ii = 1:numel( f )
     f{ii} = resolve( f{ii} );
@@ -63,18 +65,27 @@ s = string( f );
             if isKey( contents, pk )
                 nn = contents(pk);
             else
-                listing = dir( fullfile( p, '*' ) );
-                nn = {listing.name};
+                d = dir( fullfile( p, '*' ) );
+                nn = {d.name};
                 contents(pk) = nn;
             end
 
-            % Prefer case sensitive match, otherwise try case insensitive
+            % Match supplied path to contents, preferring case sensitive
             ne = [n, e];
-            if ~any( strcmp( nn, ne ) )
-                % Find case insensitive match(es)
-                i = find( strcmpi( nn, ne ), 2 );
-                % Use the stored spelling only if the match is unique
-                if isscalar( i ), ne = nn{i}; end
+            if ~any( strcmp( nn, ne ) ) % no case sensitive match
+                i = find( strcmpi( nn, ne ) ); % try case insensitive
+                switch numel( i )
+                    case 0 % invalid path
+                        error( "docmaker:InvalidInput", ...
+                            "Path ""%s"" is not valid.", ...
+                            fullfile( p, ne ) )
+                    case 1 % unique
+                        ne = nn{i};
+                    otherwise % ambiguous
+                        % Unicode case folding can equate distinct names,
+                        % such as the Kelvin sign and the letter K.
+                        % Keep the supplied spelling to avoid choosing one.
+                end
             end
 
             % Put back together
