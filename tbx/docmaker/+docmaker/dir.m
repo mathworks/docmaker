@@ -14,7 +14,7 @@ function t = dir( q )
 %
 %   docmaker.dir extends dir by combining multiple inputs, deduplicating
 %   the output, and checking that literal paths exist. Deduplication uses
-%   the full paths returned by docmaker.fspath.
+%   case-sensitive full path comparisons.
 %
 %   See also: dir, fileparts, docmaker.fspath
 
@@ -28,16 +28,16 @@ end
 q = reshape( [strings(1,0), q{:}], [], 1 );
 
 % Look up each path and report missing literals in input order
-c = arrayfun( @dir, q, "UniformOutput", false );
-isPattern = contains( q, "*" );
-for ii = 1:numel( q )
-    if ~isPattern(ii) && isempty( c{ii} )
-        error( "docmaker:NotFound", "Path ""%s"" not found.", q(ii) )
-    end
+dd = arrayfun( @dir, q, "UniformOutput", false );
+ok = contains( q, "*" ) | ~cellfun( @isempty, dd );
+if any( ~ok )
+    error( "docmaker:NotFound", ...
+        "Path(s) not found:\n    %s", ...
+        strjoin( q(~ok), newline + "    " ) )
 end
 
 % Combine and deduplicate
-s = vertcat( dir( "" ), c{:} ); % combine
+s = vertcat( dir( "" ), dd{:} ); % combine
 folders = reshape( string( {s.folder} ), [], 1 );
 names = reshape( string( {s.name} ), [], 1 );
 f = fullfile( folders, names );
@@ -45,7 +45,7 @@ f = fullfile( folders, names );
 % Directory listings and final-component wildcards give stored names
 [~, n, e] = fileparts( q );
 listed = contains( n + e, "*" ) | isfolder( q );
-listed = repelem( listed, cellfun( @numel, c ) );
+listed = repelem( listed, cellfun( @numel, dd ) );
 lookup = f;
 lookup(listed) = folders(listed);
 f = docmaker.fspath( lookup );
