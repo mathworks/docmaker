@@ -171,7 +171,7 @@ copyfiles( fBaseRights, pRez )
 
 % Publish
 anyHasMath = false; % flag, initialize
-anyHasHighlight = false;
+anyHasTaggedCode = false;
 anyHasMatlab = false;
 writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
@@ -184,7 +184,7 @@ for ii = 1:height( tMd ) % loop over files
 
     % Find page features in the converted document.
     hasMath = options.MathMode == "typeset" && containsMath( xml );
-    [hasHighlight, hasMatlab] = highlightLanguages( xml );
+    [hasTaggedCode, hasMatlab] = highlightLanguages( xml );
 
     % Copy math resources, but only once
     if hasMath && ~anyHasMath
@@ -197,10 +197,10 @@ for ii = 1:height( tMd ) % loop over files
         anyHasMath = true; % not again
     end
 
-    if hasHighlight && ~anyHasHighlight
+    if hasTaggedCode && ~anyHasTaggedCode
         if ~isfolder( pHighlight ), mkdir( pHighlight ), end
         copyfiles( fHighlight, pHighlight )
-        anyHasHighlight = true;
+        anyHasTaggedCode = true;
     end
     if hasMatlab && ~anyHasMatlab
         copyfiles( fullfile( pTem, nMatlabGrammar ), pHighlight )
@@ -216,7 +216,7 @@ for ii = 1:height( tMd ) % loop over files
     end
     rCss = resourceNames( fCss );
     rJs = resourceNames( fJs );
-    if hasHighlight
+    if hasTaggedCode
         rCss = [rCss; rHighlightCss];
         rJs = [rJs; fullfile( nHighlightDir, nHighlightCore )];
         if hasMatlab
@@ -279,25 +279,25 @@ end
 
 end % containsMath
 
-function [hasHighlight, hasMatlab] = highlightLanguages( xml )
-%highlightLanguages  Find code blocks selected by the highlighting adapter
+function [hasTaggedCode, hasMatlab] = highlightLanguages( xml )
+%highlightLanguages  Find language tags and check for the separate MATLAB grammar
 
-hasHighlight = false;
+hasTaggedCode = false;
 hasMatlab = false;
 codes = xml.getElementsByTagName( "code" );
 for ii = 1:codes.Length
     code = codes.node( ii );
     pre = code.getParentNode();
-    if pre.getNodeName() ~= "pre"
+    if pre.getNodeName() ~= "pre" || ~code.hasAttribute( "class" )
         continue
     end
-    hasMatlab = hasMatlab || (docmaker.hasclass( code, "language-matlab" ) && ...
-        docmaker.hasclass( pre.getParentNode(), "highlight-source-matlab" ));
-    hasHighlight = hasHighlight || hasMatlab || ...
-        docmaker.hasclass( code, "language-markdown" ) || ...
-        docmaker.hasclass( code, "language-md" ) || docmaker.hasclass( code, "language-css" );
-    if hasMatlab
-        return
+    tag = regexp( code.getAttribute( "class" ), '(?:^|\s)language-(\S+)', 'tokens', 'once' );
+    if ~isempty( tag )
+        hasTaggedCode = true;
+        if strcmpi( tag{1}, "matlab" )
+            hasMatlab = true;
+            return
+        end
     end
 end
 

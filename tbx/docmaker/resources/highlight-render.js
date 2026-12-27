@@ -2,20 +2,11 @@
 // Copyright 2026 The MathWorks, Inc.
 
 if (typeof hljs !== 'undefined') {
-    const selectors = {
-        matlab: 'main .highlight-source-matlab > pre > code.language-matlab',
-        markdown: 'main pre > code.language-markdown, main pre > code.language-md',
-        css: 'main pre > code.language-css'
-    };
-    for (const [language, selector] of Object.entries(selectors)) {
-        if (!hljs.getLanguage(language)) {
-            continue;
+    document.querySelectorAll('main pre > code[class]').forEach(code => {
+        const tag = /(?:^|\s)language-(\S+)/.exec(code.className);
+        if (tag && code.children.length === 0 && hljs.getLanguage(tag[1])) {
+            // Apply the token styles while keeping the existing <pre> layout.
+            code.innerHTML = hljs.highlight(code.textContent, {language: tag[1]}).value;
         }
-        document.querySelectorAll(selector).forEach(code => {
-            if (code.children.length === 0) {
-                // Apply the token styles while keeping the existing <pre> layout.
-                code.innerHTML = hljs.highlight(code.textContent, {language}).value;
-            }
-        });
-    }
+    });
 }

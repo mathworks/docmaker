@@ -51,9 +51,11 @@ classdef tdocconvert < matlab.unittest.TestCase
             'dark', {{"dark", "github-dark.min.css", ""}}, ...
             'automatic', {{"auto", ["github.min.css", "github-dark.min.css"], ...
                 ["", "(prefers-color-scheme: dark)"]}} )
-        bundledHighlight = struct( ...
+        taggedFence = struct( ...
             'markdown', {{"markdown", "# Heading"}}, ...
-            'css', {{"css", ".callout { color: red; }"}} )
+            'css', {{"css", ".callout { color: red; }"}}, ...
+            'python', {{"python", "print(1)"}}, ...
+            'unknown', {{"not-a-language", "Some text."}} )
     end % properties ( TestParameter )
 
     methods ( Test )
@@ -144,8 +146,8 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyEqual( sort( string( {copied.name} ) ), sort( css ) )
         end % tHighlightingSelectsTheme
 
-        function tHighlightingUsesBundledGrammar( testCase, bundledHighlight )
-            [tag, source] = deal( bundledHighlight{:} );
+        function tTaggedFencesLoadHighlightRuntime( testCase, taggedFence )
+            [tag, source] = deal( taggedFence{:} );
             md = testCase.writeBatch( join( ["```" + tag, source, "```"], newline ) );
 
             [page, resources] = docconvert( md, "Theme", "light" );
@@ -157,13 +159,14 @@ classdef tdocconvert < matlab.unittest.TestCase
                 strfind( html, 'src="resources/highlightjs/highlight-render.js"' ) )
             testCase.verifyFalse( contains( html, "matlab.min.js" ) )
             testCase.verifyFalse( isfile( fullfile( resources, "highlightjs", "matlab.min.js" ) ) )
-        end % tHighlightingUsesBundledGrammar
+        end % tTaggedFencesLoadHighlightRuntime
 
         function tHighlightingLinksAssetsByPage( testCase )
             matlab = join( ["```matlab", "disp(1)", "```"], newline );
+            matlabUpper = replace( matlab, "```matlab", "```MATLAB" );
             markdown = join( ["```md", "# Heading", "```"], newline );
             root = testCase.Folder;
-            md = testCase.writeBatch( ["A page with inline `code`."; markdown; matlab] );
+            md = testCase.writeBatch( ["A page with inline `code`."; markdown; matlabUpper] );
             mkdir( fullfile( root, "Nested" ) )
             md(4) = fullfile( root, "Nested", "Example.md" );
             testCase.writeLines( [matlab; ""; markdown; ""; "$x^2$"], md(4) )
@@ -181,6 +184,7 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifySubstring( top, 'class="language-md"' )
             testCase.verifySubstring( top, 'src="resources/highlightjs/highlight.min.js"' )
             testCase.verifyFalse( contains( top, "matlab.min.js" ) )
+            testCase.verifySubstring( fileread( pages(3) ), 'src="resources/highlightjs/matlab.min.js"' )
             testCase.verifySubstring( nested, 'href="../resources/highlightjs/github.min.css"' )
             testCase.verifySubstring( nested, 'src="../resources/highlightjs/highlight-render.js"' )
             testCase.verifyTrue( all( isfile( fullfile( assets, ...
@@ -199,14 +203,14 @@ classdef tdocconvert < matlab.unittest.TestCase
                 strfind( nested, "resources/github.min.css" ) )
         end % tHighlightingLinksAssetsByPage
 
-        function tHighlightingAssetsAbsentForOtherLanguages( testCase )
-            md = testCase.writeBatch( join( ["```python", "print(1)", "```"], newline ) );
+        function tHighlightingAssetsAbsentForUntaggedCode( testCase )
+            md = testCase.writeBatch( join( ["```", "print(1)", "```"], newline ) );
 
             [page, resources] = docconvert( md );
 
             testCase.verifyFalse( isfolder( fullfile( resources, "highlightjs" ) ) )
             testCase.verifyFalse( contains( fileread( page ), "resources/highlightjs/" ) )
-        end % tHighlightingAssetsAbsentForOtherLanguages
+        end % tHighlightingAssetsAbsentForUntaggedCode
 
         function tHighlightingPreservesDocrunSuppression( testCase )
             md = testCase.writeBatch( join( ["```matlab", "disp(91725)", "```", "", ...

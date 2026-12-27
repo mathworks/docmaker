@@ -17,19 +17,14 @@ function readScript(filename) {
 }
 
 function codeBlock(language, textContent, innerHTML) {
-    return {language, textContent, innerHTML, children: []};
+    const className = language ? `language-${language}` : '';
+    return {className, textContent, innerHTML, children: []};
 }
 
 function render(codes, scripts = [runtime, grammar]) {
-    const tagsBySelector = {
-        'main .highlight-source-matlab > pre > code.language-matlab': ['matlab'],
-        'main pre > code.language-markdown, main pre > code.language-md': ['markdown', 'md'],
-        'main pre > code.language-css': ['css']
-    };
     const context = vm.createContext({document: {querySelectorAll(selector) {
-        const tags = tagsBySelector[selector];
-        assert.ok(tags, selector);
-        return codes.filter(code => tags.includes(code.language));
+        assert.equal(selector, 'main pre > code[class]');
+        return codes;
     }}});
     for (const script of [...scripts, adapter]) {
         script.runInContext(context);
@@ -73,6 +68,18 @@ test('CSS tokens render with the base runtime and preserve the source text', () 
     render([code], [runtime]);
 
     assertHighlighted(code, ['comment', 'selector-class', 'attribute', 'number', 'string']);
+});
+
+test('registered aliases highlight alongside plain untagged and unknown code', () => {
+    const source = 'def greet():\n    return "hello"\n';
+    const python = codeBlock('py', source);
+    const untagged = codeBlock('', source, source);
+    const unknown = codeBlock('not-a-language', source, source);
+    render([python, untagged, unknown], [runtime]);
+
+    assertHighlighted(python, ['keyword', 'string']);
+    assert.equal(untagged.innerHTML, source);
+    assert.equal(unknown.innerHTML, source);
 });
 
 test('blocks with existing markup keep their markup', () => {
