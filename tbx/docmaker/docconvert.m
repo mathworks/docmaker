@@ -90,17 +90,6 @@ if any( n > 1 )
         strjoin( ufHtml(n > 1), newline + "    " ) )
 end
 
-% Check the stored spelling of existing HTML destinations
-fExisting = fHtml(isfile( fHtml ));
-fStored = docmaker.fspath( fExisting );
-i = fStored ~= fExisting;
-if any( i )
-    error( "docmaker:InvalidValue", ...
-        "Rename or remove existing HTML file(s) with different casing.\n    %s", ...
-        strjoin( fStored(i) + " (intended " + fExisting(i) + ")", ...
-            newline + "    " ) )
-end
-
 % Folders
 pTem = fullfile( fileparts( mfilename( "fullpath" ) ), "resources" );
 pRez = fullfile( pRoot, "resources" );
@@ -202,6 +191,11 @@ for ii = 1:height( tMd ) % loop over files
     % Write XML to file
     rRez = relpath( tMd.folder(ii), pRez );
     doc = convert( xml, rRez, fCss, fJs );
+    if isfile( fHtml(ii) ) && ~contains( fHtml(ii), ["*", "?"] ) % belt and braces
+        delete( fHtml(ii) ) % delete clashing files
+        assert( ~isfile( fHtml(ii) ), "docmaker:OperationFailed", ...
+            "Cannot delete existing HTML file ""%s"".", fHtml(ii) )
+    end
     writer.writeToFile( doc, fHtml(ii), "utf-8" )
     fprintf( 1, "[+] %s\n", fHtml(ii) );
 
