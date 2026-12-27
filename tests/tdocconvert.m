@@ -160,22 +160,24 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
         end % tRejectsHtmlOutputCollision
 
-        function tRejectsExistingHtmlAlias( testCase, htmlAlias )
-            md = fullfile( testCase.Folder, ["Other.md", "Guide.md"] );
-            testCase.writeLines( "Other page", md(1) )
-            testCase.writeLines( "Guide page", md(2) )
+        function tReplacesExistingHtmlAlias( testCase, htmlAlias )
+            md = fullfile( testCase.Folder, "Guide.md" );
+            testCase.writeLines( "Guide page", md )
             fExisting = fullfile( testCase.Folder, htmlAlias );
             testCase.writeLines( "Existing HTML", fExisting )
             fHtml = fullfile( testCase.Folder, "Guide.html" );
             testCase.assumeTrue( isfile( fHtml ), ...
                 "The test directory must accept alternate case." )
 
-            testCase.verifyError( @() docconvert( md ), "docmaker:InvalidValue" )
+            html = docconvert( md );
 
-            testCase.verifyEqual( string( fileread( fExisting ) ), "Existing HTML" )
-            testCase.verifyFalse( isfile( fullfile( testCase.Folder, "Other.html" ) ) )
-            testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
-        end % tRejectsExistingHtmlAlias
+            listing = dir( testCase.Folder );
+            names = string( {listing.name} );
+            testCase.verifyEqual( html, fHtml )
+            testCase.verifyTrue( contains( fileread( fHtml ), "Guide page" ) )
+            testCase.verifyTrue( ismember( "Guide.html", names ) )
+            testCase.verifyFalse( ismember( htmlAlias, names ) )
+        end % tReplacesExistingHtmlAlias
 
         function tPreservesDistinctHtmlFile( testCase, htmlAlias )
             md = fullfile( testCase.Folder, "Guide.md" );
