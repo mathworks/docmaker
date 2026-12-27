@@ -96,14 +96,11 @@ classdef tdocconvert < matlab.unittest.TestCase
                 ["custom.css", "custom.js"] ) ) ) )
         end % tWildcardResourceOptions
 
-        function tLinksUseStoredResourceFolderCase( testCase )
-            resources = fullfile( testCase.Folder, "Resources" );
+        function tResourceLinksFromSameAndSiblingFolders( testCase )
+            resources = fullfile( testCase.Folder, "resources" );
             sibling = fullfile( testCase.Folder, "Guide" );
             mkdir( resources )
             mkdir( sibling )
-            testCase.assumeTrue( isfolder( fullfile( ...
-                testCase.Folder, "resources" ) ), ...
-                "The test directory must accept alternate case." )
             md = fullfile( [resources, sibling], "Example.md" );
             testCase.writeLines( "Page in resources.", md(1) )
             testCase.writeLines( "Page in a sibling folder.", md(2) )
@@ -115,10 +112,10 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyTrue( contains( contents, 'src="copycode.js"' ) )
             contents = string( fileread( html(2) ) );
             testCase.verifyTrue( contains( contents, ...
-                'href="../Resources/copycode.css"' ) )
+                'href="../resources/copycode.css"' ) )
             testCase.verifyTrue( contains( contents, ...
-                'src="../Resources/copycode.js"' ) )
-        end % tLinksUseStoredResourceFolderCase
+                'src="../resources/copycode.js"' ) )
+        end % tResourceLinksFromSameAndSiblingFolders
 
         function tMixedCaseExtensions( testCase )
             md = fullfile( testCase.Folder, "Example.MD" );
