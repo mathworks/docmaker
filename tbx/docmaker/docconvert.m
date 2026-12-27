@@ -189,6 +189,11 @@ for ii = 1:height( tMd ) % loop over files
     % Write XML to file
     rRez = relpath( tMd.folder(ii), pRez );
     doc = convert( xml, rRez, fCss, fJs );
+    if isfile( fHtml(ii) ) && ~contains( fHtml(ii), ["*", "?"] ) % belt and braces
+        delete( fHtml(ii) ) % delete clashing files
+        assert( ~isfile( fHtml(ii) ), "docmaker:OperationFailed", ...
+            "Cannot delete existing HTML file ""%s"".", fHtml(ii) )
+    end
     writer.writeToFile( doc, fHtml(ii), "utf-8" )
     fprintf( 1, "[+] %s\n", fHtml(ii) );
 
