@@ -2,8 +2,8 @@ function s = fspath( s )
 %docmaker.fspath  Absolute paths, in file system case
 %
 %   p = docmaker.fspath(p) returns file and folder paths as stored by the
-%   file system. Specify p as absolute paths such as those returned by dir
-%   or fileattrib.
+%   file system. Specify p as existing absolute paths such as those
+%   returned by dir or fileattrib.
 %
 %   On case-insensitive file systems, different spellings can refer to the
 %   same file or folder. MATLAB reports the supplied spelling for literal
@@ -65,7 +65,11 @@ s = string( f );
             if isKey( contents, pk )
                 nn = contents(pk);
             else
-                d = dir( fullfile( p, '*' ) );
+                try
+                    d = dir( fullfile( p, '*' ) );
+                catch % cannot list parent contents
+                    return % path as supplied
+                end
                 nn = {d.name};
                 contents(pk) = nn;
             end
@@ -75,7 +79,7 @@ s = string( f );
             if ~any( strcmp( nn, ne ) ) % no case sensitive match
                 i = find( strcmpi( nn, ne ) ); % try case insensitive
                 switch numel( i )
-                    case 0 % invalid path
+                    case 0 % no match
                         error( "docmaker:InvalidInput", ...
                             "Path ""%s"" is not valid.", ...
                             fullfile( p, ne ) )
