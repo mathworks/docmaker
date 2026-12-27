@@ -332,6 +332,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             setenv( pluginsVariable, "" )
 
             [root, md] = createNestedDocs( testCase );
+            writeText( md, join( ["# Nested guide", "", ...
+                "```matlab", "disp(91725)", "```", ""], newline ) );
             testCase.applyFixture( matlab.unittest.fixtures.PathFixture( root ) );
 
             % Stub the search indexer for incremental build checks
@@ -365,6 +367,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             verifyGeneratedOutputs( testCase, task )
+            testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
+                "resources/highlightjs/highlight-render.js" )
             testCase.verifyEqual( task.SearchIndex.paths(), ...
                 fullfile( root, "helpsearch-v4_test" ) )
 
@@ -409,9 +413,21 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
                 "github-markdown-dark.css" )
 
+            plan = matlab.buildtool.Plan.load( buildFile );
+            plan("doc").Theme = "dark";
+            plan("doc").Syntax = "off";
+            result = run( plan, "doc" );
+            testCase.assertFalse( result.Failed )
+            testCase.verifyFalse( result.TaskResults.UpToDate )
+            html = fileread( task.HTMLFiles.paths() );
+            testCase.verifyFalse( contains( html, "resources/highlightjs/" ) )
+            testCase.verifyNotEmpty( regexp( html, ...
+                'highlight-output-matlab"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
+
             writeText( md, "# Updated guide" + newline );
             plan = matlab.buildtool.Plan.load( buildFile );
             plan("doc").Theme = "dark";
+            plan("doc").Syntax = "off";
             result = run( plan, "doc" );
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )

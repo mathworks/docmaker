@@ -212,6 +212,19 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyFalse( contains( fileread( page ), "resources/highlightjs/" ) )
         end % tHighlightingAssetsAbsentForUntaggedCode
 
+        function tSyntaxOffOmitsHighlightAssets( testCase )
+            md = testCase.writeBatch( join( ...
+                ["```matlab", "disp(1)", "```", "", "$x^2$"], newline ) );
+
+            [page, resources] = docconvert( md, "Syntax", "off", "MathMode", "typeset" );
+
+            html = fileread( page );
+            testCase.verifyFalse( contains( html, "resources/highlightjs/" ) )
+            testCase.verifyFalse( isfolder( fullfile( resources, "highlightjs" ) ) )
+            testCase.verifySubstring( html, 'class="language-matlab">disp(1)</code>' )
+            testCase.verifySubstring( html, "resources/katex-render.js" )
+        end % tSyntaxOffOmitsHighlightAssets
+
         function tHighlightingPreservesDocrunSuppression( testCase )
             md = testCase.writeBatch( join( ["```matlab", "disp(91725)", "```", "", ...
                 "```matlab", "disp(91726) ", "```", "", ...

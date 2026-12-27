@@ -22,6 +22,10 @@ function varargout = docconvert( md, options )
 %   KaTeX in the generated HTML, using local scripts, stylesheets, and
 %   fonts.
 %
+%   DOCCONVERT(...,Syntax=sh) controls syntax highlighting. Specify
+%   "on" (default) to highlight tagged code or "off" to display plain
+%   code.
+%
 %   docconvert(...,"Stylesheets",css) includes the stylesheet(s) css.
 %
 %   docconvert(...,"Scripts",js) includes the script(s) js. Scripts are
@@ -50,6 +54,7 @@ arguments
     options.Root (1,1) string {mustBeFolder}
     options.MathMode (1,1) string {mustBeMember( ...
         options.MathMode, ["off", "plain", "typeset"] )} = "off"
+    options.Syntax (1,1) matlab.lang.OnOffSwitchState = "on"
 end
 
 % Check documents
@@ -184,7 +189,12 @@ for ii = 1:height( tMd ) % loop over files
 
     % Find page features in the converted document.
     hasMath = options.MathMode == "typeset" && containsMath( xml );
-    [hasTaggedCode, hasMatlab] = highlightLanguages( xml );
+    if options.Syntax
+        [hasTaggedCode, hasMatlab] = highlightLanguages( xml );
+    else
+        hasTaggedCode = false;
+        hasMatlab = false;
+    end
 
     % Copy math resources, but only once
     if hasMath && ~anyHasMath

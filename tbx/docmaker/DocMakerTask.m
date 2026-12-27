@@ -14,12 +14,15 @@ classdef DocMakerTask < matlab.buildtool.Task
     %
     %   t = DocMakerTask(...,"MathMode",m) sets how Markdown math is handled.
     %
+    %   T = DocMakerTask(...,Syntax=sh) controls syntax highlighting.
+    %   Specify "on" (default) or "off".
+    %
     %   t = DocMakerTask(...,"Stylesheets",css) includes the stylesheet(s) css.
     %
     %   t = DocMakerTask(...,"Scripts",js) includes the script(s) js.
     %
-    %   See docconvert for more details on Root, Theme, MathMode, Stylesheets,
-    %   and Scripts.
+    %   See docconvert for more details on Root, Theme, MathMode, Syntax,
+    %   Stylesheets, and Scripts.
     %
     %   t = DocMakerTask(...,"Level",n) sets the batching level n.
     %
@@ -64,6 +67,8 @@ classdef DocMakerTask < matlab.buildtool.Task
         % Math handling mode, "off", "plain", or "typeset"
         MathMode (1,1) string {mustBeMember( ...
             MathMode, ["off", "plain", "typeset"] )} = "off"
+        % Syntax highlighting, "on" or "off"
+        Syntax (1,1) matlab.lang.OnOffSwitchState = "on"
         % Stylesheets to include
         Stylesheets (1,:) matlab.buildtool.io.FileCollection = ...
             matlab.buildtool.io.FileCollection.empty( 1, 0 )
@@ -301,6 +306,7 @@ classdef DocMakerTask < matlab.buildtool.Task
                 rootArgs{:}, ...
                 "Theme", obj.Theme, ...
                 "MathMode", obj.MathMode, ...
+                "Syntax", obj.Syntax, ...
                 "Stylesheets", obj.Stylesheets.absolutePaths(), ...
                 "Scripts", obj.Scripts.absolutePaths() );
             fprintf( 1, "[%c] Converted Markdown files to HTML\n", 0x2713 )
