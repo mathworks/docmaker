@@ -30,6 +30,7 @@ end
 % Resolve the absolute root
 [~, aRoot] = fileattrib( pRoot ); %#ok<*FILEATTRIB>
 pRoot = string( aRoot.Name );
+pRoot = docmaker.fspath( pRoot );
 
 % Find HTML files to delete
 tAll = docmaker.dir( fullfile( pRoot, "**", "*" ) );

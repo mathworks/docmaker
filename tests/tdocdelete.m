@@ -94,6 +94,28 @@ classdef tdocdelete < tDocMaker
             testCase.verifyEqual( foldersAgain, strings( 0, 1 ) )
         end % tRelativeRootCanBeCleanedTwice
 
+        function tReportsStoredArtifactPaths( testCase )
+            root = fullfile( testCase.Folder, "Docs" );
+            expectedFiles = fullfile( root, ...
+                ["info.xml"; "helptoc.xml"; "helpindex.xml"; "custom_toolbox.json"] );
+            expectedFolder = fullfile( root, "resources" );
+            mkdir( expectedFolder )
+            copyfile( testCase.ExampleFile, expectedFiles(1) )
+            copyfile( testCase.ExampleFile, expectedFiles(2) )
+            copyfile( testCase.ExampleFile, expectedFiles(3) )
+            copyfile( testCase.ExampleFile, expectedFiles(4) )
+            testCase.assumeTrue( ...
+                isfolder( "docs" ), ...
+                "The test directory must accept alternate case." )
+
+            [log, files, folders] = evalc( 'docdelete( "docs" )' );
+
+            testCase.verifyEqual( files, expectedFiles )
+            testCase.verifyEqual( folders, expectedFolder )
+            testCase.verifyEqual( splitlines( strip( string( log ), "right" ) ), ...
+                "[-] " + [expectedFiles; expectedFolder] )
+        end % tReportsStoredArtifactPaths
+
         function tFilesAreRemovedAfterConversion( testCase )
 
             docconvert( testCase.ExampleFile, "Root", testCase.Folder )
