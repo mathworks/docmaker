@@ -227,8 +227,9 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
                 args (1,1) string
             end
 
-            % Form expression
-            expr = "save" + sprintf( " %s", args{:} );
+            % Quote arguments and keep command form
+            args = "'" + replace( string( [args{:}] ), "'", "''" ) + "'";
+            expr = strjoin( ["save", args], " " );
 
             % Evaluate
             try
@@ -259,8 +260,9 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
                 args (1,1) string
             end
 
-            % Form expression
-            expr = "load" + sprintf( " %s", args{:} );
+            % Quote arguments and keep command form
+            args = "'" + replace( string( [args{:}] ), "'", "''" ) + "'";
+            expr = strjoin( ["load", args], " " );
 
             % Evaluate
             try
