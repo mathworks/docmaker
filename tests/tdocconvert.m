@@ -27,6 +27,7 @@ classdef tdocconvert < matlab.unittest.TestCase
         assetOption = struct( ...
             'stylesheets', ["Stylesheets", ".css"], ...
             'scripts', ["Scripts", ".js"] )
+        htmlAlias = struct( 'basename', "guide.html", 'extension', "Guide.HTML" )
         noMath = struct( ...
             'prose', "# Ordinary page" + newline() + "Some text.", ...
             'currency', "$20,000 and $30,000", ...
@@ -158,6 +159,51 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyFalse( isfile( fullfile( testCase.Folder, "first.html" ) ) )
             testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
         end % tRejectsHtmlOutputCollision
+
+        function tRejectsExistingHtmlAlias( testCase, htmlAlias )
+            md = fullfile( testCase.Folder, ["Other.md", "Guide.md"] );
+            testCase.writeLines( "Other page", md(1) )
+            testCase.writeLines( "Guide page", md(2) )
+            fExisting = fullfile( testCase.Folder, htmlAlias );
+            testCase.writeLines( "Existing HTML", fExisting )
+            fHtml = fullfile( testCase.Folder, "Guide.html" );
+            testCase.assumeTrue( isfile( fHtml ), ...
+                "The test directory must accept alternate case." )
+
+            testCase.verifyError( @() docconvert( md ), "docmaker:InvalidValue" )
+
+            testCase.verifyEqual( string( fileread( fExisting ) ), "Existing HTML" )
+            testCase.verifyFalse( isfile( fullfile( testCase.Folder, "Other.html" ) ) )
+            testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
+        end % tRejectsExistingHtmlAlias
+
+        function tPreservesDistinctHtmlFile( testCase, htmlAlias )
+            md = fullfile( testCase.Folder, "Guide.md" );
+            testCase.writeLines( "Guide page", md )
+            fExisting = fullfile( testCase.Folder, htmlAlias );
+            testCase.writeLines( "Existing HTML", fExisting )
+            fHtml = fullfile( testCase.Folder, "Guide.html" );
+            testCase.assumeFalse( isfile( fHtml ), ...
+                "The test directory must distinguish alternate case." )
+
+            html = docconvert( md );
+
+            testCase.verifyEqual( html, fHtml )
+            testCase.verifyTrue( contains( fileread( fHtml ), "Guide page" ) )
+            testCase.verifyEqual( string( fileread( fExisting ) ), "Existing HTML" )
+        end % tPreservesDistinctHtmlFile
+
+        function tOverwritesExactHtmlDestination( testCase )
+            md = fullfile( testCase.Folder, "Guide.md" );
+            testCase.writeLines( "Guide page", md )
+            fHtml = fullfile( testCase.Folder, "Guide.html" );
+            testCase.writeLines( "Existing HTML", fHtml )
+
+            html = docconvert( md );
+
+            testCase.verifyEqual( html, fHtml )
+            testCase.verifyTrue( contains( fileread( fHtml ), "Guide page" ) )
+        end % tOverwritesExactHtmlDestination
 
         function tDeduplicatesOverlappingMarkdownSelections( testCase )
             md = testCase.writeBatch( "Some text." );

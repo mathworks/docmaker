@@ -90,6 +90,17 @@ if any( n > 1 )
         strjoin( ufHtml(n > 1), newline + "    " ) )
 end
 
+% Check the stored spelling of existing HTML destinations
+fExisting = fHtml(isfile( fHtml ));
+fStored = docmaker.fspath( fExisting );
+i = fStored ~= fExisting;
+if any( i )
+    error( "docmaker:InvalidValue", ...
+        "Rename or remove existing HTML file(s) with different casing.\n    %s", ...
+        strjoin( fStored(i) + " (intended " + fExisting(i) + ")", ...
+            newline + "    " ) )
+end
+
 % Folders
 pTem = fullfile( fileparts( mfilename( "fullpath" ) ), "resources" );
 pRez = fullfile( pRoot, "resources" );
