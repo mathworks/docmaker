@@ -10,7 +10,7 @@ DocMaker includes the following third-party releases:
 
 | Component | Version | License |
 | --- | --- | --- |
-| [cmark-gfm](https://github.com/github/cmark-gfm) | [0.29.0.gfm.14](https://github.com/github/cmark-gfm/releases/tag/0.29.0.gfm.14) | [Simplified BSD](https://github.com/github/cmark-gfm/blob/0.29.0.gfm.14/COPYING) |
+| [cmark-gfm](https://github.com/github/cmark-gfm) | [0.29.0.gfm.14](https://github.com/github/cmark-gfm/releases/tag/0.29.0.gfm.14) | [BSD 2-clause](https://github.com/github/cmark-gfm/blob/0.29.0.gfm.14/COPYING) |
 | [gemoji](https://github.com/github/gemoji) | [4.1.0](https://github.com/github/gemoji/releases/tag/v4.1.0) | [MIT](https://github.com/github/gemoji/blob/v4.1.0/LICENSE) |
 | [highlight.js](https://github.com/highlightjs/highlight.js) | [11.13.0](https://github.com/highlightjs/highlight.js/releases/tag/11.13.0) | [BSD 3-Clause](https://github.com/highlightjs/cdn-release/blob/11.13.0/build/LICENSE) |
 | [KaTeX](https://github.com/KaTeX/KaTeX) | [0.19.1](https://github.com/KaTeX/KaTeX/releases/tag/v0.19.1) | [MIT](https://github.com/KaTeX/KaTeX/blob/v0.19.1/LICENSE) |

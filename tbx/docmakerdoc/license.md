@@ -35,7 +35,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Third-party licenses
 
-[cmark-gfm](https://github.com/github/cmark-gfm) is licensed under the **simplified BSD License**:
+[cmark-gfm](https://github.com/github/cmark-gfm) is licensed under the **BSD 2-clause License**:
 
 ```
 Copyright (c) 2014, John MacFarlane
