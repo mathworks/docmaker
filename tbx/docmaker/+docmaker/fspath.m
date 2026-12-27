@@ -71,10 +71,10 @@ s = string( f );
             else
                 try
                     d = dir( fullfile( p, '*' ) );
+                    nn = {d.name};
                 catch % cannot list parent contents
-                    return % path as supplied
+                    nn = {};
                 end
-                nn = {d.name};
                 contents(pk) = nn;
             end
 
@@ -84,9 +84,13 @@ s = string( f );
                 i = find( strcmpi( nn, ne ) ); % try case-insensitive matches
                 switch numel( i )
                     case 0 % no match
-                        error( "docmaker:NotFound", ...
-                            "Path ""%s"" not found.", ...
-                            fullfile( p, ne ) )
+                        if isempty( nn ) && (isfile( f ) || isfolder( f ))
+                            % An unreadable folder can give an empty listing
+                        else
+                            error( "docmaker:NotFound", ...
+                                "Path ""%s"" not found.", ...
+                                fullfile( p, ne ) )
+                        end
                     case 1 % unique
                         ne = nn{i};
                     otherwise % ambiguous
