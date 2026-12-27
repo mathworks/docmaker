@@ -10,9 +10,10 @@ function varargout = docdelete( pRoot, options )
 %   * the index files, "info.xml" and "helptoc.xml"
 %   * the search database subfolder, "helpsearch-v4" (or similar)
 %
-%   docdelete(r,Force=true) deletes all .html files under r and its
-%   subfolders, including hand-authored HTML. The extension is matched
-%   case-insensitively. Force defaults to false.
+%   docdelete(...,"Force",f) controls which HTML files to delete. With
+%   Force="on", all HTML files in r and its subfolders are deleted,
+%   including orphaned and separately authored files. With Force="off"
+%   (default), only HTML files with matching Markdown files are deleted.
 %
 %   [files,folders] = docdelete(...) returns the absolute paths to the
 %   files and folders deleted.
@@ -23,7 +24,7 @@ function varargout = docdelete( pRoot, options )
 
 arguments
     pRoot (1,1) string {mustBeFolder}
-    options.Force (1,1) logical = false
+    options.Force (1,1) matlab.lang.OnOffSwitchState = "off"
 end
 
 % Resolve the absolute root
@@ -33,7 +34,7 @@ pRoot = string( aRoot.Name );
 % Find HTML files to delete
 tAll = docmaker.dir( fullfile( pRoot, "**", "*" ) );
 isHtml = tAll.isdir == false & lower( tAll.extension ) == ".html";
-if ~options.Force
+if ~logical( options.Force )
     isMd = tAll.isdir == false & lower( tAll.extension ) == ".md";
     hasMd = ismember( tAll{:,["folder","name"]}, ...
         tAll{isMd,["folder","name"]}, "rows" );
