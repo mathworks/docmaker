@@ -124,7 +124,6 @@ end
 % Find scripts
 fBaseJs = fullfile( pTem, "copycode.js" );
 fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
-nHighlightJs = ["highlight.min.js"; "matlab.min.js"; "highlight-render.js"];
 if isfield( options, "Scripts" )
     tUserJs = docmaker.dir( options.Scripts );
     assert( all( lower( tUserJs.extension ) == ".js" & ~tUserJs.isdir ), ...
@@ -145,10 +144,13 @@ fMathRights = fullfile( pTem, "katex.rights" );
 
 % Keep bundled highlighting assets apart from user-supplied files.
 nHighlightDir = "highlightjs";
+nHighlightCore = "highlight.min.js";
+nHighlightAdapter = "highlight-render.js";
+nMatlabGrammar = "matlab.min.js";
 pHighlight = fullfile( pRez, nHighlightDir );
-fHighlight = fullfile( pTem, [nHighlightCss; nHighlightJs; "highlightjs.rights"] );
+fHighlight = fullfile( pTem, ...
+    [nHighlightCss; nHighlightCore; nHighlightAdapter; "highlightjs.rights"] );
 rHighlightCss = fullfile( nHighlightDir, nHighlightCss );
-rHighlightJs = fullfile( nHighlightDir, nHighlightJs );
 rHighlightDarkCss = fullfile( nHighlightDir, nHighlightDarkCss );
 
 % Create resources folder
@@ -169,6 +171,7 @@ copyfiles( fBaseRights, pRez )
 
 % Publish
 anyHasMath = false; % flag, initialize
+anyHasHighlight = false;
 anyHasMatlab = false;
 writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
@@ -181,7 +184,7 @@ for ii = 1:height( tMd ) % loop over files
 
     % Find page features in the converted document.
     hasMath = options.MathMode == "typeset" && containsMath( xml );
-    hasMatlab = containsMatlabSource( xml );
+    [hasHighlight, hasMatlab] = highlightLanguages( xml );
 
     % Copy math resources, but only once
     if hasMath && ~anyHasMath
@@ -194,9 +197,13 @@ for ii = 1:height( tMd ) % loop over files
         anyHasMath = true; % not again
     end
 
-    if hasMatlab && ~anyHasMatlab
+    if hasHighlight && ~anyHasHighlight
         if ~isfolder( pHighlight ), mkdir( pHighlight ), end
         copyfiles( fHighlight, pHighlight )
+        anyHasHighlight = true;
+    end
+    if hasMatlab && ~anyHasMatlab
+        copyfiles( fullfile( pTem, nMatlabGrammar ), pHighlight )
         anyHasMatlab = true;
     end
 
@@ -209,9 +216,13 @@ for ii = 1:height( tMd ) % loop over files
     end
     rCss = resourceNames( fCss );
     rJs = resourceNames( fJs );
-    if hasMatlab
+    if hasHighlight
         rCss = [rCss; rHighlightCss];
-        rJs = [rJs; rHighlightJs];
+        rJs = [rJs; fullfile( nHighlightDir, nHighlightCore )];
+        if hasMatlab
+            rJs = [rJs; fullfile( nHighlightDir, nMatlabGrammar )];
+        end
+        rJs = [rJs; fullfile( nHighlightDir, nHighlightAdapter )];
     end
     rCss = [rCss; resourceNames( setdiff( fUserCss, fCss, "stable" ) )];
     rJs = [rJs; resourceNames( setdiff( fUserJs, fJs, "stable" ) )];
@@ -268,23 +279,29 @@ end
 
 end % containsMath
 
-function tf = containsMatlabSource( xml )
-%containsMatlabSource  Test for MATLAB source blocks selected by the adapter
+function [hasHighlight, hasMatlab] = highlightLanguages( xml )
+%highlightLanguages  Find code blocks selected by the highlighting adapter
 
-tf = false;
+hasHighlight = false;
+hasMatlab = false;
 codes = xml.getElementsByTagName( "code" );
 for ii = 1:codes.Length
     code = codes.node( ii );
     pre = code.getParentNode();
-    if docmaker.hasclass( code, "language-matlab" ) && ...
-            pre.getNodeName() == "pre" && ...
-            docmaker.hasclass( pre.getParentNode(), "highlight-source-matlab" )
-        tf = true;
+    if pre.getNodeName() ~= "pre"
+        continue
+    end
+    hasMatlab = hasMatlab || (docmaker.hasclass( code, "language-matlab" ) && ...
+        docmaker.hasclass( pre.getParentNode(), "highlight-source-matlab" ));
+    hasHighlight = hasHighlight || hasMatlab || ...
+        docmaker.hasclass( code, "language-markdown" ) || ...
+        docmaker.hasclass( code, "language-md" ) || docmaker.hasclass( code, "language-css" );
+    if hasMatlab
         return
     end
 end
 
-end % containsMatlabSource
+end % highlightLanguages
 
 function names = resourceNames( files )
 %resourceNames  Get the names of assets copied directly into resources

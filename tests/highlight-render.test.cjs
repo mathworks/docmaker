@@ -1,4 +1,4 @@
-// Exercise the browser adapter with the vendored runtime and MATLAB grammar.
+// Exercise the browser adapter with the vendored runtime and grammars.
 // Copyright 2026 The MathWorks, Inc.
 
 const assert = require('node:assert/strict');
@@ -16,41 +16,75 @@ function readScript(filename) {
     return new vm.Script(fs.readFileSync(path.join(resources, filename), 'utf8'), {filename});
 }
 
-function render(code, scripts = [runtime, grammar]) {
+function codeBlock(language, textContent, innerHTML) {
+    return {language, textContent, innerHTML, children: []};
+}
+
+function render(codes, scripts = [runtime, grammar]) {
+    const tagsBySelector = {
+        'main .highlight-source-matlab > pre > code.language-matlab': ['matlab'],
+        'main pre > code.language-markdown, main pre > code.language-md': ['markdown', 'md'],
+        'main pre > code.language-css': ['css']
+    };
     const context = vm.createContext({document: {querySelectorAll(selector) {
-        assert.equal(selector, 'main .highlight-source-matlab > pre > code.language-matlab');
-        return [code];
+        const tags = tagsBySelector[selector];
+        assert.ok(tags, selector);
+        return codes.filter(code => tags.includes(code.language));
     }}});
     for (const script of [...scripts, adapter]) {
         script.runInContext(context);
     }
 }
 
-test('MATLAB tokens preserve the source text and escape HTML', () => {
-    const source = '\n  if x > 1\n\tdisp("<tag> & text")  \n\n  % it\'s a comment\n  end ';
-    const code = {textContent: source, children: []};
-    render(code);
-
-    for (const token of ['keyword', 'comment', 'string', 'number']) {
+function assertHighlighted(code, tokens) {
+    for (const token of tokens) {
         assert.ok(code.innerHTML.includes(`class="hljs-${token}"`), token);
     }
     assert.doesNotMatch(code.innerHTML, /<tag>/);
     const entities = {amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'"};
     const text = code.innerHTML.replace(/<\/?span\b[^>]*>/g, '')
         .replace(/&(amp|lt|gt|quot|#x27);/g, (_, entity) => entities[entity]);
-    assert.equal(text, source);
+    assert.equal(text, code.textContent);
+}
+
+test('MATLAB tokens preserve the source text and escape HTML', () => {
+    const source = '\n  if x > 1\n\tdisp("<tag> & text")  \n\n  % it\'s a comment\n  end ';
+    const code = codeBlock('matlab', source);
+    render([code]);
+
+    assertHighlighted(code, ['keyword', 'comment', 'string', 'number']);
+});
+
+for (const tag of ['markdown', 'md']) {
+    test(`${tag} tokens render with the base runtime and preserve the source text`, () => {
+        const source = '\n# Heading\n\n**bold** and *italic*  \n\n[link](https://example.com)\n\n<tag> & text\n';
+        const code = codeBlock(tag, source);
+        const matlab = codeBlock('matlab', 'if x > 1', 'if x &gt; 1');
+        render([matlab, code], [runtime]);
+
+        assertHighlighted(code, ['section', 'strong', 'emphasis', 'link']);
+        assert.equal(matlab.innerHTML, 'if x &gt; 1');
+    });
+}
+
+test('CSS tokens render with the base runtime and preserve the source text', () => {
+    const source = '\n/* comment */\n.callout {\n  color: #123456;\n  content: "<tag> & text";\n}\n';
+    const code = codeBlock('css', source);
+    render([code], [runtime]);
+
+    assertHighlighted(code, ['comment', 'selector-class', 'attribute', 'number', 'string']);
 });
 
 test('blocks with existing markup keep their markup', () => {
     const markup = '<span>if x &gt; 1</span>';
-    const code = {textContent: 'if x > 1', children: [{}], innerHTML: markup};
-    render(code);
+    const code = codeBlock('matlab', 'if x > 1', markup);
+    code.children.push({});
+    render([code]);
     assert.equal(code.innerHTML, markup);
 });
 
 test('code stays readable when highlighting scripts are unavailable', () => {
-    const code = {textContent: 'if x > 1', children: [], innerHTML: 'if x &gt; 1'};
-    render(code, []);
-    render(code, [runtime]);
+    const code = codeBlock('matlab', 'if x > 1', 'if x &gt; 1');
+    render([code], []);
     assert.equal(code.innerHTML, 'if x &gt; 1');
 });
