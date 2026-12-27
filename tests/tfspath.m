@@ -81,17 +81,28 @@ classdef tfspath < matlab.unittest.TestCase
             copyfile( which( "docmaker.fspath" ), file )
             copyfile( file, other )
 
-            % Allow access by name while denying directory listings
-            testCase.addTeardown( @() fileattrib( folder, "+r", "u" ) ); %#ok<*FILEATTRIB>
-            ok = fileattrib( folder, "-r", "a" );
-            testCase.assumeTrue( ok && isfile( file ), ...
+            folderArg = "'" + replace( folder, "'", "'\''" ) + "'";
+            testCase.addTeardown( @() testCase.verifyEqual( ...
+                system( "chmod u+rwx " + folderArg ), 0, ...
+                "Could not restore owner permissions for cleanup." ) );
+
+            % Temporary CI diagnostics. Compare both permission operations.
+            fprintf( "\nUnlistable-folder probe on %s, MATLAB %s\n", ...
+                computer(), version( "-release" ) )
+            probeFolder( "Before permission change", folder, folderArg, file );
+            probeFileattrib( folder )
+            probeFolder( "After fileattrib", folder, folderArg, file );
+
+            % Restore owner access before trying chmod
+            [status, msg] = system( "chmod u+rwx " + folderArg );
+            testCase.assertEqual( status, 0, msg )
+            [status, msg] = system( "chmod a-r " + folderArg );
+            fprintf( "chmod a-r: status=%d %s\n", status, strtrim( msg ) )
+            testCase.assertEqual( status, 0, msg )
+            [exists, listingFailed] = probeFolder( ...
+                "After chmod", folder, folderArg, file );
+            testCase.assumeTrue( exists, ...
                 "The fixture must allow access to the file by name." )
-            try
-                [~] = dir( fullfile( folder, "*" ) );
-                listingFailed = false;
-            catch
-                listingFailed = true;
-            end
             testCase.assumeTrue( listingFailed, ...
                 "The fixture must cause dir to throw a listing error." )
 
@@ -122,3 +133,45 @@ classdef tfspath < matlab.unittest.TestCase
     end % methods
 
 end % classdef
+
+function probeFileattrib( folder )
+try
+    [status, msg] = fileattrib( folder, "-r", "a" ); %#ok<FILEATTRIB>
+    fprintf( "fileattrib -r a: status=%d\n", status )
+    if ~status
+        disp( msg )
+    end
+catch exception
+    fprintf( "fileattrib -r a threw %s: %s\n", ...
+        exception.identifier, exception.message )
+end
+end % probeFileattrib
+
+function [exists, listingFailed] = probeFolder( label, folder, folderArg, file )
+fprintf( "%s\n", label )
+[status, msg] = system( "ls -ld " + folderArg );
+fprintf( "  ls -ld: status=%d %s\n", status, strtrim( msg ) )
+exists = isfile( file );
+[fid, msg] = fopen( file, "r" );
+if fid ~= -1
+    fclose( fid );
+end
+fprintf( "  isfile=%d, fopen succeeded=%d %s\n", exists, fid ~= -1, msg )
+
+[msg, id] = lastwarn();
+cleanup = onCleanup( @() lastwarn( msg, id ) );
+lastwarn( '', '' );
+try
+    d = dir( fullfile( char( folder ), '*' ) );
+    listingFailed = false;
+    fprintf( "  dir returned %d entries\n", numel( d ) )
+catch exception
+    listingFailed = true;
+    fprintf( "  dir threw %s: %s\n", ...
+        exception.identifier, exception.message )
+end
+[msg, id] = lastwarn();
+if ~isempty( msg )
+    fprintf( "  dir warned %s: %s\n", id, msg )
+end
+end % probeFolder
