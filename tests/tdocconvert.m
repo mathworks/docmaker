@@ -46,6 +46,11 @@ classdef tdocconvert < matlab.unittest.TestCase
         batchOrder = struct( 'mathLast', [1 2 3], 'mathFirst', [3 2 1] )
         mathMode = struct( 'off', "off", 'plain', "plain", 'typeset', "typeset" )
         unrenderedMode = struct( 'off', "off", 'plain', "plain" )
+        highlightTheme = struct( ...
+            'light', {{"light", "github.min.css", ""}}, ...
+            'dark', {{"dark", "github-dark.min.css", ""}}, ...
+            'automatic', {{"auto", ["github.min.css", "github-dark.min.css"], ...
+                ["", "(prefers-color-scheme: dark)"]}} )
     end % properties ( TestParameter )
 
     methods ( Test )
@@ -117,6 +122,84 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyTrue( contains( contents, ...
                 'src="../resources/copycode.js"' ) )
         end % tResourceLinksFromSameAndSiblingFolders
+
+        function tHighlightingSelectsTheme( testCase, highlightTheme )
+            [theme, css, media] = deal( highlightTheme{:} );
+            md = testCase.writeBatch( join( ["```matlab", "x = 1", "```"], newline ) );
+
+            [page, resources] = docconvert( md, "Theme", theme );
+
+            doc = testCase.parseHtml( fileread( page ) );
+            links = docmaker.list2array( doc.getElementsByTagName( "link" ) );
+            href = arrayfun( @(link) string( link.getAttribute( "href" ) ), links );
+            selected = startsWith( href, "resources/highlightjs/" );
+            actualMedia = arrayfun( @(link) string( link.getAttribute( "media" ) ), ...
+                links(selected) );
+            testCase.verifyEqual( href(selected).', "resources/highlightjs/" + css )
+            testCase.verifyEqual( actualMedia.', media )
+            copied = dir( fullfile( resources, "highlightjs", "*.css" ) );
+            testCase.verifyEqual( sort( string( {copied.name} ) ), sort( css ) )
+        end % tHighlightingSelectsTheme
+
+        function tHighlightingLinksOnlyMatlabPages( testCase )
+            matlab = join( ["```matlab", "disp(1)", "```"], newline );
+            root = testCase.Folder;
+            md = testCase.writeBatch( ["A page with inline `code`."; matlab] );
+            mkdir( fullfile( root, "Nested" ) )
+            md(3) = fullfile( root, "Nested", "Example.md" );
+            testCase.writeLines( [matlab; ""; "$x^2$"], md(3) )
+            customStyle = fullfile( root, "github.min.css" );
+            testCase.writeLines( "/* Custom style */", customStyle )
+
+            [log, pages, resources] = evalc( ...
+                'docconvert( md, "MathMode", "typeset", "Stylesheets", customStyle )' );
+
+            plain = fileread( pages(1) );
+            top = fileread( pages(2) );
+            nested = fileread( pages(3) );
+            assets = fullfile( resources, "highlightjs" );
+            testCase.verifyFalse( contains( plain, "resources/highlightjs/" ) )
+            testCase.verifySubstring( top, 'src="resources/highlightjs/highlight.min.js"' )
+            testCase.verifySubstring( nested, 'href="../resources/highlightjs/github.min.css"' )
+            testCase.verifySubstring( nested, 'src="../resources/highlightjs/highlight-render.js"' )
+            testCase.verifyTrue( all( isfile( fullfile( assets, ...
+                ["highlight.min.js", "matlab.min.js", "highlight-render.js", "highlightjs.rights"] ) ) ) )
+            testCase.verifyEqual( count( log, fullfile( assets, "matlab.min.js" ) ), 1 )
+            testCase.verifyEqual( string( fileread( fullfile( resources, "github.min.css" ) ) ), ...
+                "/* Custom style */" )
+            testCase.verifyLessThan( strfind( nested, "resources/katex-render.js" ), ...
+                strfind( nested, "resources/highlightjs/highlight.min.js" ) )
+            testCase.verifyLessThan( strfind( nested, "resources/highlightjs/highlight.min.js" ), ...
+                strfind( nested, "resources/highlightjs/matlab.min.js" ) )
+            testCase.verifyLessThan( strfind( nested, "resources/highlightjs/matlab.min.js" ), ...
+                strfind( nested, "resources/highlightjs/highlight-render.js" ) )
+            testCase.verifyLessThan( strfind( nested, "resources/highlightjs/github.min.css" ), ...
+                strfind( nested, "resources/github.min.css" ) )
+        end % tHighlightingLinksOnlyMatlabPages
+
+        function tHighlightingAssetsAbsentForOtherLanguages( testCase )
+            md = testCase.writeBatch( join( ["```python", "print(1)", "```"], newline ) );
+
+            [page, resources] = docconvert( md );
+
+            testCase.verifyFalse( isfolder( fullfile( resources, "highlightjs" ) ) )
+            testCase.verifyFalse( contains( fileread( page ), "resources/highlightjs/" ) )
+        end % tHighlightingAssetsAbsentForOtherLanguages
+
+        function tHighlightingPreservesDocrunSuppression( testCase )
+            md = testCase.writeBatch( join( ["```matlab", "disp(91725)", "```", "", ...
+                "```matlab", "disp(91726) ", "```"], newline ) );
+            page = docconvert( md );
+
+            docrun( page );
+
+            html = fileread( page );
+            testCase.verifyEqual( count( html, "highlight-output-matlab" ), 1 )
+            testCase.verifyNotEmpty( regexp( html, ...
+                'highlight-output-matlab"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
+            testCase.verifySubstring( html, "disp(91726) </code>" )
+            testCase.verifySubstring( html, "resources/highlightjs/highlight-render.js" )
+        end % tHighlightingPreservesDocrunSuppression
 
         function tMixedCaseExtensions( testCase )
             md = fullfile( testCase.Folder, "Example.MD" );

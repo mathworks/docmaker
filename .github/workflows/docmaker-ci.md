@@ -18,7 +18,7 @@ A new run for a pull request cancels the previous run for that pull request. Sep
 
 ## Test coverage
 
-Every run executes the KaTeX JavaScript tests in `test-math-rendering` on Ubuntu 24.04 with Node.js 20. Packaging and publishing depend on these tests passing.
+Every run executes the KaTeX and highlight.js tests in `test-math-rendering` on Ubuntu 24.04 with Node.js 20. Packaging and publishing depend on these tests passing.
 
 In `test-full`, the native jobs cover Linux x86-64, Windows x64, Intel macOS, and Apple Silicon macOS. Intel macOS uses MATLAB R2025b. The other native jobs use the latest MATLAB release. After `test-linux-latest` uploads the Linux MEX, `test-linux-releases` reuses that artifact for the compatibility matrix and can run alongside `test-platforms-latest`.
 

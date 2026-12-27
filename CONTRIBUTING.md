@@ -69,10 +69,10 @@ docconvert("demo/math.md","MathMode","typeset")
 
 Check the results against the documented expectations and verify that the local resources load with network access disabled.
 
-The JavaScript test suite checks the bundled KaTeX renderer and its adapter. It covers operators, escaped dollar signs, matrix dimensions, and error styling for unknown macros. Run the suite from the repository root, separately from the MATLAB tests, with [Node.js](https://nodejs.org/en/download) 20 or later. The suite uses the dependencies included in the checkout.
+The JavaScript tests exercise the bundled KaTeX and highlight.js adapters. Run them from the repository root, separately from the MATLAB tests, with [Node.js](https://nodejs.org/en/download) 20 or later. The suite uses the dependencies included in the checkout.
 
 ```sh
-node --test tests/katex-render.test.cjs
+node --test tests/katex-render.test.cjs tests/highlight-render.test.cjs
 ```
 
 ## CI and releases

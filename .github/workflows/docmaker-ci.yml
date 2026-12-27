@@ -46,7 +46,7 @@ jobs:
           node-version: 20
 
       - name: Run JavaScript renderer tests
-        run: node --test tests/katex-render.test.cjs
+        run: node --test tests/katex-render.test.cjs tests/highlight-render.test.cjs
 
   test-linux-latest:
     name: MATLAB tests (Linux, latest)

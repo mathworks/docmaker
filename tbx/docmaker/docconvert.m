@@ -103,6 +103,14 @@ switch options.Theme
 end
 fBaseCss = fullfile( pTem, [nGmd; "matlaby.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
+nHighlightCss = "github.min.css";
+nHighlightDarkCss = "github-dark.min.css";
+switch options.Theme
+    case "dark"
+        nHighlightCss = nHighlightDarkCss;
+    case "auto"
+        nHighlightCss = [nHighlightCss; nHighlightDarkCss];
+end
 if isfield( options, "Stylesheets" )
     tUserCss = docmaker.dir( options.Stylesheets );
     assert( all( lower( tUserCss.extension ) == ".css" & ~tUserCss.isdir ), ...
@@ -116,6 +124,7 @@ end
 % Find scripts
 fBaseJs = fullfile( pTem, "copycode.js" );
 fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
+nHighlightJs = ["highlight.min.js"; "matlab.min.js"; "highlight-render.js"];
 if isfield( options, "Scripts" )
     tUserJs = docmaker.dir( options.Scripts );
     assert( all( lower( tUserJs.extension ) == ".js" & ~tUserJs.isdir ), ...
@@ -133,6 +142,14 @@ fMathFont = tMathFont.file(~tMathFont.isdir);
 % Find other files
 fBaseRights = fullfile( pTem, ["github-markdown-css.rights"; "octicons.rights"] );
 fMathRights = fullfile( pTem, "katex.rights" );
+
+% Keep bundled highlighting assets apart from user-supplied files.
+nHighlightDir = "highlightjs";
+pHighlight = fullfile( pRez, nHighlightDir );
+fHighlight = fullfile( pTem, [nHighlightCss; nHighlightJs; "highlightjs.rights"] );
+rHighlightCss = fullfile( nHighlightDir, nHighlightCss );
+rHighlightJs = fullfile( nHighlightDir, nHighlightJs );
+rHighlightDarkCss = fullfile( nHighlightDir, nHighlightDarkCss );
 
 % Create resources folder
 if ~isfolder( pRez )
@@ -152,6 +169,7 @@ copyfiles( fBaseRights, pRez )
 
 % Publish
 anyHasMath = false; % flag, initialize
+anyHasMatlab = false;
 writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
@@ -161,8 +179,9 @@ for ii = 1:height( tMd ) % loop over files
     xml = docmaker.md2xml( fileread( tMd.file(ii) ), ...
         "MathMode", options.MathMode );
 
-    % Has typeset math?
+    % Find page features in the converted document.
     hasMath = options.MathMode == "typeset" && containsMath( xml );
+    hasMatlab = containsMatlabSource( xml );
 
     % Copy math resources, but only once
     if hasMath && ~anyHasMath
@@ -175,20 +194,35 @@ for ii = 1:height( tMd ) % loop over files
         anyHasMath = true; % not again
     end
 
-    % Select resources for this page
-    if hasMath
-        fCss = [fBaseCss; fMathCss; fUserCss];
-        fJs = [fBaseJs; fMathJs; fUserJs];
-    else
-        fCss = [fBaseCss; fUserCss];
-        fJs = [fBaseJs; fUserJs];
+    if hasMatlab && ~anyHasMatlab
+        if ~isfolder( pHighlight ), mkdir( pHighlight ), end
+        copyfiles( fHighlight, pHighlight )
+        anyHasMatlab = true;
     end
-    fCss = unique( fCss, "stable" );
-    fJs = unique( fJs, "stable" );
+
+    % Select resources for this page
+    fCss = fBaseCss;
+    fJs = fBaseJs;
+    if hasMath
+        fCss = [fCss; fMathCss];
+        fJs = [fJs; fMathJs];
+    end
+    rCss = resourceNames( fCss );
+    rJs = resourceNames( fJs );
+    if hasMatlab
+        rCss = [rCss; rHighlightCss];
+        rJs = [rJs; rHighlightJs];
+    end
+    rCss = [rCss; resourceNames( setdiff( fUserCss, fCss, "stable" ) )];
+    rJs = [rJs; resourceNames( setdiff( fUserJs, fJs, "stable" ) )];
+    cssMedia = strings( size( rCss ) );
+    if options.Theme == "auto"
+        cssMedia(rCss == rHighlightDarkCss) = "(prefers-color-scheme: dark)";
+    end
 
     % Write XML to file
     rRez = relpath( tMd.folder(ii), pRez );
-    doc = convert( xml, rRez, fCss, fJs );
+    doc = convert( xml, rRez, rCss, rJs, cssMedia );
     if isfile( fHtml(ii) ) && ~contains( fHtml(ii), ["*", "?"] ) % belt and braces
         delete( fHtml(ii) ) % delete clashing files
         assert( ~isfile( fHtml(ii) ), "docmaker:OperationFailed", ...
@@ -234,12 +268,39 @@ end
 
 end % containsMath
 
-function doc = convert( xml, rRez, fCss, fJs )
+function tf = containsMatlabSource( xml )
+%containsMatlabSource  Test for MATLAB source blocks selected by the adapter
+
+tf = false;
+codes = xml.getElementsByTagName( "code" );
+for ii = 1:codes.Length
+    code = codes.node( ii );
+    pre = code.getParentNode();
+    if docmaker.hasclass( code, "language-matlab" ) && ...
+            pre.getNodeName() == "pre" && ...
+            docmaker.hasclass( pre.getParentNode(), "highlight-source-matlab" )
+        tf = true;
+        return
+    end
+end
+
+end % containsMatlabSource
+
+function names = resourceNames( files )
+%resourceNames  Get the names of assets copied directly into resources
+
+[~, stems, extensions] = fileparts( files );
+names = stems + extensions;
+
+end % resourceNames
+
+function doc = convert( xml, rRez, rCss, rJs, cssMedia )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%   doc = convert(xml,res,css,js) assembles an HTML document from xml.
-%   css and js are source paths to resources copied to res, the path to
-%   the resources folder relative to the Markdown document.
+%   doc = convert(xml,res,css,js,media) assembles an HTML document from xml.
+%   css and js are paths relative to the resources folder, whose path
+%   relative to the Markdown document is res. media contains the CSS
+%   media queries, using an empty string for a stylesheet without one.
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )
@@ -277,13 +338,14 @@ if h1.Length > 0
 end
 
 % Add stylesheets
-[~, nCss, eCss] = fileparts( fCss );
-for ii = 1:numel( fCss )
-    rCss = fullfile( rRez, nCss(ii) + eCss(ii) );
-    rCss = strrep( rCss, filesep, "/" );
+for ii = 1:numel( rCss )
+    href = strrep( fullfile( rRez, rCss(ii) ), filesep, "/" );
     link = createElement( doc, "link" );
     link.setAttribute( "rel", "stylesheet" );
-    link.setAttribute( "href", rCss );
+    link.setAttribute( "href", href );
+    if cssMedia(ii) ~= ""
+        link.setAttribute( "media", cssMedia(ii) );
+    end
     appendChild( head, link );
 end
 
@@ -313,12 +375,10 @@ for ii = 1:numel( anchors )
 end
 
 % Add scripts
-[~, nJs, eJs] = fileparts( fJs );
-for ii = 1:numel( fJs )
-    rJs = fullfile( rRez, nJs(ii) + eJs(ii) );
-    rJs = strrep( rJs, filesep, "/" );
+for ii = 1:numel( rJs )
+    src = strrep( fullfile( rRez, rJs(ii) ), filesep, "/" );
     script = createElement( doc, "script" );
-    script.setAttribute( "src", rJs );
+    script.setAttribute( "src", src );
     script.TextContent = "//"; % comment, not empty
     appendChild( body, script );
 end
