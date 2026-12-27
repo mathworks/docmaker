@@ -336,12 +336,18 @@ else
     r = ""; % initialize
 
     while pT ~= pS % walk down from ancestor
-        [pT, n, e] = fileparts( pT );
+        [p, n, e] = fileparts( pT );
+        assert( p ~= pT, "docmaker:OperationFailed", ...
+            "Path walk stalled at ""%s"" before reaching ""%s"".", pT, pS )
         r = fullfile( n + e, r );
+        pT = p;
     end
     while pF ~= pS % walk up to ancestor
-        pF = fileparts( pF );
+        p = fileparts( pF );
+        assert( p ~= pF, "docmaker:OperationFailed", ...
+            "Path walk stalled at ""%s"" before reaching ""%s"".", pF, pS )
         r = fullfile( "..", r );
+        pF = p;
     end
 end
 
