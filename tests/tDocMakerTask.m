@@ -134,6 +134,30 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         end % tNestedRootMatchesGeneratedOutputs
 
+        function tCaseAliasesShareTaskOutputs( testCase )
+            [root, md] = createNestedDocs( testCase );
+            alias = fullfile( root, "NESTED", "GUIDE.MD" );
+            testCase.assumeTrue( isfile( alias ), ...
+                "The test directory must accept alternate case." )
+            folder = fileparts( md );
+            pattern = fullfile( folder, "*.md" );
+            rootAlias = fullfile( fileparts( root ), "DOCS" );
+
+            auto = DocMakerTask( alias, pattern );
+            task = DocMakerTask( alias, pattern, "Root", rootAlias );
+            [html, resources] = docconvert( task.MarkdownFiles.absolutePaths(), ...
+                "Root", rootAlias );
+
+            testCase.verifyEqual( auto.Root, folder )
+            testCase.verifyEqual( auto.HTMLFiles.paths(), ...
+                fullfile( folder, "guide.html" ) )
+            testCase.verifyEqual( task.Root, root )
+            testCase.verifyEqual( task.HTMLFiles.paths(), auto.HTMLFiles.paths() )
+            testCase.verifyEqual( html, task.HTMLFiles.paths() )
+            testCase.verifyEqual( resources, task.Resources.paths() )
+            testCase.verifyTrue( isfile( html ) )
+        end % tCaseAliasesShareTaskOutputs
+
         function tDefaultRootUsesNestedSourceFolder( testCase )
 
             [~, md] = createNestedDocs( testCase );

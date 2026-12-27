@@ -8,15 +8,18 @@ function t = dir( q )
 %
 %   t = docmaker.dir(q1,q2,...) combines the results for multiple inputs.
 %
-%   The wildcard * matches characters within a path component. Use ** as
-%   a path component to search subfolders recursively. Literal folder
-%   paths list the entries directly inside each folder.
+%   In a wildcard path, * matches characters within a path component.
+%   Use ** as a path component to search subfolders recursively.
+%   Wildcard paths with no matches are permitted.
 %
-%   docmaker.dir extends dir by combining multiple inputs, deduplicating
-%   the output, and checking that literal paths exist. Deduplication uses
-%   case-sensitive full path comparisons.
+%   A literal file path lists that file. A literal folder path lists its
+%   immediate contents. Non-matching literal paths are not permitted.
 %
-%   See also: dir, fileparts
+%   Paths are resolved to file system spellings where possible. This
+%   behavior differs from built-in dir and fileattrib, which preserve the
+%   query spelling for literal path components.
+%
+%   See also: dir, fileparts, docmaker.fspath
 
 %   Copyright 2024-2026 The MathWorks, Inc.
 
@@ -28,17 +31,19 @@ end
 q = reshape( [strings(1,0), q{:}], [], 1 );
 
 % Look up each path and report missing literals in input order
-c = arrayfun( @dir, q, "UniformOutput", false );
-for ii = 1:numel( q )
-    if ~contains( q(ii), "*" ) && isempty( c{ii} )
-        error( "docmaker:NotFound", "Path ""%s"" not found.", q(ii) )
-    end
+dd = arrayfun( @dir, q, "UniformOutput", false );
+ok = contains( q, "*" ) | ~cellfun( @isempty, dd );
+if any( ~ok )
+    error( "docmaker:NotFound", ...
+        "Path(s) not found:\n    %s", ...
+        strjoin( q(~ok), newline + "    " ) )
 end
 
 % Combine and deduplicate
-s = vertcat( dir( "" ), c{:} ); % combine
+s = vertcat( dir( "" ), dd{:} ); % combine
 f = fullfile( {s.folder}, {s.name} ); % recompose
 f = string( reshape( f, [], 1 ) ); % normalize
+f = docmaker.fspath( f ); % file system case
 [~, i] = unique( f, "stable" ); % unique
 s = s(i); % select
 f = f(i);

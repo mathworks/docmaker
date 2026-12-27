@@ -27,6 +27,7 @@ for ii = 1:numel( p )
     [~, a] = fileattrib( p(ii) ); %#ok<*FILEATTRIB>
     p(ii) = string( a.Name );
 end
+p = docmaker.fspath( p );
 
 % Process
 if isempty( p )

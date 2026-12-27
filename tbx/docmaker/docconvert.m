@@ -69,7 +69,8 @@ end
 % Check root
 if isfield( options, "Root" ) % specified
     [~, aRoot] = fileattrib( options.Root );
-    pRoot = string( aRoot.Name ); % absolute path
+    pRoot = string( aRoot.Name );
+    pRoot = docmaker.fspath( pRoot );
     assert( docmaker.superfolder( pRoot, tMd.folder ) == pRoot, ...
         "docmaker:InvalidValue", ...
         "Markdown documents must be under folder %s.", pRoot )
@@ -134,7 +135,11 @@ fBaseRights = fullfile( pTem, ["github-markdown-css.rights"; "octicons.rights"] 
 fMathRights = fullfile( pTem, "katex.rights" );
 
 % Create resources folder
-if ~isfolder( pRez ), mkdir( pRez ), end
+if isfolder( pRez )
+    pRez = docmaker.fspath( pRez ); % belt *and* braces
+else
+    mkdir( pRez )
+end
 
 % Copy stylesheets
 copyfiles( fBaseCss, pRez )
@@ -184,7 +189,8 @@ for ii = 1:height( tMd ) % loop over files
     fJs = unique( fJs, "stable" );
 
     % Write XML to file
-    doc = convert( xml, tMd.file(ii), pRez, fCss, fJs );
+    rRez = relpath( tMd.folder(ii), pRez );
+    doc = convert( xml, rRez, fCss, fJs );
     writer.writeToFile( doc, fHtml(ii), "utf-8" )
     fprintf( 1, "[+] %s\n", fHtml(ii) );
 
@@ -225,14 +231,12 @@ end
 
 end % containsMath
 
-function doc = convert( xml, fMd, pRez, fCss, fJs )
+function doc = convert( xml, rRez, fCss, fJs )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%   doc = convert(xml,md,res,css,js) assembles an HTML document from xml.
-%   css and js are source paths to resources copied to res. The links to
-%   these copies are relative to the folder containing md.
-
-pMd = fileparts( fMd );
+%   doc = convert(xml,res,css,js) assembles an HTML document from xml.
+%   css and js are source paths to resources copied to res, the path to
+%   the resources folder relative to the Markdown document.
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )
@@ -272,7 +276,7 @@ end
 % Add stylesheets
 [~, nCss, eCss] = fileparts( fCss );
 for ii = 1:numel( fCss )
-    rCss = relpath( pMd, fullfile( pRez, nCss(ii) + eCss(ii) ) );
+    rCss = fullfile( rRez, nCss(ii) + eCss(ii) );
     rCss = strrep( rCss, filesep, "/" );
     link = createElement( doc, "link" );
     link.setAttribute( "rel", "stylesheet" );
@@ -308,7 +312,7 @@ end
 % Add scripts
 [~, nJs, eJs] = fileparts( fJs );
 for ii = 1:numel( fJs )
-    rJs = relpath( pMd, fullfile( pRez, nJs(ii) + eJs(ii) ) );
+    rJs = fullfile( rRez, nJs(ii) + eJs(ii) );
     rJs = strrep( rJs, filesep, "/" );
     script = createElement( doc, "script" );
     script.setAttribute( "src", rJs );
@@ -318,38 +322,32 @@ end
 
 end % convert
 
-function r = relpath( d, f )
-%relpath  Relative path from folder to file
+function r = relpath( pF, pT )
+%relpath  Relative path between folders
 %
-%   r = relpath(d,f) returns the relative path r from the folder d to the
-%   file f. The folder and file must exist, and can be specified as
-%   absolute or relative (with respect to the current folder) paths.
-%   The output r is a string.
+%   r = relpath(pF,pT) returns the relative path from pF to pT.
+%   Specify existing folders as absolute paths in their stored spelling.
+%   If the folders have no common ancestor, r is pT.
 
-arguments
-    d (1,1) string {mustBeFolder}
-    f (1,1) string {mustBeFile}
-end
-
-% Resolve absolute paths
-[~, ad] = fileattrib( d );
-pd = string( ad.Name );
-[~, af] = fileattrib( f );
-[pf, nf, ef] = fileparts( string( af.Name ) );
-
-% Form relative path
-ps = docmaker.superfolder( pd, pf ); % common ancestor
-if ps == ""
-    r = fullfile( pf, nf + ef ); % absolute
+pS = docmaker.superfolder( pF, pT );
+if pS == ""
+    r = pT;
 else
-    r = nf + ef; % start from name + extension
-    while pf ~= ps % walk down from ancestor
-        [pf, nf, ef] = fileparts( pf );
-        r = fullfile( nf + ef, r );
+    r = ""; % initialize
+
+    while pT ~= pS % walk down from ancestor
+        [p, n, e] = fileparts( pT );
+        assert( p ~= pT, "docmaker:OperationFailed", ...
+            "Path walk stalled at ""%s"" before reaching ""%s"".", pT, pS )
+        r = fullfile( n + e, r );
+        pT = p;
     end
-    while pd ~= ps % walk up to ancestor
-        pd = fileparts( pd );
+    while pF ~= pS % walk up to ancestor
+        p = fileparts( pF );
+        assert( p ~= pF, "docmaker:OperationFailed", ...
+            "Path walk stalled at ""%s"" before reaching ""%s"".", pF, pS )
         r = fullfile( "..", r );
+        pF = p;
     end
 end
 

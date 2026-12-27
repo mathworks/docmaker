@@ -10,6 +10,7 @@
 * Switched from MathJax to [KaTeX](https://katex.org/) for offline math typesetting
 * Added guides for [math](math.md) and [emoji](emoji.md)
 * Fixed `DocMakerTask` incremental builds and cleanup with an explicit `Root`
+* Use file and folder names as stored *on the file system*, unlike `dir` and `fileattrib` :face_exhaling:
 * Updated bundled [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) to 5.9.0
 
 ## Version 0.8.0
