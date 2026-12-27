@@ -33,7 +33,7 @@ classdef tfspath < matlab.unittest.TestCase
             file = fullfile( testCase.Folder, "Missing.md" );
 
             testCase.verifyError( @() docmaker.fspath( file ), ...
-                "docmaker:InvalidInput" )
+                "docmaker:NotFound" )
         end % tRejectsMissingPath
 
         function tNormalizesDriveLetter( testCase )
