@@ -14,6 +14,8 @@ GitHub Actions selects tests, toolbox packaging, or a GitHub release based on th
 
 Select the ref and mode in the GitHub Actions UI for a manual run. GitHub exposes manual dispatch once the workflow is on the default branch (`master`).
 
+A new run for a pull request cancels the previous run for that pull request. Separate pull requests, manual runs, pushes to `master`, and release tag runs can proceed independently.
+
 ## Test coverage
 
 Every run executes the KaTeX JavaScript tests in `test-math-rendering` on Ubuntu 24.04 with Node.js 20. Packaging and publishing depend on these tests passing.
