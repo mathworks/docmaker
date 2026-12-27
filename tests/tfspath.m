@@ -77,41 +77,37 @@ classdef tfspath < matlab.unittest.TestCase
             child = fullfile( folder, "Nested" );
             mkdir( child )
             file = fullfile( child, "Guide.md" );
+            direct = fullfile( folder, "Direct.md" );
             other = fullfile( testCase.Folder, "Other.md" );
             copyfile( which( "docmaker.fspath" ), file )
+            copyfile( file, direct )
             copyfile( file, other )
 
+            % Allow access by name while denying directory listings
             folderArg = "'" + replace( folder, "'", "'\''" ) + "'";
             testCase.addTeardown( @() testCase.verifyEqual( ...
-                system( "chmod u+rwx " + folderArg ), 0, ...
-                "Could not restore owner permissions for cleanup." ) );
-
-            % Temporary CI diagnostics. Compare both permission operations.
-            fprintf( "\nUnlistable-folder probe on %s, MATLAB %s\n", ...
-                computer(), version( "-release" ) )
-            probeFolder( "Before permission change", folder, folderArg, file );
-            probeFileattrib( folder )
-            probeFolder( "After fileattrib", folder, folderArg, file );
-
-            % Restore owner access before trying chmod
-            [status, msg] = system( "chmod u+rwx " + folderArg );
-            testCase.assertEqual( status, 0, msg )
+                system( "chmod u+r " + folderArg ), 0, ...
+                "Could not restore read permission for cleanup." ) );
             [status, msg] = system( "chmod a-r " + folderArg );
-            fprintf( "chmod a-r: status=%d %s\n", status, strtrim( msg ) )
             testCase.assertEqual( status, 0, msg )
-            [exists, listingFailed] = probeFolder( ...
-                "After chmod", folder, folderArg, file );
-            testCase.assumeTrue( exists, ...
-                "The fixture must allow access to the file by name." )
-            testCase.assumeTrue( listingFailed, ...
-                "The fixture must cause dir to throw a listing error." )
-
-            query = fullfile( child, "guide.md" );
-            if ~isfile( query )
-                query = file;
+            stored = [direct, file];
+            testCase.assumeTrue( all( isfile( stored ) ), ...
+                "The fixture must allow access to the files by name." )
+            try
+                d = dir( fullfile( char( folder ), '*' ) );
+                unlistable = isempty( d );
+            catch
+                unlistable = true;
             end
+            testCase.assumeTrue( unlistable, ...
+                "The fixture must prevent dir from listing the folder." )
+
+            query = [fullfile( folder, "direct.md" ), ...
+                fullfile( child, "guide.md" )];
+            missing = ~isfile( query );
+            query(missing) = stored(missing);
             testCase.verifyEqual( docmaker.fspath( [query, other] ), ...
-                [file, other] )
+                [query(1), file, other] )
         end % tResolvesBelowUnlistableFolder
     end % methods
 
@@ -133,45 +129,3 @@ classdef tfspath < matlab.unittest.TestCase
     end % methods
 
 end % classdef
-
-function probeFileattrib( folder )
-try
-    [status, msg] = fileattrib( folder, "-r", "a" ); %#ok<FILEATTRIB>
-    fprintf( "fileattrib -r a: status=%d\n", status )
-    if ~status
-        disp( msg )
-    end
-catch exception
-    fprintf( "fileattrib -r a threw %s: %s\n", ...
-        exception.identifier, exception.message )
-end
-end % probeFileattrib
-
-function [exists, listingFailed] = probeFolder( label, folder, folderArg, file )
-fprintf( "%s\n", label )
-[status, msg] = system( "ls -ld " + folderArg );
-fprintf( "  ls -ld: status=%d %s\n", status, strtrim( msg ) )
-exists = isfile( file );
-[fid, msg] = fopen( file, "r" );
-if fid ~= -1
-    fclose( fid );
-end
-fprintf( "  isfile=%d, fopen succeeded=%d %s\n", exists, fid ~= -1, msg )
-
-[msg, id] = lastwarn();
-cleanup = onCleanup( @() lastwarn( msg, id ) );
-lastwarn( '', '' );
-try
-    d = dir( fullfile( char( folder ), '*' ) );
-    listingFailed = false;
-    fprintf( "  dir returned %d entries\n", numel( d ) )
-catch exception
-    listingFailed = true;
-    fprintf( "  dir threw %s: %s\n", ...
-        exception.identifier, exception.message )
-end
-[msg, id] = lastwarn();
-if ~isempty( msg )
-    fprintf( "  dir warned %s: %s\n", id, msg )
-end
-end % probeFolder
