@@ -236,8 +236,11 @@ classdef DocMakerTask < matlab.buildtool.Task
             if root == ""
                 files = matlab.buildtool.io.FileCollection.empty( 1, 0 );
             else
-                files = matlab.buildtool.io.FileCollection.fromPaths( ...
-                    fullfile( root, "resources" ) );
+                pRez = fullfile( root, "resources" );
+                if isfolder( pRez )
+                    pRez = docmaker.fspath( pRez ); % belt *and* braces
+                end
+                files = matlab.buildtool.io.FileCollection.fromPaths( pRez );
             end
 
         end % get.Resources
