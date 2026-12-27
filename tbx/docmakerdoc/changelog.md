@@ -1,5 +1,9 @@
 # Release notes
 
+## Version 0.10.0
+
+* Bundled [highlight.js](https://github.com/highlightjs/highlight.js) for offline syntax highlighting
+
 ## Version 0.9.0
 
 * Bundled [cmark-gfm](https://github.com/github/cmark-gfm) for offline Markdown conversion
