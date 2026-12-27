@@ -34,13 +34,14 @@ pRoot = string( aRoot.Name );
 % Find HTML files to delete
 tAll = docmaker.dir( fullfile( pRoot, "**", "*" ) );
 isHtml = tAll.isdir == false & lower( tAll.extension ) == ".html";
-if ~logical( options.Force )
+if options.Force % all HTML files
+    fHtml = tAll.file(isHtml);
+else
     isMd = tAll.isdir == false & lower( tAll.extension ) == ".md";
     hasMd = ismember( tAll{:,["folder","name"]}, ...
         tAll{isMd,["folder","name"]}, "rows" );
-    isHtml = isHtml & hasMd;
+    fHtml = tAll.file(isHtml & hasMd);
 end
-fHtml = tAll.file(isHtml);
 
 % Add index files and toolbox metadata
 fXml = fullfile( pRoot, ["info.xml"; "helptoc.xml"; "helpindex.xml"] );
