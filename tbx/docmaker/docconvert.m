@@ -135,8 +135,11 @@ fBaseRights = fullfile( pTem, ["github-markdown-css.rights"; "octicons.rights"] 
 fMathRights = fullfile( pTem, "katex.rights" );
 
 % Create resources folder
-if ~isfolder( pRez ), mkdir( pRez ), end
-pAssets = docmaker.fspath( pRez );
+if isfolder( pRez )
+    pRez = docmaker.fspath( pRez ); % belt *and* braces
+else
+    mkdir( pRez )
+end
 
 % Copy stylesheets
 copyfiles( fBaseCss, pRez )
@@ -186,7 +189,7 @@ for ii = 1:height( tMd ) % loop over files
     fJs = unique( fJs, "stable" );
 
     % Write XML to file
-    rRez = relpath( tMd.folder(ii), pAssets );
+    rRez = relpath( tMd.folder(ii), pRez );
     doc = convert( xml, rRez, fCss, fJs );
     writer.writeToFile( doc, fHtml(ii), "utf-8" )
     fprintf( 1, "[+] %s\n", fHtml(ii) );
@@ -233,7 +236,7 @@ function doc = convert( xml, rRez, fCss, fJs )
 %
 %   doc = convert(xml,res,css,js) assembles an HTML document from xml.
 %   css and js are source paths to resources copied to res, the path to
-%   the resources folder relative to the Markdown document's folder.
+%   the resources folder relative to the Markdown document.
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )
