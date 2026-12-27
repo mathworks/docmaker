@@ -89,7 +89,7 @@
     "docindex": {
         "inputs": [
             {
-                "name": "d",
+                "name": "r",
                 "kind": "required",
                 "type": "folder",
                 "purpose": "documentation folder"
