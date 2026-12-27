@@ -9,13 +9,13 @@ You should install DocMaker in both the developer and automation environments.
 A basic option is to script installation from a known location at project startup. The *latest* installer is available at:
 
 ```
-https://github.com/mathworks/docmaker/releases/latest/download/MATLAB_DocMaker.mltbx
+https://github.com/mathworks/docmaker/releases/latest/download/docmaker.mltbx
 ```
 
 To pin a *specific release*, use its tag in the download URL. (Note that `download` *precedes* the tag.) The URL for `v0.9.0` is:
 
 ```
-https://github.com/mathworks/docmaker/releases/download/v0.9.0/MATLAB_DocMaker.mltbx
+https://github.com/mathworks/docmaker/releases/download/v0.9.0/docmaker.mltbx
 ```
 
 You can download the installer using [`websave`](https://www.mathworks.com/help/matlab/ref/websave.html), and then install the toolbox using [`matlab.addons.install`](https://www.mathworks.com/help/matlab/ref/matlab.addons.install.html).

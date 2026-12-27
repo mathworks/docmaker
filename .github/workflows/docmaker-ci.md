@@ -33,11 +33,11 @@ R2021a runs on Ubuntu 22.04 on a best-effort basis because GitHub no longer host
 
 The `mex` job builds and tests the Windows and Mac MEX files using [build-mex.yml](build-mex.yml). The package job stages those artifacts in `tbx/docmaker/+docmaker` on Ubuntu 24.04, then runs `buildtool('package')` to build the Linux MEX, run the MATLAB checks and tests, build the documentation, and package the toolbox.
 
-MEX artifacts are named `mexa64`, `mexw64`, `mexmaci64`, and `mexmaca64` after their extensions. CI verifies that all four binaries are in the toolbox archive and uploads the `mltbx` artifact with a 14-day retention period.
+MEX artifacts are named `mexa64`, `mexw64`, `mexmaci64`, and `mexmaca64` after their extensions. CI verifies that all four binaries are in `releases/docmaker.mltbx` and uploads it as the `mltbx` artifact with a 14-day retention period. Local builds include the toolbox version in the filename.
 
 ## Release notes and publishing
 
-On a tag push, `check-tag` requires an exact `vMAJOR.MINOR.PATCH` tag at a commit reachable from `master`. The package task verifies that the tag version matches the toolbox version. A successful tag run publishes `MATLAB_DocMaker.mltbx` as a GitHub Release.
+On a tag push, `check-tag` requires an exact `vMAJOR.MINOR.PATCH` tag at a commit reachable from `master`. The package task verifies that the tag version matches the toolbox version. Both draft and published GitHub releases use `docmaker.mltbx`.
 
 Manual `draft` runs derive the release tag and title from the toolbox version in [Contents.m](../../tbx/docmaker/Contents.m). Prerelease and build metadata are included in the draft tag and title. Both release flows select the notes under the matching `## Version MAJOR.MINOR.PATCH` heading in the [changelog](../../tbx/docmakerdoc/changelog.md).
 
