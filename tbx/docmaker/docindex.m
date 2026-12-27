@@ -20,6 +20,7 @@ end
 % Resolve the absolute root
 [~, aRoot] = fileattrib( pRoot ); %#ok<*FILEATTRIB>
 pRoot = string( aRoot.Name );
+pRoot = docmaker.fspath( pRoot );
 
 % Read helptoc.md
 fToc = fullfile( pRoot, "helptoc.md" ); % source
