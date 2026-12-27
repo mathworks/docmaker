@@ -29,6 +29,7 @@ permissions:
   contents: read
 
 env:
+  RELEASE_ASSET: docmaker.mltbx
   RELEASE_CHANGELOG: tbx/docmakerdoc/changelog.md
 
 jobs:
@@ -271,12 +272,8 @@ jobs:
       - name: Verify the package contains all platform MEX files
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            toolbox="releases/MATLAB_DocMaker.mltbx"
-          else
-            toolbox="$(find releases -maxdepth 1 -name '*.mltbx' -print -quit)"
-          fi
-          test -n "$toolbox" && test -f "$toolbox"
+          toolbox="releases/$RELEASE_ASSET"
+          test -f "$toolbox"
           for mex in cmarkmd2html.mexw64 cmarkmd2html.mexa64 cmarkmd2html.mexmaca64 cmarkmd2html.mexmaci64; do
             if ! unzip -Z1 "$toolbox" | awk -F/ -v file="$mex" '$NF == file { found = 1 } END { exit !found }'; then
               echo "Missing $mex in $toolbox"
@@ -288,7 +285,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mltbx
-          path: releases/*.mltbx
+          path: releases/${{ env.RELEASE_ASSET }}
           if-no-files-found: error
           retention-days: 14
 
@@ -356,7 +353,7 @@ jobs:
           body: ${{ env.RELEASE_NOTES }}
           draft: true
           make_latest: false
-          files: release-assets/*.mltbx
+          files: release-assets/${{ env.RELEASE_ASSET }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -415,6 +412,6 @@ jobs:
           body: ${{ env.RELEASE_NOTES }}
           draft: false
           make_latest: true
-          files: release-assets/MATLAB_DocMaker.mltbx
+          files: release-assets/${{ env.RELEASE_ASSET }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
