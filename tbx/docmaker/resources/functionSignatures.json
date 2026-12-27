@@ -67,6 +67,25 @@
             }
         ]
     },
+    "docdelete": {
+        "inputs": [
+            {
+                "name": "r",
+                "kind": "required",
+                "type": "folder",
+                "purpose": "documentation root folder"
+            },
+            {
+                "name": "Force",
+                "kind": "namevalue",
+                "type": [
+                    "char",
+                    "choices={'on','off'}"
+                ],
+                "purpose": "delete all HTML files"
+            }
+        ]
+    },
     "docindex": {
         "inputs": [
             {
