@@ -5,6 +5,9 @@ classdef tFunctionSignatures < matlab.unittest.TestCase
 
     methods ( Test )
         function tValidatesFunctionSignatures( testCase )
+            testCase.assumeTrue( ~isMATLABReleaseOlderThan( "R2025a" ), ...
+                "Validation loads DocMakerTask, which requires R2025a." )
+
             repo = fileparts( fileparts( mfilename( "fullpath" ) ) );
             f = fullfile( repo, "tbx", "docmaker", "resources", ...
                 "functionSignatures.json" );
