@@ -322,31 +322,28 @@ end
 
 end % convert
 
-function r = relpath( d, p )
+function r = relpath( pF, pT )
 %relpath  Relative path between folders
 %
-%   r = relpath(d,p) returns the relative path from folder d to folder p.
+%   r = relpath(pF,pT) returns the relative path from pF to pT.
 %   Specify existing folders as absolute paths in their stored spelling.
-%   If the folders have no common ancestor, r is p.
+%   If the folders have no common ancestor, r is pT.
 
-ps = docmaker.superfolder( d, p );
-r = p; % absolute fallback
-if ps == "", return, end
+pS = docmaker.superfolder( pF, pT );
+if pS == ""
+    r = pT;
+else
+    r = ""; % initialize
 
-q = "";
-while p ~= ps % walk down from ancestor
-    [parent, n, e] = fileparts( p );
-    if parent == p || parent == "", return, end
-    q = fullfile( n + e, q );
-    p = parent;
+    while pT ~= pS % walk down from ancestor
+        [pT, n, e] = fileparts( pT );
+        r = fullfile( n + e, r );
+    end
+    while pF ~= pS % walk up to ancestor
+        pF = fileparts( pF );
+        r = fullfile( "..", r );
+    end
 end
-while d ~= ps % walk up to ancestor
-    parent = fileparts( d );
-    if parent == d || parent == "", return, end
-    q = fullfile( "..", q );
-    d = parent;
-end
-r = q;
 
 end % relpath
 
