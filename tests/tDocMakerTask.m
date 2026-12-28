@@ -368,7 +368,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyFalse( result.TaskResults.UpToDate )
             verifyGeneratedOutputs( testCase, task )
             testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
-                "resources/highlightjs/highlight-render.js" )
+                "resources/highlight-render.js" )
             testCase.verifyEqual( task.SearchIndex.paths(), ...
                 fullfile( root, "helpsearch-v4_test" ) )
 
@@ -420,7 +420,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             html = fileread( task.HTMLFiles.paths() );
-            testCase.verifyFalse( contains( html, "resources/highlightjs/" ) )
+            testCase.verifyFalse( contains( html, "resources/highlight-render.js" ) )
             testCase.verifyNotEmpty( regexp( html, ...
                 'highlight-output-matlab"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
 

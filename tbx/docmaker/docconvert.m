@@ -101,21 +101,22 @@ pRez = fullfile( pRoot, "resources" );
 
 % Find stylesheets
 switch options.Theme
-    case "auto"
-        nGmd = "github-markdown.css";
-    otherwise
-        nGmd = "github-markdown-" + options.Theme + ".css";
-end
-fBaseCss = fullfile( pTem, [nGmd; "matlaby.css"; "copycode.css"] );
-fMathCss = fullfile( pTem, "katex.min.css" );
-nHighlightCss = "github.min.css";
-nHighlightDarkCss = "github-dark.min.css";
-switch options.Theme
+    case "light"
+        nGmdCss = "github-markdown-light.css";
+        nSynCss = "github.min.css";
+        mSynCss = "";
     case "dark"
-        nHighlightCss = nHighlightDarkCss;
+        nGmdCss = "github-markdown-dark.css";
+        nSynCss = "github-dark.min.css";
+        mSynCss = "";
     case "auto"
-        nHighlightCss = [nHighlightCss; nHighlightDarkCss];
+        nGmdCss = "github-markdown.css";
+        nSynCss = ["github.min.css"; "github-dark.min.css"];
+        mSynCss = [""; "(prefers-color-scheme: dark)"];
 end
+fBaseCss = fullfile( pTem, [nGmdCss; "matlaby.css"; "copycode.css"] );
+fMathCss = fullfile( pTem, "katex.min.css" );
+fSynCss = fullfile( pTem, nSynCss );
 if isfield( options, "Stylesheets" )
     tUserCss = docmaker.dir( options.Stylesheets );
     assert( all( lower( tUserCss.extension ) == ".css" & ~tUserCss.isdir ), ...
@@ -129,6 +130,7 @@ end
 % Find scripts
 fBaseJs = fullfile( pTem, "copycode.js" );
 fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
+fSynJs = fullfile( pTem, ["highlight.min.js"; "matlab.min.js"; "highlight-render.js"] );
 if isfield( options, "Scripts" )
     tUserJs = docmaker.dir( options.Scripts );
     assert( all( lower( tUserJs.extension ) == ".js" & ~tUserJs.isdir ), ...
@@ -146,17 +148,7 @@ fMathFont = tMathFont.file(~tMathFont.isdir);
 % Find other files
 fBaseRights = fullfile( pTem, ["github-markdown-css.rights"; "octicons.rights"] );
 fMathRights = fullfile( pTem, "katex.rights" );
-
-% Keep bundled highlighting assets apart from user-supplied files.
-nHighlightDir = "highlightjs";
-nHighlightCore = "highlight.min.js";
-nHighlightAdapter = "highlight-render.js";
-nMatlabGrammar = "matlab.min.js";
-pHighlight = fullfile( pRez, nHighlightDir );
-fHighlight = fullfile( pTem, ...
-    [nHighlightCss; nHighlightCore; nHighlightAdapter; "highlightjs.rights"] );
-rHighlightCss = fullfile( nHighlightDir, nHighlightCss );
-rHighlightDarkCss = fullfile( nHighlightDir, nHighlightDarkCss );
+fSynRights = fullfile( pTem, "highlightjs.rights" );
 
 % Create resources folder
 if ~isfolder( pRez )
@@ -176,8 +168,7 @@ copyfiles( fBaseRights, pRez )
 
 % Publish
 anyHasMath = false; % flag, initialize
-anyHasTaggedCode = false;
-anyHasMatlab = false;
+anyHasCode = false; % flag, initialize
 writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
@@ -187,14 +178,9 @@ for ii = 1:height( tMd ) % loop over files
     xml = docmaker.md2xml( fileread( tMd.file(ii) ), ...
         "MathMode", options.MathMode );
 
-    % Find page features in the converted document.
+    % Find page features in the converted document
     hasMath = options.MathMode == "typeset" && containsMath( xml );
-    if options.Syntax
-        [hasTaggedCode, hasMatlab] = highlightLanguages( xml );
-    else
-        hasTaggedCode = false;
-        hasMatlab = false;
-    end
+    hasCode = options.Syntax == true && containsCode( xml );
 
     % Copy math resources, but only once
     if hasMath && ~anyHasMath
@@ -207,43 +193,34 @@ for ii = 1:height( tMd ) % loop over files
         anyHasMath = true; % not again
     end
 
-    if hasTaggedCode && ~anyHasTaggedCode
-        if ~isfolder( pHighlight ), mkdir( pHighlight ), end
-        copyfiles( fHighlight, pHighlight )
-        anyHasTaggedCode = true;
-    end
-    if hasMatlab && ~anyHasMatlab
-        copyfiles( fullfile( pTem, nMatlabGrammar ), pHighlight )
-        anyHasMatlab = true;
+    if hasCode && ~anyHasCode
+        copyfiles( fSynCss, pRez )
+        copyfiles( fSynJs, pRez )
+        copyfiles( fSynRights, pRez )
+        anyHasCode = true;
     end
 
     % Select resources for this page
     fCss = fBaseCss;
+    mCss = strings( size( fBaseCss ) );
     fJs = fBaseJs;
     if hasMath
         fCss = [fCss; fMathCss];
+        mCss = [mCss; strings( size( fMathCss ) )];
         fJs = [fJs; fMathJs];
     end
-    rCss = resourceNames( fCss );
-    rJs = resourceNames( fJs );
-    if hasTaggedCode
-        rCss = [rCss; rHighlightCss];
-        rJs = [rJs; fullfile( nHighlightDir, nHighlightCore )];
-        if hasMatlab
-            rJs = [rJs; fullfile( nHighlightDir, nMatlabGrammar )];
-        end
-        rJs = [rJs; fullfile( nHighlightDir, nHighlightAdapter )];
+    if hasCode
+        fCss = [fCss; fSynCss];
+        mCss = [mCss; mSynCss];
+        fJs = [fJs; fSynJs];
     end
-    rCss = [rCss; resourceNames( setdiff( fUserCss, fCss, "stable" ) )];
-    rJs = [rJs; resourceNames( setdiff( fUserJs, fJs, "stable" ) )];
-    cssMedia = strings( size( rCss ) );
-    if options.Theme == "auto"
-        cssMedia(rCss == rHighlightDarkCss) = "(prefers-color-scheme: dark)";
-    end
+    fCss = [fCss; fUserCss];
+    mCss = [mCss; strings( size( fUserCss ) )];
+    fJs = [fJs; fUserJs];
 
     % Write XML to file
     rRez = relpath( tMd.folder(ii), pRez );
-    doc = convert( xml, rRez, rCss, rJs, cssMedia );
+    doc = convert( xml, rRez, fCss, mCss, fJs );
     if isfile( fHtml(ii) ) && ~contains( fHtml(ii), ["*", "?"] ) % belt and braces
         delete( fHtml(ii) ) % delete clashing files
         assert( ~isfile( fHtml(ii) ), "docmaker:OperationFailed", ...
@@ -255,7 +232,7 @@ for ii = 1:height( tMd ) % loop over files
 end
 
 % Remove the read-only attribute after all resources have been copied
-% (required from R2026b).
+% (required from R2026b)
 if isunix()
     fileattrib( pRez, "+w", "a", "s" ); %#ok<*FILEATTRIB>
 else
@@ -289,11 +266,14 @@ end
 
 end % containsMath
 
-function [hasTaggedCode, hasMatlab] = highlightLanguages( xml )
-%highlightLanguages  Find language tags and check for the separate MATLAB grammar
+function tf = containsCode( xml )
+%containsCode  Test for fenced code blocks with language tags
+%
+%   tf = containsCode(xml) returns true if the XML document xml contains
+%   a "code" element with a "pre" parent and a class token that starts
+%   with "language-" followed by a nonempty tag.
 
-hasTaggedCode = false;
-hasMatlab = false;
+tf = false;
 codes = xml.getElementsByTagName( "code" );
 for ii = 1:codes.Length
     code = codes.node( ii );
@@ -301,33 +281,21 @@ for ii = 1:codes.Length
     if pre.getNodeName() ~= "pre" || ~code.hasAttribute( "class" )
         continue
     end
-    tag = regexp( code.getAttribute( "class" ), '(?:^|\s)language-(\S+)', 'tokens', 'once' );
-    if ~isempty( tag )
-        hasTaggedCode = true;
-        if strcmpi( tag{1}, "matlab" )
-            hasMatlab = true;
-            return
-        end
+    if ~isempty( regexp( code.getAttribute( "class" ), '(?:^|\s)language-\S+', 'once' ) )
+        tf = true;
+        return
     end
 end
 
-end % highlightLanguages
+end % containsCode
 
-function names = resourceNames( files )
-%resourceNames  Get the names of assets copied directly into resources
-
-[~, stems, extensions] = fileparts( files );
-names = stems + extensions;
-
-end % resourceNames
-
-function doc = convert( xml, rRez, rCss, rJs, cssMedia )
+function doc = convert( xml, rRez, fCss, mCss, fJs )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%   doc = convert(xml,res,css,js,media) assembles an HTML document from xml.
-%   css and js are paths relative to the resources folder, whose path
-%   relative to the Markdown document is res. media contains the CSS
-%   media queries, using an empty string for a stylesheet without one.
+%   doc = convert(xml,res,css,m,js) assembles an HTML document from xml.
+%   css and js are source paths to the resources copied to res, the path to
+%   the resources folder relative to the Markdown document. m contains the
+%   CSS media queries, with empty strings for stylesheets without a query.
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )
@@ -365,13 +333,15 @@ if h1.Length > 0
 end
 
 % Add stylesheets
-for ii = 1:numel( rCss )
-    href = strrep( fullfile( rRez, rCss(ii) ), filesep, "/" );
+[~, nCss, eCss] = fileparts( fCss );
+for ii = 1:numel( fCss )
+    rCss = fullfile( rRez, nCss(ii) + eCss(ii) );
+    rCss = strrep( rCss, filesep, "/" );
     link = createElement( doc, "link" );
     link.setAttribute( "rel", "stylesheet" );
-    link.setAttribute( "href", href );
-    if cssMedia(ii) ~= ""
-        link.setAttribute( "media", cssMedia(ii) );
+    link.setAttribute( "href", rCss );
+    if mCss(ii) ~= ""
+        link.setAttribute( "media", mCss(ii) );
     end
     appendChild( head, link );
 end
@@ -402,10 +372,12 @@ for ii = 1:numel( anchors )
 end
 
 % Add scripts
-for ii = 1:numel( rJs )
-    src = strrep( fullfile( rRez, rJs(ii) ), filesep, "/" );
+[~, nJs, eJs] = fileparts( fJs );
+for ii = 1:numel( fJs )
+    rJs = fullfile( rRez, nJs(ii) + eJs(ii) );
+    rJs = strrep( rJs, filesep, "/" );
     script = createElement( doc, "script" );
-    script.setAttribute( "src", src );
+    script.setAttribute( "src", rJs );
     script.TextContent = "//"; % comment, not empty
     appendChild( body, script );
 end
