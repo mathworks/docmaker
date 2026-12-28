@@ -20,7 +20,7 @@ Explicit paths accept `.md` extensions in any case. Wildcards follow the filesys
 
 `plan("doc") = DocMakerTask(...,"MathMode",m)` selects how mathematical expressions in Markdown are handled. `MathMode="off"` (default) treats them as ordinary Markdown, `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes math and typesets it with KaTeX. Specify inline math between single dollar symbols (`$`), and display math between double dollar symbols (`$$`).
 
-`plan("doc") = DocMakerTask(...,"Syntax",sh)` controls syntax highlighting. `Syntax="on"` (default) highlights tagged code fences with a supported grammar. `Syntax="off"` displays plain code. The task executes MATLAB examples in either mode.
+`plan("doc") = DocMakerTask(...,"Syntax",sh)` controls syntax highlighting. `Syntax="on"` highlights fenced code according to the language tag (default). `Syntax="off"` displays plain code.
 
 `plan("doc") = DocMakerTask(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all blocks in a document are run in a single batch. With `Level=n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With `Level=7`, each block is run as a separate batch.
 
@@ -37,7 +37,7 @@ Explicit paths accept `.md` extensions in any case. Wildcards follow the filesys
 | `js`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
 | `r`:arrow_right: | root folder, as an absolute or relative path; default is the lowest common ancestor of `md` | string | |
 | `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
-| `sh`:arrow_right: | syntax highlighting (`on`, default, or `off`) | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
+| `sh`:arrow_right: | syntax highlighting: `on` or `off`; default is `on` | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
 | `n`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
 | `s`:arrow_right: | default figure size, in default figure `Units` | double | |
 | `f`:arrow_right: | figure theme: `none`, `light`, `dark`, or `auto`; default is `none` | string or `GraphicsTheme` | |

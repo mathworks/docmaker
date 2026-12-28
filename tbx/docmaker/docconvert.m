@@ -22,9 +22,9 @@ function varargout = docconvert( md, options )
 %   KaTeX in the generated HTML, using local scripts, stylesheets, and
 %   fonts.
 %
-%   DOCCONVERT(...,Syntax=sh) controls syntax highlighting. Specify
-%   "on" (default) to highlight tagged code or "off" to display plain
-%   code.
+%   docconvert(...,"Syntax",sh) controls syntax highlighting. "on"
+%   (default) highlights fenced code according to its language tag.
+%   "off" displays plain code.
 %
 %   docconvert(...,"Stylesheets",css) includes the stylesheet(s) css.
 %

@@ -59,7 +59,7 @@ buildtool clean
 buildtool test
 ```
 
-### Math rendering
+### Browser rendering
 
 Process the [math playground](demo/math.md) with `docconvert` using each `MathMode` value and open the results in a browser. The following command generates the typeset version.
 

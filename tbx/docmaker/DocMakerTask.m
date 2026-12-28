@@ -14,8 +14,7 @@ classdef DocMakerTask < matlab.buildtool.Task
     %
     %   t = DocMakerTask(...,"MathMode",m) sets how Markdown math is handled.
     %
-    %   T = DocMakerTask(...,Syntax=sh) controls syntax highlighting.
-    %   Specify "on" (default) or "off".
+    %   t = DocMakerTask(...,"Syntax",sh) controls syntax highlighting.
     %
     %   t = DocMakerTask(...,"Stylesheets",css) includes the stylesheet(s) css.
     %

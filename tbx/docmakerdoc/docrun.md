@@ -92,7 +92,7 @@ plot(x,sin(x))
 ```
 ````
 
-These blocks are rendered with MATLAB syntax highlighting:
+These blocks are rendered with MATLAB syntax highlighting (provided `Syntax="on"`):
 
 ```matlab
 x = 0:0.1:10;
