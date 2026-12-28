@@ -59,7 +59,7 @@ buildtool clean
 buildtool test
 ```
 
-### Browser rendering
+### Math rendering
 
 Process the [math playground](demo/math.md) with `docconvert` using each `MathMode` value and open the results in a browser. The following command generates the typeset version.
 
@@ -69,10 +69,20 @@ docconvert("demo/math.md","MathMode","typeset")
 
 Check the results against the documented expectations and verify that the local resources load with network access disabled.
 
-The JavaScript tests exercise the bundled KaTeX and highlight.js adapters. Run them from the repository root, separately from the MATLAB tests, with [Node.js](https://nodejs.org/en/download) 20 or later. The suite uses the dependencies included in the checkout.
+Run the KaTeX tests from the repository root with Node.js 20 or later. [Node.js downloads](https://nodejs.org/en/download)
 
 ```sh
-node --test tests/katex-render.test.cjs tests/highlight-render.test.cjs
+node --test tests/katex-render.test.cjs
+```
+
+### Code rendering
+
+Convert the elements demo with highlighting enabled, then open the HTML with network access disabled. Check MATLAB token colours in the light and dark themes. Repeat with `Syntax="off"` and check that the code displays as plain text. [Elements demo](demo/elements.md)
+
+Run the highlight.js tests from the repository root with Node.js 20 or later.
+
+```sh
+node --test tests/highlight-render.test.cjs
 ```
 
 ## CI and releases
