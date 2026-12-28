@@ -7,6 +7,12 @@ classdef tdocconvert < matlab.unittest.TestCase
         Folder (1,1) string
     end
 
+    properties ( Constant, Access = private )
+        BaseCss = ["github-markdown.css", "matlaby.css", "copycode.css"]
+        HighlightCss = ["github.min.css", "github-dark.min.css"]
+        HighlightJs = ["highlight.min.js", "matlab.min.js", "highlight-render.js"]
+    end
+
     methods ( TestMethodSetup )
         function applyFolderFixture( testCase )
             fixture = testCase.applyFixture( ...
@@ -183,9 +189,9 @@ classdef tdocconvert < matlab.unittest.TestCase
             top = fileread( pages(2) );
             upper = fileread( pages(3) );
             nested = fileread( pages(4) );
-            baseCss = ["github-markdown.css", "matlaby.css", "copycode.css"];
-            highlightCss = ["github.min.css", "github-dark.min.css"];
-            highlightJs = ["highlight.min.js", "matlab.min.js", "highlight-render.js"];
+            baseCss = testCase.BaseCss;
+            highlightCss = testCase.HighlightCss;
+            highlightJs = testCase.HighlightJs;
             rootCss = "resources/" + [baseCss, highlightCss, "custom.css"];
             rootJs = "resources/" + ["copycode.js", highlightJs];
 
@@ -213,8 +219,9 @@ classdef tdocconvert < matlab.unittest.TestCase
 
             [page, resources] = docconvert( md );
 
-            testCase.verifyFalse( isfile( fullfile( resources, "highlight-render.js" ) ) )
-            testCase.verifyFalse( contains( fileread( page ), "resources/highlight-render.js" ) )
+            testCase.verifyPageAssets( fileread( page ), ...
+                "resources/" + testCase.BaseCss, "resources/copycode.js" )
+            testCase.verifyNoHighlightFiles( resources )
         end % tHighlightingAssetsAbsentForUntaggedCode
 
         function tSyntaxOffOmitsHighlightAssets( testCase )
@@ -224,10 +231,11 @@ classdef tdocconvert < matlab.unittest.TestCase
             [page, resources] = docconvert( md, "Syntax", "off", "MathMode", "typeset" );
 
             html = fileread( page );
-            testCase.verifyFalse( contains( html, "resources/highlight-render.js" ) )
-            testCase.verifyFalse( isfile( fullfile( resources, "highlight-render.js" ) ) )
+            testCase.verifyPageAssets( html, ...
+                "resources/" + [testCase.BaseCss, "katex.min.css"], ...
+                "resources/" + ["copycode.js", "katex.min.js", "katex-render.js"] )
+            testCase.verifyNoHighlightFiles( resources )
             testCase.verifySubstring( html, 'class="language-matlab">disp(1)</code>' )
-            testCase.verifySubstring( html, "resources/katex-render.js" )
         end % tSyntaxOffOmitsHighlightAssets
 
         function tHighlightingPreservesDocrunSuppression( testCase )
@@ -750,6 +758,11 @@ classdef tdocconvert < matlab.unittest.TestCase
                 ["katex.min.js", "katex-render.js", "katex.min.css", "katex.rights"] ) ) ) )
             testCase.verifyFalse( isfolder( fullfile( resources, "fonts" ) ) )
         end
+
+        function verifyNoHighlightFiles( testCase, resources )
+            files = [testCase.HighlightCss, testCase.HighlightJs, "highlightjs.rights"];
+            testCase.verifyEmpty( files(isfile( fullfile( resources, files ) )) )
+        end % verifyNoHighlightFiles
 
         function verifyPageAssets( testCase, html, css, js )
             doc = testCase.parseHtml( html );
