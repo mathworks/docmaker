@@ -370,8 +370,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
             % Give the nested guide a MATLAB example that produces output
             [root, md] = createNestedDocs( testCase );
-            writeText( md, join( ["# Nested guide", "", ...
-                "```matlab", "disp(91725)", "```", ""], newline ) );
+            fence = ["```matlab", "disp(91725)", "```", ""];
+            writeText( md, join( ["# Nested guide", "", fence], newline ) );
             testCase.applyFixture( matlab.unittest.fixtures.PathFixture( root ) );
 
             % Stub the search indexer for incremental build checks
@@ -466,12 +466,15 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             html = fileread( task.HTMLFiles.paths() );
-            testCase.verifyFalse( contains( html, "resources/highlight-render.js" ) )
+            highlightFiles = ["github.min.css", "github-dark.min.css", ...
+                "highlight.min.js", "matlab.min.js", "highlight-render.js"];
+            testCase.verifyFalse( contains( html, highlightFiles ), ...
+                'Syntax="off" must omit all highlighting links.' )
             testCase.verifyNotEmpty( regexp( html, ...
                 'highlight-output-matlab"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
 
-            % Change only the Markdown and rebuild with the same options
-            writeText( md, "# Updated guide" + newline );
+            % Edit the heading and preserve the fence for the clean rebuild
+            writeText( md, join( ["# Updated guide", "", fence], newline ) );
             plan = matlab.buildtool.Plan.load( buildFile );
             plan("doc").Theme = "dark";
             plan("doc").Syntax = "off";
@@ -493,12 +496,14 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyTrue( isfile( style ) )
             testCase.verifyTrue( isfile( script ) )
 
-            % Rebuild with the default options after cleaning
+            % Rebuild with the defaults and check that highlighting returns
             plan = matlab.buildtool.Plan.load( buildFile );
             result = run( plan, "doc" );
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             verifyGeneratedOutputs( testCase, task )
+            testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
+                "../resources/highlight-render.js" )
 
         end % tIncrementalBuildAndCleanUseDeclaredOutputs
 
