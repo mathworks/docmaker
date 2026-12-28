@@ -199,21 +199,13 @@ classdef tdocconvert < matlab.unittest.TestCase
                 "../resources/" + [baseCss, "katex.min.css", highlightCss, "custom.css"], ...
                 "../resources/" + ["copycode.js", "katex.min.js", "katex-render.js", highlightJs] )
 
-            testCase.verifyTrue( all( isfile( fullfile( resources, ...
-                ["highlight.min.js", "matlab.min.js", "highlight-render.js", "highlightjs.rights"] ) ) ) )
+            highlightFiles = [highlightCss, highlightJs, "highlightjs.rights"];
+            testCase.verifyTrue( all( isfile( fullfile( resources, highlightFiles ) ) ) )
             testCase.verifyFalse( isfolder( fullfile( resources, "highlightjs" ) ) )
             testCase.verifyEqual( count( log, fullfile( resources, "highlight.min.js" ) ), 1 )
             testCase.verifyEqual( count( log, fullfile( resources, "matlab.min.js" ) ), 1 )
             testCase.verifyEqual( string( fileread( fullfile( resources, "custom.css" ) ) ), ...
                 "/* Custom style */" )
-            testCase.verifyLessThan( strfind( nested, "resources/katex-render.js" ), ...
-                strfind( nested, "resources/highlight.min.js" ) )
-            testCase.verifyLessThan( strfind( nested, "resources/highlight.min.js" ), ...
-                strfind( nested, "resources/matlab.min.js" ) )
-            testCase.verifyLessThan( strfind( nested, "resources/matlab.min.js" ), ...
-                strfind( nested, "resources/highlight-render.js" ) )
-            testCase.verifyLessThan( strfind( nested, "resources/github.min.css" ), ...
-                strfind( nested, "resources/custom.css" ) )
         end % tHighlightingLinksAssetsByPage
 
         function tHighlightingAssetsAbsentForUntaggedCode( testCase )
@@ -767,8 +759,8 @@ classdef tdocconvert < matlab.unittest.TestCase
             href = arrayfun( @(link) string( link.getAttribute( "href" ) ), links(isStylesheet) );
             scripts = docmaker.list2array( doc.getElementsByTagName( "script" ) );
             src = arrayfun( @(script) string( script.getAttribute( "src" ) ), scripts );
-            testCase.verifyEqual( sort( href ).', sort( css ) )
-            testCase.verifyEqual( sort( src ).', sort( js ) )
+            testCase.verifyEqual( href.', css )
+            testCase.verifyEqual( src.', js )
         end % verifyPageAssets
 
         function doc = parseHtml( ~, html )
