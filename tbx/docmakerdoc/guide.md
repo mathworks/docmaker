@@ -2,8 +2,9 @@
 
 * [Build automation](automation.md) :factory: - automate documentation generation
 * [Markdown conversion](conversion.md) :arrow_right: - convert Markdown to HTML
-* [Math support](math.md) :1234: - write and typeset mathematical expressions
 * [Emoji support](emoji.md) :smile: - add emoji using Markdown shortcodes
+* [Math support](math.md) :1234: - write and typeset mathematical expressions
+* [Syntax highlighting](syntax.md) :art: - highlight code from different languages
 
 ___
 

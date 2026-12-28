@@ -2,11 +2,11 @@
 
 DocMaker extends Markdown with support for mathematical expressions.
 
-## MathMode
+## Options
 
 The `MathMode` option in `docconvert` and `DocMakerTask` controls whether math syntax is recognized and how recognized math is presented:
 
-| MathMode | Behavior |
+| Value | Behavior |
 | --- | --- |
 | `off` (default) | Treats math as ordinary Markdown without math recognition. Math notation can be interpreted as Markdown formatting. |
 | `plain` | Recognizes math and displays formula source as visible text without typesetting. Dollar and backtick delimiters remain visible; math fences become `$$` delimiters. |
@@ -155,4 +155,4 @@ With `MathMode="typeset"`, cmark-gfm emits structured `span.math` elements for K
 
 ___
 
-[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [syntax](syntax.md) :art: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
