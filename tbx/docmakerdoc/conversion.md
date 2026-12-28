@@ -4,15 +4,19 @@ DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdo
 
 The bundled converter supports GitHub-Flavored Markdown tables, strikethrough, autolinks, and task lists.
 
-Version 0.9.0 replaces hosted GitHub and GitLab Markdown conversion; their authentication and hostname settings no longer apply. For math, use [`MathMode`](docconvert.md) instead of `Interpreter`.
+From version 0.9.0, support for hosted GitHub and GitLab Markdown converters is discontinued, so their authentication and hostname settings no longer apply.
 
-## Math extension
+## Emoji support
 
-DocMaker recognizes math via a custom cmark-gfm extension based on the behavior of [`tex_math_dollars`](https://pandoc.org/MANUAL.html#extension-tex_math_dollars). See [Math support](math.md) for supported syntax, output options, and examples.
+DocMaker extends Markdown with support for emoji shortcodes, based on the [gemoji](https://github.com/github/gemoji) database. See [Emoji support](emoji.md) for examples.
 
-## Emoji extension
+## Math support
 
-DocMaker recognizes emoji shortcodes via a custom cmark-gfm extension based on the [gemoji](https://github.com/github/gemoji) database. See [Emoji support](emoji.md) for supported syntax and examples.
+DocMaker extends Markdown with support for mathematical expressions, based on the [`tex_math_dollars`](https://pandoc.org/MANUAL.html#extension-tex_math_dollars) convention. See [Math support](math.md) for syntax, options, and examples.
+
+## Syntax highlighting
+
+DocMaker adds language-specific syntax highlighting to code blocks. See [Syntax highlighting](syntax.md) for syntax, language support, options, and examples.
 
 ___
 

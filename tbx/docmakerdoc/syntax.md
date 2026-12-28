@@ -1,6 +1,6 @@
 # Syntax highlighting :art:
 
-DocMaker adds language-specific syntax highlighting to fenced code blocks in generated HTML.
+DocMaker adds language-specific syntax highlighting to code blocks.
 
 ## Options
 

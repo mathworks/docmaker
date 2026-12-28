@@ -2,7 +2,7 @@
 
 DocMaker extends Markdown with support for emoji shortcodes.
 
-Use emoji shortcodes such as `:smile:` to include emoji in Markdown text. DocMaker recognizes them through its [cmark-gfm extension](conversion.md#emoji-extension) using the bundled gemoji database.
+Use emoji shortcodes such as `:smile:` to include emoji in Markdown text. DocMaker recognizes them through its [cmark-gfm extension](conversion.md) using the bundled gemoji database.
 
 | Markdown | Output |
 | --- | --- |
