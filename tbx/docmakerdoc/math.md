@@ -128,11 +128,35 @@ Inside table cells, escape pipe characters as `\|`. The backslash stays in the L
 
 ## HTML generation and rendering
 
-With `MathMode="typeset"`, DocMaker emits `<span class="math" data-math-style="inline">...</span>` for inline math and `<span class="math" data-math-style="display">...</span>` for display math. Each span contains the formula with its math delimiters and Markdown container prefixes removed. A fenced `math` block wraps its display span in `<p>...</p>`. KaTeX then typesets the expressions in the browser.
+With `MathMode="typeset"`, an inline expression such as `$...$` produces
 
-With `MathMode="plain"`, DocMaker emits recognized math as literal text in the HTML. For example, `Inline: $x+1$.` becomes `<p>Inline: $x+1$.</p>`. Dollar and backtick delimiters remain visible. A fenced `math` block becomes a paragraph with the formula between `$$` delimiters.
+```html
+<span class="math" data-math-style="inline">...</span>
+```
 
-With `MathMode="off"`, DocMaker parses math-like text as ordinary Markdown. This can lead to unexpected results. For example, Markdown treats the asterisks in `$x*y*z$` as emphasis markers, so DocMaker emits `<p>$x<em>y</em>z$</p>`, which the browser renders as \$x*y*z\$. Fenced `math` blocks render as code blocks.
+A display expression such as `$$...$$` produces
+
+```html
+<span class="math" data-math-style="display">...</span>
+```
+
+Each span contains the formula with its math delimiters and Markdown container prefixes removed. A fenced `math` block wraps its display span in a `<p>` element. KaTeX then typesets the expressions in the browser.
+
+With `MathMode="plain"`, DocMaker emits recognized math as literal text in the HTML. Dollar and backtick delimiters remain visible. For example, `Inline: $x+1$.` produces
+
+```html
+<p>Inline: $x+1$.</p>
+```
+
+A fenced `math` block becomes a paragraph with the formula between `$$` delimiters.
+
+With `MathMode="off"`, DocMaker parses math-like text as ordinary Markdown. This can lead to unexpected results. For example, Markdown treats the asterisks in `$x*y*z$` as emphasis markers.
+
+```html
+<p>$x<em>y</em>z$</p>
+```
+
+The browser renders this as \$x*y*z\$. Fenced `math` blocks render as code blocks.
 
 Typesetting works offline because DocMaker copies the KaTeX scripts, stylesheet, and fonts to the output `resources` folder.
 
