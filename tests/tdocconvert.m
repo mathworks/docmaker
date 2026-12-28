@@ -181,14 +181,24 @@ classdef tdocconvert < matlab.unittest.TestCase
 
             plain = fileread( pages(1) );
             top = fileread( pages(2) );
+            upper = fileread( pages(3) );
             nested = fileread( pages(4) );
-            testCase.verifyFalse( contains( plain, "resources/highlight-render.js" ) )
+            baseCss = ["github-markdown.css", "matlaby.css", "copycode.css"];
+            highlightCss = ["github.min.css", "github-dark.min.css"];
+            highlightJs = ["highlight.min.js", "matlab.min.js", "highlight-render.js"];
+            rootCss = "resources/" + [baseCss, highlightCss, "custom.css"];
+            rootJs = "resources/" + ["copycode.js", highlightJs];
+
             testCase.verifySubstring( top, 'class="language-md"' )
-            testCase.verifySubstring( top, 'src="resources/highlight.min.js"' )
-            testCase.verifySubstring( top, 'src="resources/matlab.min.js"' )
-            testCase.verifySubstring( fileread( pages(3) ), 'src="resources/matlab.min.js"' )
-            testCase.verifySubstring( nested, 'href="../resources/github.min.css"' )
-            testCase.verifySubstring( nested, 'src="../resources/highlight-render.js"' )
+            testCase.verifySubstring( upper, 'class="language-MATLAB"' )
+            testCase.verifyPageAssets( plain, ...
+                "resources/" + [baseCss, "custom.css"], "resources/copycode.js" )
+            testCase.verifyPageAssets( top, rootCss, rootJs )
+            testCase.verifyPageAssets( upper, rootCss, rootJs )
+            testCase.verifyPageAssets( nested, ...
+                "../resources/" + [baseCss, "katex.min.css", highlightCss, "custom.css"], ...
+                "../resources/" + ["copycode.js", "katex.min.js", "katex-render.js", highlightJs] )
+
             testCase.verifyTrue( all( isfile( fullfile( resources, ...
                 ["highlight.min.js", "matlab.min.js", "highlight-render.js", "highlightjs.rights"] ) ) ) )
             testCase.verifyFalse( isfolder( fullfile( resources, "highlightjs" ) ) )
@@ -748,6 +758,18 @@ classdef tdocconvert < matlab.unittest.TestCase
                 ["katex.min.js", "katex-render.js", "katex.min.css", "katex.rights"] ) ) ) )
             testCase.verifyFalse( isfolder( fullfile( resources, "fonts" ) ) )
         end
+
+        function verifyPageAssets( testCase, html, css, js )
+            doc = testCase.parseHtml( html );
+            links = docmaker.list2array( doc.getElementsByTagName( "link" ) );
+            isStylesheet = arrayfun( ...
+                @(link) string( link.getAttribute( "rel" ) ) == "stylesheet", links );
+            href = arrayfun( @(link) string( link.getAttribute( "href" ) ), links(isStylesheet) );
+            scripts = docmaker.list2array( doc.getElementsByTagName( "script" ) );
+            src = arrayfun( @(script) string( script.getAttribute( "src" ) ), scripts );
+            testCase.verifyEqual( sort( href ).', sort( css ) )
+            testCase.verifyEqual( sort( src ).', sort( js ) )
+        end % verifyPageAssets
 
         function doc = parseHtml( ~, html )
             parser = matlab.io.xml.dom.Parser();
