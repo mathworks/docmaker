@@ -31,7 +31,7 @@ function render(codes, scripts = [runtime, grammar]) {
     }
 }
 
-function assertHighlighted(code, tokens) {
+function assertHighlighted(code, source, tokens) {
     for (const token of tokens) {
         assert.ok(code.innerHTML.includes(`class="hljs-${token}"`), token);
     }
@@ -39,7 +39,7 @@ function assertHighlighted(code, tokens) {
     const entities = {amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'"};
     const text = code.innerHTML.replace(/<\/?span\b[^>]*>/g, '')
         .replace(/&(amp|lt|gt|quot|#x27);/g, (_, entity) => entities[entity]);
-    assert.equal(text, code.textContent);
+    assert.equal(text, source);
 }
 
 test('MATLAB tokens preserve the source text and escape HTML', () => {
@@ -47,7 +47,7 @@ test('MATLAB tokens preserve the source text and escape HTML', () => {
     const code = codeBlock('matlab', source);
     render([code]);
 
-    assertHighlighted(code, ['keyword', 'comment', 'string', 'number']);
+    assertHighlighted(code, source, ['keyword', 'comment', 'string', 'number']);
 });
 
 for (const tag of ['markdown', 'md']) {
@@ -57,7 +57,7 @@ for (const tag of ['markdown', 'md']) {
         const matlab = codeBlock('matlab', 'if x > 1', 'if x &gt; 1');
         render([matlab, code], [runtime]);
 
-        assertHighlighted(code, ['section', 'strong', 'emphasis', 'link']);
+        assertHighlighted(code, source, ['section', 'strong', 'emphasis', 'link']);
         assert.equal(matlab.innerHTML, 'if x &gt; 1');
     });
 }
@@ -67,7 +67,7 @@ test('CSS tokens render with the base runtime and preserve the source text', () 
     const code = codeBlock('css', source);
     render([code], [runtime]);
 
-    assertHighlighted(code, ['comment', 'selector-class', 'attribute', 'number', 'string']);
+    assertHighlighted(code, source, ['comment', 'selector-class', 'attribute', 'number', 'string']);
 });
 
 test('registered aliases highlight alongside plain untagged and unknown code', () => {
@@ -77,7 +77,7 @@ test('registered aliases highlight alongside plain untagged and unknown code', (
     const unknown = codeBlock('not-a-language', source, source);
     render([python, untagged, unknown], [runtime]);
 
-    assertHighlighted(python, ['keyword', 'string']);
+    assertHighlighted(python, source, ['keyword', 'string']);
     assert.equal(untagged.innerHTML, source);
     assert.equal(unknown.innerHTML, source);
 });
