@@ -89,19 +89,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: >-
-          ${{ fromJSON(format('[{0},{1}{2}]',
-            '{"platform":"windows","runner":"windows-latest","release":"latest","extension":"mexw64","architecture":"skip"}',
-            '{"platform":"macos-arm64","runner":"macos-15","release":"latest","extension":"mexmaca64","architecture":"arm64"}',
-            github.event_name == 'workflow_dispatch' &&
-            ',{"platform":"macos-intel","runner":"macos-15-intel","release":"R2025b","extension":"mexmaci64","architecture":"x86_64"}' || ''
-          )) }}
+        include:
+          - platform: windows
+            runner: windows-latest
+            release: latest
+            extension: mexw64
+            architecture: skip
+          - platform: macos-arm64
+            runner: macos-15
+            release: latest
+            extension: mexmaca64
+            architecture: arm64
     uses: ./.github/workflows/build-mex.yml
     with:
       runner: ${{ matrix.runner }}
       release: ${{ matrix.release }}
       mex_extension: ${{ matrix.extension }}
       architecture: ${{ matrix.architecture }}
+      run_tests: true
+
+  test-macos-intel:
+    name: MATLAB tests (macos-intel, R2025b)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'test-full' }}
+    uses: ./.github/workflows/build-mex.yml
+    with:
+      runner: macos-15-intel
+      release: R2025b
+      mex_extension: mexmaci64
+      architecture: x86_64
       run_tests: true
 
   test-linux-releases:
