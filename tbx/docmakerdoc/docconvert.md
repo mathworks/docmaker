@@ -14,7 +14,7 @@ Explicit paths accept `.md` extensions in any case. Wildcards follow the filesys
 
 `docconvert(...,"Theme",t)` sets the theme `t`. `Theme="light"` and `Theme="dark"` select a fixed theme; `Theme="auto"` selects a responsive theme (default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
-`docconvert(...,"MathMode",m)` selects how mathematical expressions in Markdown are handled. `MathMode="off"` (default) treats them as ordinary Markdown, `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes math and typesets it with KaTeX. Use single dollar signs `$...$` for inline math, and double dollar signs `$$...$$` for display math.
+`docconvert(...,"MathMode",m)` controls how Markdown math is handled. `MathMode="off"` (default) treats math as ordinary Markdown. `MathMode="plain"` displays recognized math as source text, and `MathMode="typeset"` typesets recognized math with KaTeX. See [Math support](math.md) for syntax, options, and examples.
 
 `docconvert(...,"Syntax",sh)` controls syntax highlighting. `Syntax="on"` highlights fenced code according to the language tag (default). `Syntax="off"` displays plain code.
 
@@ -37,30 +37,6 @@ Stylesheet and script paths can include wildcards. Patterns with no matches cont
 | `js`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
 | :arrow_right:`html` | HTML document(s) created, as absolute path(s) | string(s) | |
 | :arrow_right:`res` | resources folder created, as an absolute path | string | |
-
-## Math
-
-The cmark-gfm converter recognizes math natively when `MathMode="plain"` or `MathMode="typeset"`. Markdown emphasis, links, and emoji are not interpreted inside a recognized expression. `MathMode="off"` disables recognition for that conversion.
-
-Inline math uses `$...$`: there must be no whitespace immediately after the opening dollar or immediately before the closing dollar, and the closing dollar must not be followed by a digit. This keeps prices such as `$20,000 and $30,000` as ordinary text. Use `\$` for a literal dollar. The cmark-gfm converter outputs escaped dollars as `$` in both plain and typeset modes.
-
-`typeset` typesets recognized math spans with [KaTeX](https://katex.org/). The scripts, stylesheet, fonts, and license are copied into the output resources folder, so typesetting works offline. KaTeX typesets only recognized expressions; it does not scan ordinary prose for dollar delimiters.
-
-Display math uses `$$...$$` within prose, or `$$` on separate delimiter-only lines. Dedicated display blocks preserve their contents as LaTeX even when lines resemble Markdown headings or lists. They require nonblank content, a closing delimiter, and no blank line inside. Invalid blocks fall back to ordinary Markdown.
-
-Fenced blocks labeled `math` are also display math. Backtick and tilde fences, including fences longer than three characters, follow normal Markdown fence rules. Blank lines are allowed, and an unclosed fence extends to the end of its container. With `MathMode="plain"`, DocMaker displays the formula source with `$$` delimiters instead of fences. Fence indentation and Markdown container prefixes are removed, and line endings are normalized to LF. Ordinary code spans and code blocks remain code.
-
-GitLab-style backtick math uses ``$`...`$`` for inline expressions and ``$$`...`$$`` for display expressions. The enclosing backtick pair protects internal dollar signs, and the inline form permits a digit after its closing delimiter. Inline contents must be nonempty; whitespace-only contents are allowed. Both forms preserve formula whitespace and line breaks, but cannot cross blank lines or Markdown container boundaries. One outer backtick pair is syntax; additional backticks remain formula text. Plain mode preserves the delimiters; typeset mode passes delimiter-free source to KaTeX.
-
-```text
-Inline: $x_i + y_j$
-
-$$
-\frac{a_i}{b_j} = c
-$$
-```
-
-Math source retains whitespace and line breaks, with line endings normalized to LF by the cmark-gfm converter. Inside table cells, escape pipe characters as `\|`; the cmark-gfm math extension preserves that backslash as part of the LaTeX source. Backticks inside ordinary dollar math remain literal source unless they form the enclosing backtick pair described above. The `\(...\)` and `\[...\]` delimiters are not recognized.
 
 ## Examples
 
@@ -105,6 +81,16 @@ docconvert("mickey/pluto.md","Scripts","morty/ferdie.js")
 copies the script `morty/ferdie.js` to the `resources` folder and includes a `<script>` in the HTML `<body>`. :test_tube:
 
 ## Details
+
+### Markdown support
+
+DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdown to HTML. cmark-gfm is GitHub's fork of cmark, a CommonMark parsing and rendering library and program in C. The converter is bundled with the toolbox, works offline, and runs on all supported MATLAB platforms (Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS).
+
+The bundled converter supports GitHub-Flavored Markdown tables, strikethrough, autolinks, and task lists.
+
+From version 0.9.0, support for hosted GitHub and GitLab Markdown converters is discontinued, so their authentication and hostname settings no longer apply.
+
+See [Emoji support](emoji.md) for shortcode examples, [Math support](math.md) for mathematical syntax and options, and [Syntax highlighting](syntax.md) for languages, options, and examples.
 
 ### Unclosed code fences
 

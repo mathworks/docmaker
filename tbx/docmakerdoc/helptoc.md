@@ -11,7 +11,6 @@
     * [docmaker.Workspace](workspace.md)
   * [User guide](guide.md)
     * [Build automation](automation.md)
-    * [Markdown conversion](conversion.md)
     * [Emoji support](emoji.md)
     * [Math support](math.md)
     * [Syntax highlighting](syntax.md)
