@@ -72,7 +72,7 @@ plot(x,sin(x))
 
 To make a code block display only, add trailing whitespace to its last line of code.
 
-[`docconvert`](docconvert.md) wraps MATLAB code blocks in a `<div>` with the class `highlight-source-matlab`. `docrun` uses that class to identify MATLAB code even when `docconvert` ran with `Syntax="off"`. See [Syntax highlighting](syntax.md) for how the code is displayed.
+[`docconvert`](docconvert.md) wraps each MATLAB code block in a `<div>` with class `highlight-source-matlab`.
 
 ### Executing MATLAB code
 
@@ -80,7 +80,7 @@ To make a code block display only, add trailing whitespace to its last line of c
 
 `docrun` evaluates each code block in turn in a MATLAB [workspace](workspace.md) private to the batch. Variables created in earlier blocks are available to later blocks in the same batch.
 
-If an error occurs in one block then `docrun` rethrows the error as a warning (identifier `docmaker:OperationFailed`) and moves on to the next block. However, it is likely that an error in an earlier block will lead to further errors in later blocks.
+If an error occurs in a block, `docrun` issues a warning with identifier `docmaker:OperationFailed` and continues with the next block.
 
 ### Inserting MATLAB output
 
@@ -101,13 +101,13 @@ f = figure();
 peaks
 ```
 
-Error messages are also inserted, with the offending statement indicated.
+Error messages are also inserted after the corresponding block.
 
 ```matlab
 m = magick(4)
 ```
 
-`docrun` inserts MATLAB outputs into HTML documents in `<div>`s with `class` `highlight-output-matlab`. Previous outputs are removed.
+`docrun` inserts MATLAB output in a `<div>` with class `highlight-output-matlab`. Previous outputs are removed.
 
 ### Display scaling
 
