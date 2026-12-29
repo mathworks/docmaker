@@ -100,7 +100,7 @@ function checkTask( c )
 p = currentProject();
 
 % Check code
-% Analyze project MATLAB files, excluding scratch files and build artifacts.
+% Analyze project MATLAB files, excluding scratch files and build artifacts
 files = string( {p.Files.Path} );
 files = files( endsWith( files, ".m" ) );
 t = matlab.buildtool.tasks.CodeIssuesTask( files, ...
