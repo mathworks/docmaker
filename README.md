@@ -34,7 +34,7 @@ For development setup, build and test instructions, and contribution guidelines,
 
 ## About
 
-DocMaker is developed by [David Sampson](https://www.mathworks.com/matlabcentral/profile/authors/16247) and [Ken Deeley](https://www.mathworks.com/matlabcentral/profile/authors/2987674) from [MathWorks](https://www.mathworks.com/services/consulting.html) on [GitHub](https://github.com/mathworks/docmaker).
+DocMaker is developed by [David Sampson](https://www.mathworks.com/matlabcentral/profile/authors/16247) and [Ken Deeley](https://www.mathworks.com/matlabcentral/profile/authors/2987674) from [MathWorks](https://www.mathworks.com/services/consulting.html). The source code is available on [GitHub](https://github.com/mathworks/docmaker).
 
 DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) for Markdown conversion, [gemoji](https://github.com/github/gemoji) for emoji shortcodes, [KaTeX](https://katex.org/) for math typesetting, [highlight.js](https://highlightjs.org/) for syntax highlighting, and [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) for page styles.
 

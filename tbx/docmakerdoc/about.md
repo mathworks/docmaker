@@ -2,7 +2,11 @@
 
 ## Contributors
 
-DocMaker is developed by [David Sampson](https://www.mathworks.com/matlabcentral/profile/authors/16247) and [Ken Deeley](https://www.mathworks.com/matlabcentral/profile/authors/2987674) from [MathWorks](https://www.mathworks.com/services/consulting.html) on [GitHub](https://github.com/mathworks/docmaker).
+DocMaker is developed by [David Sampson](https://www.mathworks.com/matlabcentral/profile/authors/16247) and [Ken Deeley](https://www.mathworks.com/matlabcentral/profile/authors/2987674) from [MathWorks](https://www.mathworks.com/services/consulting.html).
+
+## Development and distribution
+
+DocMaker is developed on [GitHub](https://github.com/mathworks/docmaker) and released through [GitHub Releases](https://github.com/mathworks/docmaker/releases) and [MATLAB Central File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/183126-matlab-docmaker).
 
 ## Third-party software
 
