@@ -2,7 +2,7 @@
 
 ## Version 0.10.0
 
-* Bundled [highlight.js](https://github.com/highlightjs/highlight.js) for offline syntax highlighting
+* Bundled [highlight.js](https://github.com/highlightjs/highlight.js) for offline syntax highlighting of code blocks
 * Added `Syntax` to `docconvert` and `DocMakerTask` to control syntax highlighting
 
 ## Version 0.9.0
