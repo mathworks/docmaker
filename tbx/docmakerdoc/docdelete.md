@@ -22,25 +22,19 @@ Delete generated artifacts
 ```matlab
 docdelete("mickey/goofy") 
 ```
-deletes artifacts in the folder `mickey/goofy`. Note that this path is *relative*.
-
-```matlab
-docdelete("C:\daisy\mickey\goofy") 
-```
-also deletes artifacts, this time specified using an *absolute* path.
+deletes artifacts in the folder `mickey/goofy`.
 
 ```matlab
 docdelete("mickey/goofy","Force","on") 
 ```
 deletes all HTML files in `mickey/goofy` and its subfolders, including orphaned and separately authored files.
 
-## Details
+## What gets deleted
 
-The deletion consists of 4 steps:
-1. Delete HTML documents with matching Markdown files (or all HTML documents when `Force="on"`)
-2. Delete the resources subfolder, `resources`, containing stylesheets and scripts
-3. Delete the index files `info.xml` and `helptoc.xml`
-4. Delete the search database subfolder, `helpsearch-v4` (or similar)
+* HTML documents with matching Markdown files (all HTML documents when `Force="on"`)
+* The resources subfolder, `resources`, containing stylesheets and scripts
+* The index files `info.xml` and `helptoc.xml`
+* The search database subfolder, `helpsearch-v4` (or similar)
 
 ___
 

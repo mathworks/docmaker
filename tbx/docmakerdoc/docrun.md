@@ -24,6 +24,26 @@ Multiple documents may also be specified using `docrun(html1,html2,...)`.
 | `t`:arrow_right: | figure theme: `none`, `light`, `dark`, or `auto`; default is `none` | string or [theme](https://www.mathworks.com/help/matlab/ref/theme.html) | |
 | :arrow_right:`html` | HTML document(s) modified, as absolute path(s) | string(s) | |
 
+## Examples
+
+Run the MATLAB code in all HTML documents in `mickey` and its subfolders.
+
+```matlab
+docrun("mickey/**/*.html") 
+```
+
+Run the MATLAB code in two specified HTML documents.
+
+```matlab
+docrun(["mickey/pluto.html" "mickey/donald.html"]) 
+```
+
+Capture figures in the light theme with a 600-by-400 default figure size in the default figure `Units`. `docrun` restores the previous default figure size when it completes.
+
+```matlab
+docrun("mickey/pluto.html","Theme","light","FigureSize",[600 400]) 
+```
+
 ## Including MATLAB code
 
 Include MATLAB code in a fenced code block tagged `matlab`. `docrun` executes the code in a private [workspace](workspace.md) and inserts the textual and graphical output immediately after the block.
@@ -56,50 +76,15 @@ disp("Hello")
 
 In this example, the final line is `disp("Hello") `. The block is not executed and so there is no output.
 
-## Examples
-
-Run the MATLAB code in all HTML documents in `mickey` and its subfolders.
-
-```matlab
-docrun("mickey/**/*.html") 
-```
-
-Run the MATLAB code in two specified HTML documents.
-
-```matlab
-docrun(["mickey/pluto.html" "mickey/donald.html"]) 
-```
-
-Capture figures in the light theme with a 600-by-400 default figure size in the default figure `Units`. `docrun` restores the previous default figure size when it completes.
-
-```matlab
-docrun("mickey/pluto.html","Theme","light","FigureSize",[600 400]) 
-```
-
-## Details
-
-### Steps
-
-Each run consists of 6 steps:
-1. Note pre-existing figures
-2. Read the HTML document
-3. Remove previous MATLAB output
-4. Process each executable MATLAB block in turn
-   1. Run the code
-   2. Insert textual output
-   3. Insert graphical output
-5. Write the modified HTML document
-6. Close non-pre-existing figures
-
-### Executing MATLAB code
+## Execution and batching
 
 `docrun` runs arbitrary MATLAB code blocks in HTML documents. This is a potential vector for malicious attacks. **Only run code from people or organizations you trust.**
 
-`docrun` evaluates each code block in turn in a MATLAB [workspace](workspace.md) private to the batch. Variables created in earlier blocks are available to later blocks in the same batch.
+`docrun` evaluates executable code blocks in document order in a MATLAB [workspace](workspace.md) private to each batch. Variables created in earlier blocks are available to later blocks in the same batch. `docrun` closes figures created during the run when it starts a new batch and when the run finishes.
 
 If an error occurs in a block, `docrun` issues a warning with identifier `docmaker:OperationFailed` and continues with the next block.
 
-### Inserting MATLAB output
+## MATLAB output
 
 `docrun` captures messages to the Command Window and monitors creation of new figures and changes to existing figures.
 

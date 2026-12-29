@@ -29,7 +29,7 @@ Write documentation in Markdown using your favorite editor. Include code, images
 
 Use fenced code blocks tagged `matlab` to include MATLAB code. See [docrun](docrun.md) for examples of executable and display-only blocks.
 
-Write your table of contents in a Markdown file named `helptoc.md`. See [docindex](docindex.md) for the requirements and an example.
+Write your table of contents in a Markdown file named `helptoc.md`. See [docindex](docindex.md) for the requirements.
 
 ### Publishing documentation
 
