@@ -8,21 +8,19 @@ Convert Markdown documents to HTML
 
 Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
-Explicit paths accept `.md` extensions in any case. Wildcards follow the filesystem's case rules, so `docs/**/*.md` can miss `docs/Reference.MD` on a case-sensitive filesystem.
-
 `docconvert(...,"Root",r)` publishes to the root folder `r`, placing stylesheets and scripts in the subfolder `resources`. The root folder must be a common ancestor of the Markdown documents. If not specified, the root folder is the lowest common ancestor.
 
 `docconvert(...,"Theme",t)` sets the theme `t`. `Theme="light"` and `Theme="dark"` select a fixed theme; `Theme="auto"` selects a responsive theme (default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
-`docconvert(...,"MathMode",m)` controls how Markdown math is handled. `MathMode="off"` (default) treats math as ordinary Markdown. `MathMode="plain"` displays recognized math as source text, and `MathMode="typeset"` typesets recognized math with KaTeX. See [Math support](math.md) for syntax, options, and examples.
+`docconvert(...,"MathMode",m)` controls math recognition and rendering. See [Math support](math.md) for syntax, options, and examples.
 
-`docconvert(...,"Syntax",sh)` controls syntax highlighting. `Syntax="on"` highlights fenced code according to the language tag (default). `Syntax="off"` displays plain code.
+`docconvert(...,"Syntax",sh)` controls code syntax highlighting. See [Syntax highlighting](syntax.md) for syntax, languages, themes, options, and examples.
 
 `docconvert(...,"Stylesheets",css)` includes the stylesheet(s) `css`.
 
 `docconvert(...,"Scripts",js)` includes the script(s) `js`. Scripts are included at the end of the body in the order specified to ensure that the HTML content is loaded and rendered before the scripts run. :test_tube:
 
-Stylesheet and script paths can include wildcards. Patterns with no matches contribute no files.
+Paths can include wildcards. Patterns with no matches contribute no files. An error is raised if a literal path does not exist.
 
 `[html,res] = docconvert(...)` returns the names of the HTML document(s) `html` and the resources folder `res` created.
 
@@ -66,7 +64,7 @@ docconvert(["mickey/pluto.md" "mickey/donald.md"])
 converts *multiple* Markdown documents to HTML.
 
 ```matlab
-docconvert("mickey/goofy/*.md","Root","mickey")
+docconvert("mickey/goofy/*.md","Root","mickey") 
 ```
 sets the root folder to `mickey`, rather than the lowest common ancestor `mickey/goofy` of the Markdown documents.
 
@@ -84,21 +82,22 @@ copies the script `morty/ferdie.js` to the `resources` folder and includes a `<s
 
 ### Markdown support
 
-DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdown to HTML. cmark-gfm is GitHub's fork of cmark, a CommonMark parsing and rendering library and program in C. The converter is bundled with the toolbox, works offline, and runs on all supported MATLAB platforms (Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS).
+DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdown to HTML. cmark-gfm is GitHub's fork of cmark, a [CommonMark](https://commonmark.org/) parsing and rendering library and program in C. The converter is bundled with the toolbox, works offline, and runs on all supported MATLAB platforms (Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS).
 
 The bundled converter supports GitHub-Flavored Markdown tables, strikethrough, autolinks, and task lists.
 
+See
+* [Emoji support](emoji.md) for shortcode examples
+* [Math support](math.md) for mathematical syntax and options
+* [Syntax highlighting](syntax.md) for languages, options, and examples
+
 From version 0.9.0, support for hosted GitHub and GitLab Markdown converters is discontinued, so their authentication and hostname settings no longer apply.
 
-See [Emoji support](emoji.md) for shortcode examples, [Math support](math.md) for mathematical syntax and options, and [Syntax highlighting](syntax.md) for languages, options, and examples.
+### Warnings and errors
 
-### Unclosed code fences
+An unclosed [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) tagged `matlab` can cause [`docrun`](docrun.md) to execute text not intended as code.
 
-Conversion warns with `docmaker:UnclosedCodeFence` when a fenced code block has no closing fence. This applies to every language, including `math`, and to fences without a language name. The warning identifies the opening line and the matching fence needed to close the block. Closing fences must use the same character, contain at least as many backticks or tildes as the opening fence, and have no language name.
-
-Conversion continues with Markdown's normal behavior: an unclosed fence extends to the end of the document or its enclosing list item or blockquote. Code inside the block is preserved. Close fences explicitly to avoid accidentally including later Markdown in the code passed to `docrun`.
-
-Use `warning("off","docmaker:UnclosedCodeFence")` to suppress this warning when an unclosed fence is intentional, or `warning("error","docmaker:UnclosedCodeFence")` to stop conversion instead.
+By default, DocMaker *warns* on unclosed code fences, with identifier `docmaker:UnclosedCodeFence`. This warning applies to all fences, whether tagged or not. To *suppress* the warning, use `warning("off","docmaker:UnclosedCodeFence")`. To turn it into an *error*, use `warning("error","docmaker:UnclosedCodeFence")`.
 
 ### Steps
 
@@ -127,8 +126,6 @@ h2 {
 Since cascading stylesheets [*cascade*](https://developer.mozilla.org/en-US/docs/Web/CSS/Cascade), later styles override earlier styles.
 
 Default styling follows the HTML structure generated by cmark-gfm.
-
-With `Syntax="on"`, syntax highlighting is applied to fenced code according to the language tag. Code blocks without a language tag stay plain. Colors follow the page `Theme`.
 
 ### Postprocessing
 
