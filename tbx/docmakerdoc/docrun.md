@@ -26,45 +26,23 @@ Multiple documents may also be specified using `docrun(html1,html2,...)`.
 
 ## Examples
 
-```matlab
-docrun("mickey/pluto.html") 
-```
-processes a single HTML document `mickey/pluto.html`. Note that this path is *relative*.
-
-```matlab
-docrun("C:\daisy\mickey\pluto.html") 
-```
-also processes a single HTML document, this time specified using an *absolute* path.
-
-```matlab
-docrun("mickey/*.html") 
-```
-processes *all* HTML documents in `mickey`.
+Run the MATLAB code in all HTML documents in `mickey` and its subfolders.
 
 ```matlab
 docrun("mickey/**/*.html") 
 ```
-processes all HTML documents in `mickey` *and its subfolders*.
+
+Run the MATLAB code in two specified HTML documents.
 
 ```matlab
 docrun(["mickey/pluto.html" "mickey/donald.html"]) 
 ```
-processes *multiple* HTML documents.
+
+Capture figures in the light theme with a default figure size of 600 by 400 in the default figure units. `docrun` restores the previous default figure size when it completes.
 
 ```matlab
-docrun("mickey/pluto.html","Theme","light") 
+docrun("mickey/pluto.html","Theme","light","FigureSize",[600 400]) 
 ```
-generates output in light mode.
-
-```matlab
-docrun("mickey/pluto.html","Theme","auto") 
-```
-generates responsive output, light in light mode and dark in dark mode. With the default `Theme="none"`, `docrun` captures each figure with its existing theme.
-
-```matlab
-docrun("mickey/pluto.html","FigureSize",[600 400]) 
-```
-sets the default figure size to 600 wide by 400 high. The previous default figure size is restored when `docrun` completes.
 
 ## Details
 
@@ -83,7 +61,7 @@ Each run consists of 6 steps:
 
 ### Including MATLAB code
 
-You can include MATLAB [code blocks](https://www.markdownguide.org/extended-syntax/#fenced-code-blocks) in Markdown documents using ` ```matlab `. The raw Markdown looks like:
+Use a fenced code block tagged `matlab` to include MATLAB code in Markdown.
 
 ````
 ```matlab
@@ -92,24 +70,17 @@ plot(x,sin(x))
 ```
 ````
 
-These blocks are rendered with MATLAB syntax highlighting (provided `Syntax="on"`):
+To make a code block display only, add trailing whitespace to its last line of code.
 
-```matlab
-x = 0:0.1:10;
-plot(x,sin(x)) 
-```
-
-[`docconvert`](docconvert.md) transforms MATLAB code blocks in Markdown documents into `<div>`s with `class` `highlight-source-matlab` in HTML documents.
+[`docconvert`](docconvert.md) wraps MATLAB code blocks in a `<div>` with the class `highlight-source-matlab`. `docrun` uses that class to identify MATLAB code even when `docconvert` ran with `Syntax="off"`. See [Syntax highlighting](syntax.md) for how the code is displayed.
 
 ### Executing MATLAB code
 
 `docrun` runs arbitrary MATLAB code blocks in HTML documents. This is a potential vector for malicious attacks. **Only run code from people or organizations you trust.**
 
-`docrun` evaluates each code block in turn in a MATLAB [workspace](workspace.md) that is *private* to the document. Variables created in earlier blocks are available for use in later blocks.
+`docrun` evaluates each code block in turn in a MATLAB [workspace](workspace.md) private to the batch. Variables created in earlier blocks are available to later blocks in the same batch.
 
 If an error occurs in one block then `docrun` rethrows the error as a warning (identifier `docmaker:OperationFailed`) and moves on to the next block. However, it is likely that an error in an earlier block will lead to further errors in later blocks.
-
-If you wish to display *but not evaluate* MATLAB code, add trailing whitespace to the last line of the code block, and `docrun` will leave it be.
 
 ### Inserting MATLAB output
 
