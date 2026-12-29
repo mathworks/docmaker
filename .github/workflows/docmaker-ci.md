@@ -7,7 +7,8 @@ GitHub Actions selects tests, toolbox packaging, or a GitHub release based on th
 | Mode or event | Trigger | Work performed |
 | --- | --- | --- |
 | `test-mini` | Pull requests not targeting `master`, pushes to `master`, or manual selection | Builds and tests the Linux MEX with the latest MATLAB on Ubuntu 24.04. |
-| `test-full` | Pull requests targeting `master` or manual selection | Runs native MEX tests on all four platforms and the Linux compatibility tests. |
+| Pull request targeting `master` | Pull request | Runs native MEX tests on Linux, Windows, and Apple Silicon macOS, plus the Linux compatibility tests. |
+| `test-full` | Manual selection | Runs native MEX tests on all four platforms and the Linux compatibility tests. |
 | `package` | Manual selection | Builds the toolbox and uploads the `mltbx` workflow artifact. |
 | `draft` | Manual selection | Uploads the `mltbx` artifact and creates a GitHub draft release with the toolbox attached. |
 | Release tag push | Push of a `v*` tag | Validates the tag, uploads the `mltbx` artifact, and publishes the toolbox as a GitHub Release. |
@@ -23,7 +24,7 @@ Two JavaScript test jobs run on Ubuntu 24.04 with Node.js 20 on every workflow r
 * `test-math-rendering` runs `tests/katex-render.test.cjs` to test KaTeX math rendering.
 * `test-code-rendering` runs `tests/highlight-render.test.cjs` to test highlight.js syntax highlighting.
 
-In `test-full`, the native jobs cover Linux x86-64, Windows x64, Intel macOS, and Apple Silicon macOS. Intel macOS uses MATLAB R2025b. The other native jobs use the latest MATLAB release. After `test-linux-latest` uploads the Linux MEX, `test-linux-releases` reuses that artifact for the compatibility matrix and can run alongside `test-platforms-latest`.
+Pull requests targeting `master` run the latest MATLAB on Linux x86-64, Windows x64, and Apple Silicon macOS. Manual `test-full` runs add Intel macOS with MATLAB R2025b. After `test-linux-latest` uploads the Linux MEX, `test-linux-releases` reuses that artifact for the compatibility matrix and can run alongside `test-platforms-latest`.
 
 | Compatibility runner | MATLAB releases |
 | --- | --- |
@@ -34,7 +35,7 @@ R2021a runs on Ubuntu 22.04 on a best-effort basis because GitHub no longer host
 
 ## Package flow
 
-The `mex` job builds and tests the Windows and Mac MEX files using [build-mex.yml](build-mex.yml). The package job stages those artifacts in `tbx/docmaker/+docmaker` on Ubuntu 24.04, then runs `buildtool('package')` to build the Linux MEX, run the MATLAB checks and tests, build the documentation, and package the toolbox.
+On manual `package` and `draft` runs and on release tags, the `mex` job builds and tests the Windows, Apple Silicon macOS, and Intel macOS MEX files using [build-mex.yml](build-mex.yml). Packaging waits for all of those jobs, including `buildtool('test')` on Intel macOS with MATLAB R2025b. The package job then stages those artifacts in `tbx/docmaker/+docmaker` on Ubuntu 24.04, builds and tests the Linux MEX, builds the documentation, and packages the toolbox.
 
 MEX artifacts are named `mexa64`, `mexw64`, `mexmaci64`, and `mexmaca64` after their extensions. CI verifies that all four binaries are in `releases/docmaker.mltbx` and uploads it as the `mltbx` artifact with a 14-day retention period. Local builds include the toolbox version in the filename.
 
