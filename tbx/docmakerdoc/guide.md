@@ -1,10 +1,10 @@
 # User guide :hatching_chick:
 
 * [A complete example](example.md) - build a two-page guide from Markdown
-* [Build automation](automation.md) :factory: - automate documentation generation
 * [Emoji support](emoji.md) :smile: - add emoji using Markdown shortcodes
 * [Math support](math.md) :1234: - write and typeset mathematical expressions
 * [Syntax highlighting](syntax.md) :art: - highlight code from different languages
+* [Build automation](automation.md) :factory: - automate documentation generation
 
 ___
 

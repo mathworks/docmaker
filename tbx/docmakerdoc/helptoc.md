@@ -11,10 +11,10 @@
     * [docmaker.Workspace](workspace.md)
   * [User guide](guide.md)
     * [Example](example.md)
-    * [Build automation](automation.md)
     * [Emoji support](emoji.md)
     * [Math support](math.md)
     * [Syntax highlighting](syntax.md)
+    * [Build automation](automation.md)
   * [About DocMaker](about.md)
   * [Licenses](license.md)
 
