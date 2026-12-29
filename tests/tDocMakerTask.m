@@ -471,7 +471,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyFalse( contains( html, highlightFiles ), ...
                 'Syntax="off" must omit all highlighting links.' )
             testCase.verifyNotEmpty( regexp( html, ...
-                'highlight-output-matlab"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
+                'docmaker-output"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
 
             % Edit the heading and preserve the fence for the clean rebuild
             writeText( md, join( ["# Updated guide", "", fence], newline ) );

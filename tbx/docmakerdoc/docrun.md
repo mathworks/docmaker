@@ -48,6 +48,10 @@ docrun("mickey/pluto.html","Theme","light","FigureSize",[600 400])
 
 Include MATLAB code in a fenced code block tagged `matlab`. `docrun` executes the code in a private [workspace](workspace.md) and inserts the textual and graphical output immediately after the block.
 
+`docconvert` renders a `matlab` fence as a `<pre>` containing a `<code class="language-matlab">` element. `docrun` uses that class on the direct child to recognize MATLAB code, including when `Syntax="off"`.
+
+For older pages, rerun `docconvert` on the original Markdown before using `docrun`. If a page contains the old MATLAB code or output wrappers, `docrun` warns and skips that page.
+
 **Executable:**
 
 ````
@@ -88,7 +92,18 @@ If an error occurs in a block, `docrun` issues a warning with identifier `docmak
 
 `docrun` captures messages to the Command Window and monitors creation of new figures and changes to existing figures.
 
-After *each* code block is executed, `docrun` inserts the messages and figure screenshots into the HTML document, immediately after the corresponding code block.
+When a code block produces output, `docrun` inserts one `<div class="docmaker-output">` immediately after the source `<pre>`. Command Window text or an error message goes in a `<pre>` at the top of the group, followed by any captured figures. The image source is abbreviated below.
+
+```html
+<pre><code class="language-matlab">disp(42)
+figure
+plot(1:5)
+</code></pre>
+<div class="docmaker-output">
+  <pre>42</pre>
+  <img src="…" />
+</div>
+```
 
 Messages are inserted as plain text, with markup removed.
 
@@ -109,7 +124,7 @@ Error messages are also inserted after the corresponding block.
 m = magick(4)
 ```
 
-On each run, `docrun` removes previous output.
+On each run, `docrun` removes previous output groups before inserting the new results.
 
 ### Display scaling
 

@@ -18,6 +18,9 @@ function varargout = docrun( html, options )
 %   To display a code block without executing it, add trailing whitespace
 %   to the last line of the block.
 %
+%   Regenerate older HTML pages with DOCCONVERT. DOCRUN warns and skips
+%   pages that still contain the old MATLAB source or output wrappers.
+%
 %   docrun(...,"Level",n) sets the batching level n. With level 0
 %   (default), all blocks in a document are run in a single batch. With
 %   level n, each level-n heading is run as a separate batch, with the
@@ -80,36 +83,66 @@ undo = onCleanup( @()set( 0, "DefaultFigureWindowStyle", oldWindowStyle, ...
     "DefaultFigurePosition", oldPosition ) ); % revert
 
 % Run
+processed = false( size( fHtml ) );
 for ii = 1:numel( fHtml ) % loop over files
-    run( fHtml(ii), options.Level, options.Theme )
-    fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml(ii) );
+    processed(ii) = run( fHtml(ii), options.Level, options.Theme );
+    if processed(ii)
+        fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml(ii) );
+    end
 end
 
 % Return output
 if nargout > 0
-    varargout{1} = fHtml;
+    varargout{1} = fHtml(processed);
 end
 
 end % docrun
 
-function run( html, batchLevel, theme )
-%run  Run MATLAB code in an HTML document and insert output
-%
-%   run(html,b) runs MATLAB code blocks in the HTML document html with the
-%   batching level b, and inserts the textual and graphical output.
+function processed = run( html, batchLevel, theme )
+%RUN - Execute and update one HTML document
+%   PROCESSED = RUN(HTML,BATCHLEVEL,THEME) returns true after updating HTML.
 
 % Read from file
 parser = matlab.io.xml.dom.Parser();
 parser.Configuration.AllowDoctype = true;
 doc = parser.parseFile( html );
 
-% Find all headings and divs
+% Warn about legacy pages before executing any code in the document.
+divs = docmaker.list2array( doc.getElementsByTagName( "div" ) );
+isOutput = false( size( divs ) );
+for ii = 1:numel( divs )
+    classes = split( string( divs(ii).getAttribute( "class" ) ) );
+    if any( ismember( classes, ["highlight-source-matlab", "highlight-output-matlab"] ) )
+        warning( "docmaker:LegacyHtml", ...
+            'Skipping "%s". Rerun docconvert on the original Markdown before using docrun.', ...
+            html )
+        processed = false;
+        return
+    end
+    isOutput(ii) = any( classes == "docmaker-output" );
+end
+
+% Clear previous output, including output from blocks that now produce none.
+outputs = divs(isOutput);
+for ii = 1:numel( outputs )
+    outputs(ii).getParentNode().removeChild( outputs(ii) );
+end
+
+% Find MATLAB source blocks in document order and headings for batching.
+codes = docmaker.list2array( doc.getElementsByTagName( "code" ) );
+isMatlab = false( size( codes ) );
+for ii = 1:numel( codes )
+    code = codes(ii);
+    isMatlab(ii) = code.getParentNode().getNodeName() == "pre" && ...
+        any( split( string( code.getAttribute( "class" ) ) ) == "language-matlab" );
+end
+allCodes = codes(isMatlab);
+
 nHeadings = 6; % # HTML heading levels
 allHeadings = cell( nHeadings, 1 ); % preallocate
 for ii = 1:nHeadings
     allHeadings{ii} = docmaker.list2array( doc.getElementsByTagName( "h"+ii ) );
 end
-allDivs = docmaker.list2array( doc.getElementsByTagName( "div" ) );
 
 % Initialize
 root = doc.getDocumentElement();
@@ -131,24 +164,16 @@ while true
         delete( setdiff( docmaker.figures(), oldFigures ) )
     end
 
-    % Find divs before next heading
+    % Find source blocks before the next heading
     to = getNextHeading( from, allHeadings );
     if isempty( to )
-        divs = allDivs(isAfter( allDivs, from ));
+        codes = allCodes(isAfter( allCodes, from ));
     else
-        divs = allDivs(isAfter( allDivs, from ) & isAfter( to, allDivs ));
+        codes = allCodes(isAfter( allCodes, from ) & isAfter( to, allCodes ));
     end
 
-    % Run source divs, remove old output divs
-    for ii = 1:numel( divs )
-        div = divs( ii );
-        if div.hasAttribute( "class" ) && contains( ... % MATLAB input
-                div.getAttribute( "class" ), "highlight-source-matlab" )
-            runDiv( div, w, theme ) % zap
-        elseif div.hasAttribute( "class" ) && contains( ... % MATLAB output
-                div.getAttribute( "class" ), "highlight-output-matlab" )
-            div.getParentNode().removeChild( div ); % remove
-        end
+    for ii = 1:numel( codes )
+        runCode( codes(ii), w, theme )
     end
 
     % Continue
@@ -168,27 +193,19 @@ writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
 writer.writeToFile( doc, html, "utf-8" );
+processed = true;
 
 end % run
 
-function runDiv( div, w, theme )
-%runDiv  Run MATLAB code from a div and insert output
-%
-%   runDiv(d,w) runs the MATLAB code from the div d in the workspace w, and
-%   inserts the output between d and its next sibling.
+function runCode( code, w, theme )
+%runCode - Execute a MATLAB code block and insert its output
+%   runCode(CODE,W,THEME) evaluates CODE in W and inserts an output group.
 
-% Get related helper elements
-doc = div.getOwnerDocument(); % for node creation
-next = div.getNextSibling(); % for result insertion
-
-% Extract code
-inDiv = div;
-pres = div.getElementsByTagName( "pre" );
-inString = strings( pres.Length, 1 );
-for ii = 1:pres.Length
-    inString(ii) = pres.node( ii ).TextContent;
+% Remove just the final LF from cmark before checking for trailing space.
+inString = string( code.TextContent );
+if endsWith( inString, newline() )
+    inString = extractBefore( inString, strlength( inString ) );
 end
-inString = strjoin( inString, newline() );
 
 % Ignore code blocks ending with whitespace
 if endsWith( inString, whitespacePattern() ), return, end
@@ -218,6 +235,14 @@ wasPrints(loc(tf)) = oldPrints(tf); % corresponding
 outFigures = newFigures(~cellfun( @isequal, newPrints, wasPrints )); % select
 outFigures = outFigures(:); % return column vector
 
+if strlength( outString ) == 0 && isempty( outFigures )
+    return
+end
+
+doc = code.getOwnerDocument();
+outDiv = doc.createElement( "div" );
+outDiv.setAttribute( "class", "docmaker-output" );
+
 % Add text output
 if strlength( outString ) > 0
 
@@ -229,9 +254,7 @@ if strlength( outString ) > 0
     outString = removePattern( outString, ...
         "<strong>", "</strong>" ); % strongs
 
-    % Create HTML elements div, pre, text
-    outDiv = doc.createElement( "div" );
-    outDiv.setAttribute( "class", "highlight highlight-output-matlab" );
+    % Create preformatted text
     outPre = doc.createElement( "pre" );
     outPre.setAttribute( "style", "background-color:var(--bgColor-default);" );
     if ~ok % error, style text color
@@ -242,13 +265,6 @@ if strlength( outString ) > 0
     outText = doc.createTextNode( outString );
     outPre.appendChild( outText );
 
-    % Add output to document
-    if isempty( next )
-        inDiv.getParentNode().appendChild( outDiv ); % end
-    else
-        inDiv.getParentNode().insertBefore( outDiv, next );
-    end
-
 end
 
 % Add figure output
@@ -256,9 +272,6 @@ for jj = 1:numel( outFigures )
 
     outFigure = outFigures(jj);
 
-    % Create HTML elements div, img
-    outDiv = doc.createElement( "div" );
-    outDiv.setAttribute( "class", "highlight highlight-output-matlab" );
     if ~isprop( outFigure, "Theme" ) || isequal( theme, "none" )
         outImg = createSimpleImage( doc, outFigure );
     elseif isequal( theme, "auto" )
@@ -268,16 +281,19 @@ for jj = 1:numel( outFigures )
     end
     outDiv.appendChild( outImg );
 
-    % Add output to document
-    if isempty( next )
-        inDiv.getParentNode().appendChild( outDiv ); % end
-    else
-        inDiv.getParentNode().insertBefore( outDiv, next );
-    end
-
 end
 
-end % runDiv
+% Insert the group immediately after its source block.
+pre = code.getParentNode();
+parent = pre.getParentNode();
+next = pre.getNextSibling();
+if isempty( next )
+    parent.appendChild( outDiv );
+else
+    parent.insertBefore( outDiv, next );
+end
+
+end % runCode
 
 function nextHeading = getNextHeading( e, allHeadings )
 %getNextHeading  Get next heading

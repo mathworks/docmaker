@@ -343,89 +343,6 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tCmarkMexSeparatesAlphanumericProtocolPrefix
 
-        function tNormalizecodeRemovesOnlyOneLfAndPreservesMarkup( testCase )
-
-            html = ...
-                "<pre><code class=""extra language-matlab"">" + ...
-                "<span>x = 1&#10;&#10;</span><!--tail--></code></pre>" + ...
-                "<pre><code class=""language-matlab"">x = 2 </code></pre>" + ...
-                "<pre><code class=""language-matlab""/></pre>";
-            doc = testCase.parseTestXml( html );
-            docmaker.normalizecode( doc, "pre", "", "code", "language-matlab" )
-
-            codes = doc.getElementsByTagName( "code" );
-            testCase.verifyEqual( ...
-                string( codes.item( 0 ).TextContent ), "x = 1" + newline() )
-            testCase.verifyEqual( ...
-                string( codes.item( 1 ).TextContent ), "x = 2 " )
-            testCase.verifyEqual( string( codes.item( 2 ).TextContent ), "" )
-            testCase.verifyEqual( ...
-                doc.getElementsByTagName( "span" ).getLength(), 1 )
-            testCase.verifyEqual( ...
-                doc.getElementsByTagName( "div" ).getLength(), 3 )
-
-        end % tNormalizecodeRemovesOnlyOneLfAndPreservesMarkup
-
-        function tCmarkpostNormalizesCmarkCodeAndPreservesMathSource( testCase )
-
-            html = ...
-                "<p>$x_i$</p>" + ...
-                "<pre><code class=""language-matlab"">x = 1&#10;</code></pre>" + ...
-                "<pre><code class=""language-python"">y = 2&#10;</code></pre>";
-            doc = testCase.parseTestXml( html );
-            docmaker.cmarkpost( doc )
-
-            paragraph = doc.getElementsByTagName( "p" ).item( 0 );
-            pres = doc.getElementsByTagName( "pre" );
-            codes = doc.getElementsByTagName( "code" );
-            testCase.verifyEqual( ...
-                string( paragraph.TextContent ), "$x_i$" )
-            testCase.verifyEqual( ...
-                string( codes.item( 0 ).TextContent ), "x = 1" )
-            testCase.verifyTrue( docmaker.hasclass( ...
-                pres.item( 0 ).getParentNode(), "highlight-source-matlab" ) )
-            testCase.verifyTrue( endsWith( ...
-                string( codes.item( 1 ).TextContent ), newline() ) )
-            testCase.verifyFalse( docmaker.hasclass( ...
-                pres.item( 1 ).getParentNode(), "highlight-source-matlab" ) )
-
-        end % tCmarkpostNormalizesCmarkCodeAndPreservesMathSource
-
-        function tNormalizecodeRestrictsContainersAndPreservesAttributes( testCase )
-
-            html = ...
-                "<pre class=""extra selected"" data-example=""keep""><code " + ...
-                "class=""language-matlab""><span class=""line"">" + ...
-                "x = 1&#10;</span></code></pre>" + ...
-                "<pre class=""selected""><code class=""language-python"">" + ...
-                "y = 2&#10;</code></pre>" + ...
-                "<pre><code class=""language-matlab"">z = 3&#10;</code></pre>";
-            doc = testCase.parseTestXml( html );
-            docmaker.normalizecode( doc, "pre", "selected", ...
-                "code", "language-matlab" )
-
-            pres = doc.getElementsByTagName( "pre" );
-            testCase.verifyEqual( doc.getElementsByTagName( "div" ).getLength(), 1 )
-            testCase.verifyTrue( docmaker.hasclass( ...
-                pres.item( 0 ).getParentNode(), "highlight-source-matlab" ) )
-            testCase.verifyEqual( string( pres.item( 0 ).TextContent ), "x = 1" )
-            testCase.verifyEqual( string( ...
-                pres.item( 0 ).getAttribute( "data-example" ) ), "keep" )
-            testCase.verifyTrue( docmaker.hasclass( pres.item( 0 ), "extra" ) )
-            testCase.verifyEqual( string( pres.item( 1 ).TextContent ), ...
-                "y = 2" + newline() )
-            testCase.verifyEqual( string( pres.item( 2 ).TextContent ), ...
-                "z = 3" + newline() )
-            testCase.verifyEqual( string( ...
-                pres.item( 1 ).getParentNode().getNodeName() ), "root" )
-            testCase.verifyEqual( string( ...
-                pres.item( 2 ).getParentNode().getNodeName() ), "root" )
-            testCase.verifyEqual( string( ...
-                doc.getElementsByTagName( "span" ).item( 0 ).getAttribute( "class" ) ), ...
-                "line" )
-
-        end % tNormalizecodeRestrictsContainersAndPreservesAttributes
-
         function tConvertsGitHubFlavoredMarkdown( testCase )
 
             markdown = strjoin( [ ...
@@ -452,11 +369,12 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
                 doc.getElementsByTagName( "input" ).getLength(), 1 )
 
             pre = doc.getElementsByTagName( "pre" ).item( 0 );
+            code = pre.getFirstChild();
+            testCase.verifyEqual( pre.getParentNode(), doc.getDocumentElement() )
+            testCase.verifyEqual( string( code.getNodeName() ), "code" )
+            testCase.verifyTrue( docmaker.hasclass( code, "language-matlab" ) )
             testCase.verifyEqual( ...
-                string( pre.getParentNode().getAttribute( "class" ) ), ...
-                "highlight highlight-source-matlab" )
-            testCase.verifyEqual( ...
-                string( pre.TextContent ), "x = magic( 5 )" )
+                string( code.TextContent ), "x = magic( 5 )" + newline )
 
         end % tConvertsGitHubFlavoredMarkdown
 
@@ -512,7 +430,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tHtml2xmlClosesVoidTagsWithoutNormalizingCode
 
-        function tMd2xmlPreprocessesAndPostprocessesCmark( testCase )
+        function tMd2xmlPreservesEscapedDollar( testCase )
 
             markdown = "literal \$5";
             doc = docmaker.md2xml( markdown, "MathMode", "typeset" );
@@ -521,7 +439,7 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
             testCase.verifyEqual( ...
                 string( paragraph.TextContent ), "literal $5" )
 
-        end % tMd2xmlPreprocessesAndPostprocessesCmark
+        end % tMd2xmlPreservesEscapedDollar
 
 
 
