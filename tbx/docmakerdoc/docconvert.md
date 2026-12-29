@@ -28,7 +28,7 @@ Paths can include wildcards. Patterns with no matches contribute no files. An er
 | :-: | --- | :-: | :-: |
 | `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
 | `r`:arrow_right: | root folder, as an absolute or relative path; default is the lowest common ancestor of `md` | string | |
-| `t`:arrow_right: | theme: `light`, `dark`, or `auto`; default is `auto` | string(s) | |
+| `t`:arrow_right: | theme: `light`, `dark`, or `auto`; default is `auto` | string | |
 | `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
 | `sh`:arrow_right: | syntax highlighting: `on` or `off`; default is `on` | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
 | `css`:arrow_right: | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
@@ -84,7 +84,7 @@ copies the script `morty/ferdie.js` to the `resources` folder and includes a `<s
 
 DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdown to HTML. cmark-gfm is GitHub's fork of cmark, a [CommonMark](https://commonmark.org/) parsing and rendering library and program in C. The converter is bundled with the toolbox, works offline, and runs on all supported MATLAB platforms (Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS).
 
-The bundled converter supports GitHub-Flavored Markdown tables, strikethrough, autolinks, and task lists.
+The bundled converter supports GitHub Flavored Markdown tables, strikethrough, autolinks, and task lists.
 
 See
 * [Emoji support](emoji.md) for shortcode examples

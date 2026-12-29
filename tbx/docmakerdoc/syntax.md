@@ -13,7 +13,7 @@ Use the `Syntax` option in [`docconvert`](docconvert.md) and [`DocMakerTask`](Do
 
 ## Code blocks
 
-A [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) is a Markdown block for displaying code. It begins with an opening fence, typically three consecutive backticks or tildes, followed optionally by a language tag. It ends with a closing fence, which is at least as long as the opening fence and uses the same character.
+A [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) is a Markdown block for displaying code. It begins with an opening fence, typically three consecutive backticks or tildes, followed optionally by a language tag. When present, the closing fence uses the same character and is at least as long as the opening fence.
 
 DocMaker applies syntax highlighting to fenced code blocks, using the language tag to select the highlighting rules.
 

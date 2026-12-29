@@ -101,7 +101,7 @@ If an error occurs in a block, `docrun` issues a warning with identifier `docmak
 
 ### Inserting MATLAB output
 
-`docrun` captures messages to the command window, and monitors creation of new figures and changes to existing figures.
+`docrun` captures messages to the Command Window and monitors creation of new figures and changes to existing figures.
 
 After *each* code block is executed, `docrun` inserts the messages and figure screenshots into the HTML document, immediately after the corresponding code block.
 
@@ -111,7 +111,7 @@ Messages are inserted as plain text, with markup removed.
 m = magic(4)
 ```
 
-Figures are inserted, at the on-screen size.
+Figures are inserted at the on-screen size.
 
 ```matlab
 f = figure();

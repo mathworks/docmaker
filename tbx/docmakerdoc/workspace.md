@@ -12,7 +12,7 @@ Private workspace for assigning variables and evaluating expressions
 
 `w = docmaker.Workspace()` creates a new, empty workspace `w`.
 
-`w = docmaker.Workspace(n1,v1,n2,v2,...)` creates a workspace `w`, and assigns variable `n1` to value `v1`, variable `n2` to value `v2`, etc.
+`w = docmaker.Workspace(n1,v1,n2,v2,...)` creates a workspace `w` and assigns the values `v1`, `v2`, etc. to the variables `n1`, `n2`, etc.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
@@ -22,9 +22,9 @@ Private workspace for assigning variables and evaluating expressions
 
 ### Assignment
 
-`assignin(w,n,v)` assigns the variable `n` to value `v` in the workspace `w`.
+`assignin(w,n,v)` assigns the value `v` to the variable `n` in the workspace `w`.
 
-`assignin(w,n1,v1,n2,v2,...)` assigns variable `n1` to value `v1`, variable `n2` to value `v2`, etc. in the workspace `w`.
+`assignin(w,n1,v1,n2,v2,...)` assigns the values `v1`, `v2`, etc. to the variables `n1`, `n2`, etc. in the workspace `w`.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
@@ -38,15 +38,15 @@ Private workspace for assigning variables and evaluating expressions
 
 `[o1,o2,...] = evalin(w,s)` evaluates the statement `s` in the workspace `w`, and returns the outputs `o1`, `o2`, etc. It is not possible to return outputs from multiple statements or assignments.
 
-`c = evalinc(w,s)` evaluates the statement(s) `s` in the workspace `w`, and returns the command window output `c`.
+`c = evalinc(w,s)` evaluates the statement(s) `s` in the workspace `w` and returns the Command Window output `c`.
 
-`[c,o1,o2,...] = evalinc(w,s)` evaluates the statement `s` in the workspace `w` and returns the command window output `c` and the evaluated outputs `o1`, `o2`, etc. To return the evaluated outputs, `s` must contain a single statement other than an assignment.
+`[c,o1,o2,...] = evalinc(w,s)` evaluates the statement `s` in the workspace `w` and returns the Command Window output `c` and the evaluated outputs `o1`, `o2`, etc. To return the evaluated outputs, `s` must contain a single statement other than an assignment.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `w`:arrow_right: | workspace | `docmaker.Workspace` | yes |
 | `s`:arrow_right: | statement(s) | string | yes |
-| :arrow_right:`c` | command window output | string | |
+| :arrow_right:`c` | Command Window output | string | |
 | :arrow_right:`o` | output(s) | any | |
 
 ### Clearing variables
@@ -102,7 +102,7 @@ Evaluate an expression *in* the workspace and assign the result to a variable:
 x = evalin(w,"a*b+c")
 ```
 
-Here, the variable `x` is *not* in `w`, it is in the *caller* workspace.
+Here, `x` belongs to the caller's workspace.
 
 You can also *capture* the output using `evalinc`, and return it to the caller.
 

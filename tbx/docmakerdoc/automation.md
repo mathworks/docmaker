@@ -28,7 +28,7 @@ Check that DocMaker is available using `ver`.
 s = ver("docmaker")
 ```
 
-DocMaker converts Markdown locally using bundled [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji), so network access is not required.
+After installation, DocMaker can generate documentation offline.
 
 The published DocMaker toolbox includes the platform-specific MEX binaries for Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS.
 
@@ -51,7 +51,7 @@ xyz/
 
 `xyz.prj` is the MATLAB project file. `tbx` is the toolbox root folder -- the folder containing the shipping files -- with code in `xyz`, and documentation in `xyzdoc`.
 
-Track your files with Git. Only *source* artifacts (`*.md`, `*.m`) should be tracked. You can exclude *generated* artifacts via `.gitignore` entries:
+Track your source files with Git and exclude generated documentation with `.gitignore` entries:
 
 ```
 tbx/xyzdoc/**/*.html

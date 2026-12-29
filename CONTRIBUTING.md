@@ -24,7 +24,7 @@ Thank you for your interest in contributing to a MathWorks repository! We encour
 
 ## Development setup
 
-Use MATLAB R2022b or later for the [MATLAB Build Tool](https://www.mathworks.com/help/matlab/matlab_prog/overview-of-matlab-build-tool.html) and a MATLAB-supported C compiler to build the MEX file. Keep toolbox code compatible with MATLAB R2021a and later.
+Use MATLAB R2025a or later to run this repository's [build tasks](https://www.mathworks.com/help/matlab/matlab_prog/overview-of-matlab-build-tool.html). The build plan uses `DocMakerTask`. Use a MATLAB-supported C compiler to build the MEX file. Keep toolbox code compatible with MATLAB R2021a and later.
 
 After cloning your fork, initialize the cmark-gfm and gemoji submodules from the repository root.
 

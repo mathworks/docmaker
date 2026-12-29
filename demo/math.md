@@ -360,19 +360,13 @@ Escaped delimiters: \$not math\$ and \$x_i+y_j\$.
 
 An escaped dollar inside valid math is $\text{price}=\$5$.
 
-### Unescaped currency: limitation of unstructured math rendering
+### Unescaped currency
 
-The next two lines are regression probes. In `off` and `plain`, their dollar
-signs remain visible. In current cmark `typeset` output, the prices also
-remain ordinary text, and only the valid `2+2` expression is typeset.
-
-This limitation concerns browser scanning of unstructured, dollar-delimited
-text: both MathJax and KaTeX auto-render can mispair these prices. With
-cmark's structured HTML and the KaTeX span adapter, the prices remain
-ordinary text and only `2+2` in the second example is typeset. Structured
-rendering also displays escaped prose dollars without protecting backslashes.
-In the earlier unstructured experiment, missing dollar signs, an italic
-"and", and a leftover final dollar exposed the incorrect pairing.
+In every mode, the prices below remain ordinary text. In `typeset` mode,
+only the `2+2` expression is typeset. DocMaker recognizes math during
+Markdown conversion and passes the recognized expressions to KaTeX.
+Browser renderers that scan ordinary text for dollar delimiters can
+instead pair dollar signs from adjacent prices.
 
 Unescaped currency boundary examples: $20,000 and $30,000.
 
@@ -467,21 +461,6 @@ Unmatched closing-looking text: x + y$.
 The alternate TeX delimiters `\(x+y\)` and `\[x^2\]` are shown as code here;
 the native extension does not recognize them as math delimiters. They
 should remain code text in every publishing mode.
-
-### Currency cross-check
-
-In the escaped-dollar section, escaped prices should show literal dollar
-signs in every mode. In `typeset` mode, their protecting backslashes have
-already been removed by cmark; KaTeX does not scan the prose dollars.
-
-The two unescaped-currency examples deliberately expose a limitation of the
-former MathJax delimiter scanner. cmark-gfm treats the prices as ordinary text,
-but MathJax pairs the dollar before the first price with the dollar before
-the next number. It then tries to typeset the intervening price and the word
-"and". That produced incorrect currency formatting with unstructured
-rendering; use escaped dollars for actual prices. In the current
-price-followed-by-math example, native structured output recognizes only the expression
-`2+2` and leaves the price as text.
 
 ## A final paragraph
 

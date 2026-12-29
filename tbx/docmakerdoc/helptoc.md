@@ -10,6 +10,7 @@
     * [DocMakerTask](DocMakerTask.md)
     * [docmaker.Workspace](workspace.md)
   * [User guide](guide.md)
+    * [Example](example.md)
     * [Build automation](automation.md)
     * [Emoji support](emoji.md)
     * [Math support](math.md)
