@@ -30,7 +30,7 @@ also indexes documentation, this time specified using an *absolute* path.
 
 ### info.xml and helptoc.xml
 
-`info.xml` enables MATLAB to find and identify your HTML help files. `helptoc.xml` contains the table of contents for your documentation that is displayed in the Contents sidebar of the Help browser. The MATLAB documentation contains [further details](https://www.mathworks.com/help/matlab/matlab_prog/display-custom-documentation.html), that you do not need to know about anymore once you are generating rather than hand-writing these files.
+`info.xml` enables MATLAB to find and identify your HTML help files. `helptoc.xml` contains the table of contents for your documentation that is displayed in the Contents sidebar of the Help browser. See [Display Custom Documentation](https://www.mathworks.com/help/matlab/matlab_prog/display-custom-documentation.html) for details.
 
 ### Table of contents requirements
 
