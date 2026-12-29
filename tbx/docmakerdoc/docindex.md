@@ -24,6 +24,7 @@ indexes documentation in the folder `mickey/goofy`.
 ## Table of contents
 
 The table of contents `helptoc.md` should contain:
+
 * a level-1 heading `# Heading` with the name of the toolbox
 * a nested list of links `* [text](ref.md)` to your Markdown documents
 

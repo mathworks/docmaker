@@ -25,6 +25,7 @@ Arrange contents in a panel with tabs for selecting which is visible
 | `Visible` | `on` or `off` | Visibility; default is `on` |
 
 plus other [container properties](https://www.mathworks.com/help/matlab/ref/matlab.ui.container.panel-properties.html):
+
 * Interactivity: `ContextMenu`
 * Callbacks: `SizeChangedFcn`, `ButtonDownFcn`, `CreateFcn`, `DeleteFcn`
 * Callback execution control: `Interruptible`, `BusyAction`, `BeingDeleted`, `HitTest`

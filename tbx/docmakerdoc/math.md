@@ -108,7 +108,9 @@ Dollar-delimited math can span consecutive nonblank source lines within the same
 
 ```markdown
 - A list item containing $x_i + y_j$.
+
 > A quoted result: $a^2 + b^2 = c^2$.
+
 | Topic | Formula |
 | --- | --- |
 | Sum | $a_i + b_i = c_i$ |

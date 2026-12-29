@@ -7,6 +7,7 @@ Arrange contents in a grid
 `uix.Grid` arranges contents in a grid.
 
 The number of rows and columns are *dynamic* with the number of contents:
+
 * Changing the number of rows may change the number of columns, and vice versa.
 * Adding and removing contents may increase and decrease the number of columns.
 
@@ -40,6 +41,7 @@ Row heights and column widths can be fixed or variable, with minima. Variable-si
 | `Widths` | double vector | Column widths; positive entries denote fixed sizes in pixels; negative entries denote weights for variable sizing |
 
 plus other [container properties](https://www.mathworks.com/help/matlab/ref/matlab.ui.container.panel-properties.html):
+
 * Interactivity: `ContextMenu`
 * Callbacks: `SizeChangedFcn`, `ButtonDownFcn`, `CreateFcn`, `DeleteFcn`
 * Callback execution control: `Interruptible`, `BusyAction`, `BeingDeleted`, `HitTest`

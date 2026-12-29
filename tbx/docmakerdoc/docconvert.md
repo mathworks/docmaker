@@ -66,6 +66,7 @@ DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) to convert Markdo
 The bundled converter supports GitHub Flavored Markdown tables, strikethrough, autolinks, and task lists.
 
 See
+
 * [Emoji support](emoji.md) for shortcode examples
 * [Math support](math.md) for mathematical syntax and options
 * [Syntax highlighting](syntax.md) for languages, options, and examples
