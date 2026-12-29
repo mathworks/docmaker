@@ -49,6 +49,8 @@ Private workspace for assigning variables and evaluating expressions
 | :arrow_right:`c` | command window output | string | |
 | :arrow_right:`o` | output(s) | any | |
 
+### Clearing variables
+
 `clearvars(w,n1,n2,...)` clears the variables `n1`, `n2`, etc. from the workspace `w`.
 
 `clearvars(w)` clears *all* variables from the workspace `w`.
@@ -105,7 +107,7 @@ Here, the variable `x` is *not* in `w`, it is in the *caller* workspace.
 You can also *capture* the output using `evalinc`, and return it to the caller.
 
 ```matlab
-evalinc(w,"e=a+b*c")
+text = evalinc(w,"e=a+b*c")
 ```
 
 ### Loading and saving
