@@ -130,6 +130,7 @@ The `file` column holds full paths for both files and folders. Use `tMd.file(~tM
 The parent repository pins the cmark-gfm and gemoji submodule commits. Use this checklist for bundled dependency updates.
 
 * Select an explicit upstream release and review the submodule commits or bundled asset versions.
+* For GitHub Markdown CSS, start with the responsive `github-markdown.css` from the [pinned upstream release](tbx/docmakerdoc/about.md). Keep its shared rules and palette values. Move the light palette to the default `.markdown-body` rule and add the dark palette to `.markdown-body[data-theme="dark"]`. In the dark media query, apply the same dark palette to `.markdown-body[data-theme="auto"]` and Markdown containers without an explicit theme.
 * Review upstream security advisories, especially the [KaTeX advisories](https://github.com/KaTeX/KaTeX/security/advisories), and record the versions and findings.
 * Verify that the KaTeX adapter retains `trust: false`, `maxExpand: 1000`, and `maxSize: 20`.
 * Keep DocMaker integration changes in `src/` and update `ext/cmark-gfm` and `ext/gemoji` by advancing their submodule commits.

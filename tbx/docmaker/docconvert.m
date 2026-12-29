@@ -102,19 +102,16 @@ pRez = fullfile( pRoot, "resources" );
 % Find stylesheets
 switch options.Theme
     case "light"
-        nGmdCss = "github-markdown-light.css";
         nSynCss = "github.min.css";
         mSynCss = "";
     case "dark"
-        nGmdCss = "github-markdown-dark.css";
         nSynCss = "github-dark.min.css";
         mSynCss = "";
     case "auto"
-        nGmdCss = "github-markdown.css";
         nSynCss = ["github.min.css"; "github-dark.min.css"];
         mSynCss = [""; "(prefers-color-scheme: dark)"];
 end
-fBaseCss = fullfile( pTem, [nGmdCss; "matlaby.css"; "copycode.css"] );
+fBaseCss = fullfile( pTem, ["github-markdown.css"; "matlaby.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
 fSynCss = fullfile( pTem, nSynCss );
 if isfield( options, "Stylesheets" )
@@ -220,7 +217,7 @@ for ii = 1:height( tMd ) % loop over files
 
     % Write XML to file
     rRez = relpath( tMd.folder(ii), pRez );
-    doc = convert( xml, rRez, fCss, mCss, fJs );
+    doc = convert( xml, rRez, fCss, mCss, fJs, options.Theme );
     if isfile( fHtml(ii) ) && ~contains( fHtml(ii), ["*", "?"] ) % belt and braces
         delete( fHtml(ii) ) % delete clashing files
         assert( ~isfile( fHtml(ii) ), "docmaker:OperationFailed", ...
@@ -289,13 +286,14 @@ end
 
 end % containsCode
 
-function doc = convert( xml, rRez, fCss, mCss, fJs )
+function doc = convert( xml, rRez, fCss, mCss, fJs, theme )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%   doc = convert(xml,res,css,m,js) assembles an HTML document from xml.
+%   doc = convert(xml,res,css,m,js,t) assembles an HTML document from xml.
 %   css and js are source paths to the resources copied to res, the path to
 %   the resources folder relative to the Markdown document. m contains the
 %   CSS media queries, with empty strings for stylesheets without a query.
+%   t selects the page theme.
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )
@@ -349,11 +347,13 @@ end
 % Add body
 body = createElement( doc, "body" );
 body.setAttribute( "class", "markdown-body" )
+body.setAttribute( "data-theme", theme )
 appendChild( root, body );
 
 % Add main
 main = createElement( doc, "main" );
 main.setAttribute( "class", "markdown-body" ) % for embedding in <template>
+main.setAttribute( "data-theme", theme )
 appendChild( body, main );
 
 % Add converted Markdown

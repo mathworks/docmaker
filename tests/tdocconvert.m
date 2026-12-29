@@ -153,6 +153,32 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyEqual( themes(copied), css )
         end % tHighlightingSelectsTheme
 
+        function tMarkdownThemesUseSharedStylesheet( testCase, highlightTheme )
+            theme = highlightTheme{1};
+            rootPage = testCase.writeBatch( "# Theme" );
+            nested = fullfile( testCase.Folder, "Nested" );
+            mkdir( nested )
+            nestedPage = fullfile( nested, "Page.md" );
+            testCase.writeLines( "# Nested theme", nestedPage )
+
+            [pages, resources] = docconvert( [rootPage; nestedPage], ...
+                "Root", testCase.Folder, "Theme", theme );
+
+            paths = ["resources/github-markdown.css"; "../resources/github-markdown.css"];
+            for ii = 1:numel( pages )
+                html = fileread( pages(ii) );
+                testCase.verifySubstring( html, "href=""" + paths(ii) + """" )
+                doc = testCase.parseHtml( html );
+                body = doc.getElementsByTagName( "body" ).item( 0 );
+                main = doc.getElementsByTagName( "main" ).item( 0 );
+                testCase.verifyEqual( string( body.getAttribute( "data-theme" ) ), theme )
+                testCase.verifyEqual( string( main.getAttribute( "data-theme" ) ), theme )
+            end
+            stylesheets = dir( fullfile( resources, "github-markdown*.css" ) );
+            testCase.verifyEqual( string( {stylesheets.name} ), "github-markdown.css" )
+            testCase.verifyTrue( isfile( fullfile( resources, "github-markdown-css.rights" ) ) )
+        end % tMarkdownThemesUseSharedStylesheet
+
         function tTaggedFencesLoadHighlightRuntime( testCase, taggedFence )
             [tag, source] = deal( taggedFence{:} );
             md = testCase.writeBatch( join( ["```" + tag, source, "```"], newline ) );
