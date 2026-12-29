@@ -13,7 +13,7 @@ Use the `Syntax` option in [`docconvert`](docconvert.md) and [`DocMakerTask`](Do
 
 ## Supported languages
 
-DocMaker supports the [highlight.js core languages](https://highlightjs.readthedocs.io/en/latest/supported-languages.html), plus MATLAB. Common fence tags include `matlab`, `c`, `javascript` (or `js`), `css`, `markdown` (or `md`), and `python` (or `py`).
+DocMaker bundles a selection of [highlight.js languages](https://highlightjs.readthedocs.io/en/latest/supported-languages.html), plus MATLAB. Common fence tags include `matlab`, `c`, `javascript`, `css`, `markdown`, and `python`.
 
 Put the language tag immediately after the opening fence. Fences with an unknown tag and fences without a tag stay plain.
 
@@ -35,13 +35,21 @@ values = 1:5;
 total = sum(values);
 ```
 
-## Rendering
+## HTML generation and rendering
 
-With `Syntax="on"`, the browser highlights fenced code with highlight.js. Highlighting works offline because DocMaker copies the scripts and stylesheets to the output `resources` folder.
+A fenced code block produces a `<pre>` element containing a `<code>` element. For example, a `matlab` fence produces
+
+```html
+<pre><code class="language-matlab">...</code></pre>
+```
+
+With `Syntax="on"`, highlight.js reads the `language-...` class to determine how to highlight the code. With `Syntax="off"`, the code displays as plain text.
 
 Colors follow the page `Theme`. The `light` and `dark` themes use fixed color schemes, and `auto` follows the system theme.
 
 Syntax colors may differ from those in the MATLAB Editor.
+
+Highlighting works offline because DocMaker copies the highlight.js scripts and stylesheets to the output `resources` folder.
 
 ___
 
