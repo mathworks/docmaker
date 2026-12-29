@@ -11,11 +11,11 @@ Use the `Syntax` option in [`docconvert`](docconvert.md) and [`DocMakerTask`](Do
 | `on` (default) | Highlights fenced code with a supported language tag. |
 | `off` | Displays fenced code as plain code. |
 
-## Supported languages
+## Code blocks
 
-DocMaker bundles a selection of [highlight.js languages](https://highlightjs.readthedocs.io/en/latest/supported-languages.html), plus MATLAB. Common fence tags include `matlab`, `c`, `javascript`, `css`, `markdown`, and `python`.
+A [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) is a Markdown block for displaying code. It begins with an opening fence, typically three consecutive backticks or tildes, followed optionally by a language tag. It ends with a closing fence, which is at least as long as the opening fence and uses the same character.
 
-Put the language tag immediately after the opening fence. Fences with an unknown tag and fences without a tag stay plain.
+DocMaker applies syntax highlighting to fenced code blocks, using the language tag to select the highlighting rules.
 
 **Markdown input:**
 
@@ -34,6 +34,10 @@ values = 1:5;
 % Compute the sum.
 total = sum(values);
 ```
+
+## Supported languages
+
+DocMaker bundles a selection of [highlight.js languages](https://highlightjs.readthedocs.io/en/latest/supported-languages.html), plus MATLAB. Common fence tags include `matlab`, `c`, `javascript`, `css`, `markdown`, and `python`.
 
 ## HTML generation and rendering
 
