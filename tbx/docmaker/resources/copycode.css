@@ -1,19 +1,39 @@
-pre {
+.markdown-body pre.copy-code {
     position: relative;
+    overflow: visible;
+    padding-right: 40px;
+}
+
+.markdown-body pre.copy-code > .copy-code-scroll {
+    display: block;
+    overflow-x: auto;
 }
 
 .copy-button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
     padding: 4px;
     border: none;
     background-color: transparent;
+    color: inherit;
     cursor: pointer;
     position: absolute;
     top: 8px;
     right: 8px;
     transition: opacity 0.3s;
     font-size: 16px;
+}
+
+.copy-button.is-copied {
+    color: var(--fgColor-success, #238636);
+}
+
+.copy-button.copy-failed {
+    color: var(--fgColor-danger, #c93c37);
 }
 
 .copy-button:hover {
@@ -23,4 +43,13 @@ pre {
 .copy-button-icon {
     width: 16px;
     height: 16px;
+}
+
+.copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
 }

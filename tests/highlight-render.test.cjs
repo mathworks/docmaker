@@ -11,6 +11,7 @@ const resources = path.join(__dirname, '../tbx/docmaker/resources');
 const runtime = readScript('highlight.min.js');
 const grammar = readScript('matlab.min.js');
 const adapter = readScript('highlight-render.js');
+const copyCode = readScript('copycode.js');
 
 function readScript(filename) {
     return new vm.Script(fs.readFileSync(path.join(resources, filename), 'utf8'), {filename});
@@ -95,3 +96,90 @@ test('code stays readable when highlighting scripts are unavailable', () => {
     render([code], []);
     assert.equal(code.innerHTML, 'if x &gt; 1');
 });
+
+function copyFixture(clipboard, fallback) {
+    function element(tagName) {
+        const classes = new Set();
+        return {
+            tagName, attributes: {}, style: {}, textContent: '',
+            classList: {
+                add(name) { classes.add(name); },
+                toggle(name, enabled) { enabled ? classes.add(name) : classes.delete(name); },
+                contains(name) { return classes.has(name); },
+            },
+            setAttribute(name, value) { this.attributes[name] = value; },
+        };
+    }
+    const source = element('CODE');
+    source.textContent = '\n  x = 1   \n    disp(x) \n';
+    const children = [source];
+    const pre = Object.assign(element('PRE'), {
+        firstElementChild: source,
+        childNodes: children,
+        closest() { return null; },
+        appendChild(child) { children.push(child); },
+    });
+    let selected;
+    let focused = false;
+    const activeElement = {focus() { focused = true; }};
+    const document = {
+        activeElement,
+        body: {
+            appendChild(textarea) { selected = textarea; },
+            removeChild(textarea) { assert.equal(textarea, selected); selected = undefined; },
+        },
+        querySelectorAll() { return [pre]; },
+        createElement(tag) { return {...element(tag), select() { assert.equal(this, selected); }}; },
+        execCommand(command) {
+            assert.equal(command, 'copy');
+            return fallback(selected.value);
+        },
+    };
+    let restore;
+    copyCode.runInNewContext({
+        document, navigator: {clipboard}, console: {log() {}, error() {}},
+        setTimeout(callback) { restore = callback; },
+        clearTimeout() {},
+    });
+    const [, button, status] = children;
+    return {button, status, restore() { restore(); }, focusRestored() { return focused; }};
+}
+
+test('copy success waits for the clipboard, then announces and restores the icon', async () => {
+    let resolveWrite;
+    const fixture = copyFixture({writeText(text) {
+        assert.equal(text, 'x = 1\n    disp(x)');
+        return new Promise(resolve => { resolveWrite = resolve; });
+    }});
+    const {button, status} = fixture;
+    const copyIcon = button.innerHTML;
+    const pending = button.onclick();
+    assert.equal(button.title, 'Copy code');
+    assert.equal(status.attributes.role, 'status');
+    assert.equal(status.textContent, '');
+
+    resolveWrite();
+    await pending;
+    assert.equal(button.title, 'Copied!');
+    assert.equal(status.textContent, 'Copied!');
+    assert.ok(button.classList.contains('is-copied'));
+    assert.match(button.innerHTML, /M13\.78 4\.22/);
+    fixture.restore();
+    assert.equal(button.innerHTML, copyIcon);
+    assert.equal(button.title, 'Copy code');
+    assert.equal(status.textContent, '');
+});
+
+for (const copied of [true, false]) {
+    test(`offline clipboard fallback reports ${copied ? 'success' : 'failure'} and restores focus`, async () => {
+        const fixture = copyFixture(undefined, text => {
+            assert.equal(text, 'x = 1\n    disp(x)');
+            return copied;
+        });
+        await fixture.button.onclick();
+        assert.equal(fixture.button.classList.contains('is-copied'), copied);
+        assert.equal(fixture.button.title, copied ? 'Copied!' : 'Copy failed');
+        assert.equal(fixture.status.textContent, fixture.button.title);
+        assert.ok(fixture.focusRestored());
+    });
+}
