@@ -34,6 +34,7 @@ See [`docrun`](docrun.md) for more details of execution options.
 | :-: | --- | :-: | :-: |
 | `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
 | `Root`:arrow_right: | root folder for shared resources and indexes, as an absolute or relative path | string | |
+| `RootMode` | root selection mode: `auto` or `manual`; default is `auto` | string | |
 | `Theme`:arrow_right: | page theme: `light`, `dark`, or `auto`; default is `auto` | string | |
 | `MathMode`:arrow_right: | math recognition and rendering: `off`, `plain`, or `typeset`; default is `off` | string | |
 | `Syntax`:arrow_right: | syntax highlighting: `on` or `off`; default is `on` | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
