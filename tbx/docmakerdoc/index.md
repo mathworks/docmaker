@@ -3,11 +3,12 @@
 DocMaker is a tool for generating MATLAB toolbox documentation.
 
 With DocMaker, you can:
+
 * write documentation in [Markdown](https://commonmark.org/help/) and convert to HTML for viewing in MATLAB
 * run MATLAB code blocks in documents and include textual and graphical output
 * create MATLAB documentation index files from a Markdown table of contents
 
-This is DocMaker version 0.9.0. The [release notes](changelog.md) detail new features, bug fixes, and compatibility considerations for each version.
+This is DocMaker version 0.10.0. The [release notes](changelog.md) detail new features, bug fixes, and compatibility considerations for each version.
 
 ## Getting started
 
@@ -27,36 +28,21 @@ DocMaker is distributed as a MATLAB toolbox file (`.mltbx`). See the MATLAB docu
 
 Write documentation in Markdown using your favorite editor. Include code, images, and links. You can use the DocMaker documentation as inspiration for your own documentation!
 
-Include MATLAB code blocks using ` ```matlab ` fenced code blocks. Typically, you want to evaluate MATLAB code blocks and insert the output into the documentation. To designate a MATLAB code block as for *display only*, not evaluation, add trailing whitespace to the last line.
+Use fenced code blocks tagged `matlab` to include MATLAB code. See [docrun](docrun.md) for examples of executable and display-only blocks.
 
-Write a table of contents called `helptoc.md`, also in Markdown. This document should contain:
-* a level-1 heading `# Heading` with the name of the toolbox
-* a nested list of links to your Markdown documents
-
-For example:
-
-```md
-# Ducks Toolbox
-
-* [Getting started](index.md)
-  * [Huey](huey.md)
-  * [Louie](louie.md)
-  * [Dewey](dewey.md)
-```
-
-Every list item should have a unique, non-empty link URL. Other content in `helptoc.md` -- including additional links and normal text in list items -- is ignored by but harmless to [`docindex`](docindex.md).
+Write your table of contents in a Markdown file named `helptoc.md`. See [docindex](docindex.md) for the requirements.
 
 ### Publishing documentation
 
-First, use [`docconvert`](docconvert.md) to convert your Markdown documents to HTML. Next, use [`docrun`](docrun.md) to run MATLAB code blocks in the HTML documents and insert textual and graphical output. Finally, use [`docindex`](docindex.md) to generate documentation index files. Here is a complete example, to generate the DocMaker documentation:
+1. Use [`docconvert`](docconvert.md) to convert your Markdown documents to HTML.
+2. Use [`docrun`](docrun.md) to run MATLAB code blocks in the HTML documents and insert textual and graphical output.
+3. Use [`docindex`](docindex.md) to generate documentation index files.
 
-```matlab
-docconvert tbx/docmakerdoc/**/*.md
-docrun tbx/docmakerdoc/**/*.html
-docindex tbx/docmakerdoc 
-```
+You can delete previous DocMaker artifacts using [`docdelete`](docdelete.md).
 
-Before you start, you may wish to delete previous DocMaker artifacts using [`docdelete`](docdelete.md).
+### A complete example
+
+This [example](example.md) shows how to author and build a two-page guide.
 
 ### Automating the process
 
@@ -64,4 +50,4 @@ You can incorporate documentation into your software delivery pipeline by integr
 
 ___
 
-[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [math](math.md) :1234: | [syntax](syntax.md) :art: | [build](automation.md) :factory: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026

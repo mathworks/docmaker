@@ -8,63 +8,73 @@ Custom build task for generating documentation
 
 Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 
-Explicit paths accept `.md` extensions in any case. Wildcards follow the filesystem's case rules, so `docs/**/*.md` can miss `docs/Reference.MD` on a case-sensitive filesystem.
+`DocMakerTask(...,"Root",r)` sets the root folder for shared resources and indexes.
 
-`plan("doc") = DocMakerTask(...,"Theme",t)` sets the theme `t`. `Theme="light"` and `Theme="dark"` select a fixed theme; `Theme="auto"` selects a responsive theme (default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
+`DocMakerTask(...,"Theme",t)` sets the page theme.
 
-`plan("doc") = DocMakerTask(...,"Stylesheets",css)` includes the stylesheet(s) `css`.
+`DocMakerTask(...,"MathMode",m)` controls math recognition and rendering.
 
-`plan("doc") = DocMakerTask(...,"Scripts",js)` includes the script(s) `js`. Scripts are included at the end of the body in the order specified to ensure that the HTML content is loaded and rendered before the scripts run. :test_tube:
+`DocMakerTask(...,"Syntax",sh)` controls code syntax highlighting.
 
-`plan("doc") = DocMakerTask(...,"Root",r)` publishes shared resources and indexes under the folder `r` and selects manual root mode. Specify a folder that contains all the Markdown documents. In automatic mode, the root is the lowest common ancestor of the source folders.
+`DocMakerTask(...,"Stylesheets",css)` includes custom stylesheets.
 
-`plan("doc") = DocMakerTask(...,"MathMode",m)` selects how mathematical expressions in Markdown are handled. `MathMode="off"` (default) treats them as ordinary Markdown, `MathMode="plain"` recognizes math and preserves its source as visible text without typesetting, and `MathMode="typeset"` recognizes math and typesets it with KaTeX. Specify inline math between single dollar symbols (`$`), and display math between double dollar symbols (`$$`).
+`DocMakerTask(...,"Scripts",js)` includes custom scripts.
 
-`plan("doc") = DocMakerTask(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all blocks in a document are run in a single batch. With `Level=n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With `Level=7`, each block is run as a separate batch.
+See [`docconvert`](docconvert.md) for more details of conversion options.
 
-`plan("doc") = DocMakerTask(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
+`DocMakerTask(...,"Level",n)` sets the batching level for running examples.
 
-`plan("doc") = DocMakerTask(...,"FigureTheme",f)` sets the figure theme `f`. `FigureTheme="none"` (default) captures each figure with its existing theme. `FigureTheme="light"` and `FigureTheme="dark"` select a fixed theme, and `FigureTheme="auto"` selects a responsive theme. You can also specify a scalar `GraphicsTheme` object. For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
+`DocMakerTask(...,"FigureSize",s)` sets the default figure size.
 
+`DocMakerTask(...,"FigureTheme",f)` sets the figure theme.
+
+See [`docrun`](docrun.md) for more details of execution options.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
-| `t`:arrow_right: | theme: `light`, `dark`, or `auto`; default is `auto` | string(s) | |
-| `css`:arrow_right: | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
-| `js`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
-| `r`:arrow_right: | root folder, as an absolute or relative path; default is the lowest common ancestor of `md` | string | |
-| `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
-| `n`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
-| `s`:arrow_right: | default figure size, in default figure `Units` | double | |
-| `f`:arrow_right: | figure theme: `none`, `light`, `dark`, or `auto`; default is `none` | string or `GraphicsTheme` | |
+| `Root`:arrow_right: | root folder for shared resources and indexes, as an absolute or relative path | string | |
+| `RootMode` | root selection mode: `auto` or `manual`; default is `auto` | string | |
+| `Theme`:arrow_right: | page theme: `light`, `dark`, or `auto`; default is `auto` | string | |
+| `MathMode`:arrow_right: | math recognition and rendering: `off`, `plain`, or `typeset`; default is `off` | string | |
+| `Syntax`:arrow_right: | syntax highlighting: `on` or `off`; default is `on` | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
+| `Stylesheets`:arrow_right: | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
+| `Scripts`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
+| `Level`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
+| `FigureSize`:arrow_right: | default figure size `[width height]` in default figure `Units` | double | |
+| `FigureTheme`:arrow_right: | figure theme passed to `docrun` as `Theme`: `none`, `light`, `dark`, or `auto`; default is `none` | string or [theme](https://www.mathworks.com/help/matlab/ref/theme.html) | |
 
+## Incremental builds
+
+MATLAB Build Tool can skip tasks whose inputs and outputs are unchanged since the last successful run.
+
+`DocMakerTask` tracks the Markdown files, `helptoc.md`, and options as inputs, and monitors the following outputs:
+
+* An HTML file beside each Markdown file
+* Index files `info.xml` and `helptoc.xml` in `Root`
+* Resources folder `resources` in `Root`
+* Search database folder `helpsearch-v4` (or similar) in `Root`
+
+## Root selection
+
+If `Root` is not set explicitly, then it defaults to the lowest common ancestor of the Markdown source folders, and `RootMode` is `auto`.
+
+If `Root` is set explicitly -- and it must be an ancestor of the Markdown source folders -- then `RootMode` flips to `manual`. Flip `RootMode` back to `auto` to restore the default.
 
 ## Examples
-Add a documentation generation task to the build plan for all Markdown documents in the folder `doc`. Use light theme for the documentation files and figure snapshots, and specify a figure size of 600-by-400 pixels.
+To generate documentation for all Markdown files in a folder and its subfolders, using the light theme and a figure size of 600-by-400 pixels, add the following task to the build plan.
 ```matlab
 md = fullfile(doc,"**","*.md"); % Markdown documents
 plan("doc") = DocMakerTask(md,"Theme","light","FigureSize",[600 400],"FigureTheme","light"); 
 ```
-`DocMakerTask` derives its read-only output declarations for incremental builds and cleanup.
 
-* One `.html` file beside each selected Markdown source
-* The index files: `fullfile(doc,["info.xml", "helptoc.xml"])`
-* The resources folder: `fullfile(doc,"resources")`
-* The search database folder: `fullfile(doc,"helpsearch-v*")`
-
-An explicit `Root` sets the location of the shared resources, XML indexes, and search database. HTML files are generated beside their Markdown sources. For example, with `docs/helptoc.md` and `docs/nested/guide.md`:
+To generate documentation with different options for different Markdown files, create multiple tasks. For example, to process one file in the root folder without typesetting and another file in a subfolder with typesetting, specify `Root` explicitly so the tasks reuse a single copy of the stylesheets and scripts.
 
 ```matlab
-plan("doc") = DocMakerTask("docs/nested/guide.md","Root","docs");
+plan("summary") = DocMakerTask("docs/summary.md"); % Root auto, MathMode off 
+plan("details") = DocMakerTask("docs/sub/details.md","Root","docs","MathMode","typeset"); 
 ```
-
-This task declares `docs/nested/guide.html`, `docs/info.xml`, `docs/helptoc.xml`, `docs/resources`, and `docs/helpsearch-v*` as outputs. Absolute and relative roots resolve to the same absolute output paths. Read `plan("doc").Root` to get the effective absolute publishing folder. Set `plan("doc").RootMode = "auto"` to infer the root again. To change the Markdown source selection, create a new task. Wildcards are evaluated against the current files. An empty selection yields zero new HTML files. A manual root still supplies the shared output declarations and the task indexes that folder.
-
-Build Tool tracks the Markdown sources, `helptoc.md` in the publishing root, custom stylesheets and scripts, and the conversion and execution settings. A change to `helptoc.md` triggers a rebuild even when it is outside the Markdown selection.
-
-For further examples of using the task inputs, see [`docconvert`](docconvert.md), [`docrun`](docrun.md), and [`docindex`](docindex.md).
 
 ___
 
-[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [math](math.md) :1234: | [syntax](syntax.md) :art: | [build](automation.md) :factory: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026

@@ -64,6 +64,15 @@
                     "choices={'off','plain','typeset'}"
                 ],
                 "purpose": "math handling mode"
+            },
+            {
+                "name": "Syntax",
+                "kind": "namevalue",
+                "type": [
+                    "char",
+                    "choices={'on','off'}"
+                ],
+                "purpose": "syntax highlighting"
             }
         ]
     },
@@ -215,6 +224,15 @@
                     "choices={'off','plain','typeset'}"
                 ],
                 "purpose": "math handling mode"
+            },
+            {
+                "name": "Syntax",
+                "kind": "namevalue",
+                "type": [
+                    "char",
+                    "choices={'on','off'}"
+                ],
+                "purpose": "syntax highlighting"
             },
             {
                 "name": "Level",

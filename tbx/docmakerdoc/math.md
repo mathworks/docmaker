@@ -2,24 +2,23 @@
 
 DocMaker extends Markdown with support for mathematical expressions.
 
-## MathMode
+## Options
 
-The `MathMode` option in `docconvert` and `DocMakerTask` controls whether math syntax is recognized and how recognized math is presented:
+Use the `MathMode` option to control math recognition and rendering in [`docconvert`](docconvert.md) and [`DocMakerTask`](DocMakerTask.md).
 
-| MathMode | Behavior |
+| Value | Behavior |
 | --- | --- |
 | `off` (default) | Treats math as ordinary Markdown without math recognition. Math notation can be interpreted as Markdown formatting. |
-| `plain` | Recognizes math and displays formula source as visible text without typesetting. Dollar and backtick delimiters remain visible; math fences become `$$` delimiters. |
-| `typeset` | Recognizes math and typesets it with KaTeX. Scripts, stylesheets, and fonts are included locally, so typesetting works offline. |
+| `plain` | Recognizes math and displays formula source as visible text without typesetting. Dollar and backtick delimiters remain visible, and math fences become `$$` delimiters. |
+| `typeset` | Recognizes math and typesets it with KaTeX. |
 
 ## Math syntax
 
-DocMaker recognizes math through its native cmark-gfm extension before Markdown formatting can alter it. Expressions use LaTeX notation [supported by KaTeX](https://katex.org/docs/supported.html).
+DocMaker recognizes math within Markdown based on the [`tex_math_dollars`](https://pandoc.org/MANUAL.html#extension-tex_math_dollars) convention. Expressions use LaTeX notation as [supported by KaTeX](https://katex.org/docs/supported.html). Within an expression, content that would be treated specially in Markdown -- such as emphasis markers, link syntax, and emoji shortcodes -- is instead treated as math source.
 
+*Dollar signs delimit math expressions. Use `\$` to write a literal dollar sign in ordinary text or within a math expression.*
 
-Each example below shows the Markdown input (fenced so it stays literal) followed by its rendered result (built with `MathMode="typeset"`).
-
-### Inline and display math
+### Inline math
 
 Use single dollar signs (`$...$`) to delimit inline math.
 
@@ -34,7 +33,11 @@ $\theta = \operatorname{atan2}(y,x)$ fit within the sentence.
 
 Lorem ipsum dolor sit amet. The distance $r = \sqrt{x^2 + y^2}$ and angle $\theta = \operatorname{atan2}(y,x)$ fit within the sentence.
 
-Use double dollar signs (`$$...$$`) to delimit display math. The opening and closing delimiters may appear around the expression in a paragraph or on separate lines.
+In `$...$` inline math, whitespace cannot immediately follow the opening `$` or precede the closing `$`, nor can a digit immediately follow the closing `$`. Spaces elsewhere in the expression are fine, such as those around `+` in `$x + 1$`. Prices such as `$20,000 and $30,000` stay as ordinary text.
+
+### Display math
+
+Use double dollar signs (`$$...$$`) to delimit display math. The opening and closing delimiters may appear around the expression in a paragraph or on separate lines. The expression must not contain blank lines.
 
 **Markdown input:**
 
@@ -52,44 +55,22 @@ The roots of a quadratic equation are
 $$
 \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
 $$
-
-Inline math cannot have whitespace immediately inside its dollar delimiters, and its closing `$` cannot be followed by a digit. Thus, `$ x$`, `$x $`, and `$x$2` remain literal. These rules also leave prices such as `$20,000 and $30,000` as ordinary text. Escape a literal dollar sign with `\$`, as in `The price is \$5.`
-
-Inline and display expressions may span source lines, but cannot cross blank lines or Markdown container boundaries. A display block with delimiter-only `$$` lines must contain nonblank content and a closing delimiter; otherwise, it is treated as ordinary Markdown.
 
 ### Backtick math
 
-Backtick math changes how the converter recognizes math boundaries. A backtick pair inside dollar delimiters protects the expression from an inner `$` closing it. The converter removes that pair before it emits the formula in a structured span.
+GitLab-style backtick math uses ``$`...`$`` for inline expressions and ``$$`...`$$`` for display expressions. The enclosing backticks protect dollar signs inside the expression. Before typesetting, DocMaker strips the enclosing pair of backticks, and preserves enclosed backticks, whitespace, and line breaks in the formula source.
 
-Ordinary inline math rejects a digit immediately after the closing dollar. Backtick math allows it:
-
-**Markdown input:**
-
-```markdown
-Ordinary: $x$2
-
-Backtick: $`x`$2
-```
-
-**Rendered result:**
-
-Ordinary: $x$2
-
-Backtick: $`x`$2
-
-Backticks affect the converter's delimiter recognition; they do not change LaTeX escaping. In this second example, `\$` tells KaTeX to typeset a literal currency symbol after the converter has removed the backtick pair.
+Backticks affect the converter's delimiter recognition, but they do not change LaTeX escaping rules. In the example below, `\$` makes both dollar signs visible in the typeset formula.
 
 **Markdown input:**
 
 ```markdown
-The total is $`\text{price: \$5} + x_i`$.
+Our share of the bill is $`\$120 \times \frac{2}{3} = \$80`$.
 ```
 
 **Rendered result:**
 
-The total is $`\text{price: \$5} + x_i`$.
-
-One enclosing backtick pair is syntax and is removed before typesetting; additional backticks remain formula text. Inline contents must be nonempty. Whitespace and line breaks are preserved, but blank lines and Markdown container boundaries end an expression.
+Our share of the bill is $`\$120 \times \frac{2}{3} = \$80`$.
 
 ### Fenced math blocks
 
@@ -115,17 +96,21 @@ d &= e + f
 \end{aligned}
 $$
 
-Backtick and tilde fences are supported, including fences longer than three characters. Blank lines are allowed inside the block. An unclosed fence extends to the end of its Markdown container.
+Backtick and tilde fences are supported, including fences longer than three characters. Blank lines are allowed inside the block. An unclosed fence extends to the end of its Markdown container. DocMaker strips fence indentation and Markdown container prefixes from the formula source.
 
 ### Markdown contexts
 
-Math works in headings, paragraphs, lists, blockquotes, link labels, and table cells. This source shows math in a list, a quote, and a table. Ordinary code spans, indented code, and fences with other labels stay code.
+Math works in headings, paragraphs, lists, blockquotes, link labels, and table cells. Ordinary code spans, indented code, and fences with other labels stay code.
+
+Dollar-delimited math can span consecutive nonblank source lines within the same Markdown container, such as a paragraph, list item, or blockquote.
 
 **Markdown input:**
 
 ```markdown
 - A list item containing $x_i + y_j$.
+
 > A quoted result: $a^2 + b^2 = c^2$.
+
 | Topic | Formula |
 | --- | --- |
 | Sum | $a_i + b_i = c_i$ |
@@ -141,18 +126,42 @@ Math works in headings, paragraphs, lists, blockquotes, link labels, and table c
 | --- | --- |
 | Sum | $a_i + b_i = c_i$ |
 
-Inside table cells, escape pipe characters as `\|`. Math source retains its whitespace and line breaks, with line endings normalized to LF. The alternate TeX delimiters `\(...\)` and `\[...\]` are not recognized.
+Inside table cells, escape pipe characters as `\|`. The backslash stays in the LaTeX source. Math source retains its whitespace and line breaks, with line endings normalized to LF. The alternate TeX delimiters `\(...\)` and `\[...\]` are not recognized.
 
-## Rendering
+## HTML generation and rendering
 
-DocMaker controls cmark-gfm's math recognition and output through its custom math extension. It can disable math recognition, preserve recognized math as source text, or emit structured spans for typesetting.
+With `MathMode="typeset"`, an inline expression such as `$...$` produces
 
-With `MathMode="off"`, cmark-gfm disables its math extension, so math-like text is parsed as ordinary Markdown.
+```html
+<span class="math" data-math-style="inline">...</span>
+```
 
-With `MathMode="plain"`, cmark-gfm displays recognized math as source text without typesetting. Dollar and backtick delimiters remain visible. Fenced `math` blocks are displayed with `$$` delimiters instead of fences.
+A display expression such as `$$...$$` produces
 
-With `MathMode="typeset"`, cmark-gfm emits structured `span.math` elements for KaTeX, with `data-math-style="inline"` or `data-math-style="display"`. Math delimiters and Markdown container prefixes are removed. A fenced `math` block places its display span inside a paragraph.
+```html
+<span class="math" data-math-style="display">...</span>
+```
+
+Each span contains the formula with its math delimiters and Markdown container prefixes removed. A fenced `math` block wraps its display span in a `<p>` element. KaTeX then typesets the expressions in the browser.
+
+With `MathMode="plain"`, DocMaker emits recognized math as literal text in the HTML. Dollar and backtick delimiters remain visible. For example, `Inline: $x+1$.` produces
+
+```html
+<p>Inline: $x+1$.</p>
+```
+
+A fenced `math` block becomes a paragraph with the formula between `$$` delimiters.
+
+With `MathMode="off"`, DocMaker parses math-like text as ordinary Markdown. This can lead to unexpected results. For example, Markdown treats the asterisks in `$x*y*z$` as emphasis markers.
+
+```html
+<p>$x<em>y</em>z$</p>
+```
+
+The browser renders this as \$x*y*z\$. Fenced `math` blocks render as code blocks.
+
+Typesetting works offline because DocMaker copies the KaTeX scripts, stylesheet, and fonts to the output `resources` folder.
 
 ___
 
-[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [math](math.md) :1234: | [syntax](syntax.md) :art: | [build](automation.md) :factory: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026

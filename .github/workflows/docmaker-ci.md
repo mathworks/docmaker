@@ -18,7 +18,10 @@ A new run for a pull request cancels the previous run for that pull request. Sep
 
 ## Test coverage
 
-Every run executes the KaTeX JavaScript tests in `test-math-rendering` on Ubuntu 24.04 with Node.js 20. Packaging and publishing depend on these tests passing.
+Two JavaScript test jobs run on Ubuntu 24.04 with Node.js 20 on every workflow run. Packaging and publishing require both jobs to pass.
+
+* `test-math-rendering` runs `tests/katex-render.test.cjs` to test KaTeX math rendering.
+* `test-code-rendering` runs `tests/highlight-render.test.cjs` to test highlight.js syntax highlighting.
 
 In `test-full`, the native jobs cover Linux x86-64, Windows x64, Intel macOS, and Apple Silicon macOS. Intel macOS uses MATLAB R2025b. The other native jobs use the latest MATLAB release. After `test-linux-latest` uploads the Linux MEX, `test-linux-releases` reuses that artifact for the compatibility matrix and can run alongside `test-platforms-latest`.
 
@@ -49,4 +52,5 @@ Manual `draft` runs derive the release tag and title from the toolbox version in
 * Check the version in `Contents.m` and the matching `## Version MAJOR.MINOR.PATCH` changelog heading. Review the release notes, migration guidance, and links.
 * For a published release, use a `vMAJOR.MINOR.PATCH` tag that points to a commit reachable from `master`.
 * Confirm that CI's automated four-MEX package check passed. Manually inspect the archive for the runtime assets, fonts, generated documentation, and license notices.
-* Open root and nested pages in a browser and in the MATLAB Help Browser with network access disabled. Check math rendering and local font loading.
+* Check KaTeX math rendering and local font loading on root and nested pages in a browser and in the MATLAB Help Browser with network access disabled.
+* Check syntax highlighting on root and nested pages in both viewers with network access disabled. Verify that the code is readable in light and dark themes.

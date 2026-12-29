@@ -37,6 +37,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         function setupTask( testCase )
 
+            % Use fixed figure settings for the shared example
             md = fullfile( testCase.TestsFolder, testCase.TestFile );
             testCase.Task = DocMakerTask( md, ...
                 "Theme", "light", ...
@@ -51,7 +52,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         function tTaskArgumentsAreSetCorrectly( testCase )
 
-            % Write down the expected task inputs and outputs.
+            % Derive the expected paths from the example file name
             md = fullfile( testCase.TestsFolder, testCase.TestFile );
             [~, name] = fileparts( testCase.TestFile );
             html = fullfile( testCase.TestsFolder, name + ".html" );
@@ -60,7 +61,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             res = fullfile( testCase.TestsFolder, "resources" );
             ind = fullfile( testCase.TestsFolder, "helpsearch-v*" );
 
-            % Check that the task arguments have been set correctly.
+            % Compare the task declarations as buildtool file collections
             fc = @matlab.buildtool.io.FileCollection.fromPaths;
             testCase.verifyEqual( testCase.Task.MarkdownFiles, ...
                 fc( md ), ...
@@ -92,6 +93,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         function tTaskMathModeConvertsTypesetMath( testCase )
 
+            % Work on a temporary copy of the LaTeX fixture
             sourceFolder = testCase.TestsFolder;
             taskFolder = tempname;
             mkdir( taskFolder )
@@ -101,9 +103,12 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             markdownFile = fullfile( taskFolder, "LaTeXExample.md" );
             task = DocMakerTask( markdownFile, ...
                 "Root", taskFolder, "MathMode", "typeset" );
+
+            % Pass the task settings to the Markdown converter
             output = docconvert( task.MarkdownFiles.paths(), ...
                 "Root", task.Root, "MathMode", task.MathMode );
 
+            % Check for display math and the KaTeX script
             html = fileread( output );
             testCase.verifyTrue( contains( html, "resources/katex.min.js" ) )
             testCase.verifyTrue( contains( html, ...
@@ -117,6 +122,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             [root, md] = createNestedDocs( testCase );
             configuredRoot = root;
             if RootStyle == "relative"
+                % Resolve the relative root from its parent directory
                 testCase.applyFixture( ...
                     matlab.unittest.fixtures.CurrentFolderFixture( ...
                     fileparts( root ) ) );
@@ -125,6 +131,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             task = DocMakerTask( md, "Root", configuredRoot );
             testCase.verifyEqual( task.RootMode, "manual" )
 
+            % Compare the task outputs with the nested page and its URLs
             verifyOutputs( testCase, task, root, md )
             verifyConvertedOutputs( testCase, task )
             html = fileread( task.HTMLFiles.paths() );
@@ -136,6 +143,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         function tCaseAliasesShareTaskOutputs( testCase )
             [root, md] = createNestedDocs( testCase );
+
+            % Require a filesystem that resolves the alternate spelling
             alias = fullfile( root, "NESTED", "GUIDE.MD" );
             testCase.assumeTrue( isfile( alias ), ...
                 "The test directory must accept alternate case." )
@@ -143,11 +152,13 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             pattern = fullfile( folder, "*.md" );
             rootAlias = fullfile( fileparts( root ), "DOCS" );
 
+            % Exercise the aliases with inferred and explicit roots
             auto = DocMakerTask( alias, pattern );
             task = DocMakerTask( alias, pattern, "Root", rootAlias );
             [html, resources] = docconvert( task.MarkdownFiles.absolutePaths(), ...
                 "Root", rootAlias );
 
+            % Check that the output paths use the stored spelling
             testCase.verifyEqual( auto.Root, folder )
             testCase.verifyEqual( auto.HTMLFiles.paths(), ...
                 fullfile( folder, "guide.html" ) )
@@ -162,6 +173,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
             [~, md] = createNestedDocs( testCase );
             root = fileparts( md );
+
+            % Put the table of contents alongside the single nested source
             writeText( fullfile( root, "helptoc.md" ), ...
                 "# Nested documentation" + newline + newline + ...
                 "* [Guide](guide.md)" + newline );
@@ -175,6 +188,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
         function tDefaultRootUsesCommonAncestor( testCase )
 
             [root, md] = createNestedDocs( testCase );
+
+            % Add a source in a sibling folder under the shared root
             sibling = fullfile( root, "sibling" );
             mkdir( sibling )
             otherMD = fullfile( sibling, "other.md" );
@@ -189,6 +204,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
         function tUnrelatedRootIsRejected( testCase )
 
             [root, md] = createNestedDocs( testCase );
+
+            % Choose a sibling root that excludes the Markdown source
             unrelated = fullfile( fileparts( root ), "unrelated" );
             mkdir( unrelated )
 
@@ -196,6 +213,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 @() DocMakerTask( md, "Root", unrelated ), ...
                 "docmaker:InvalidValue", ...
                 "An explicit root must contain every source document." )
+
+            % Check that the rejected root leaves no generated files
             testCase.verifyFalse( isfile( replace( md, ".md", ...
                 ".html" ) ) )
             testCase.verifyFalse( isfolder( fullfile( root, ...
@@ -208,15 +227,19 @@ classdef tDocMakerTask < matlab.unittest.TestCase
         function tRootModeUpdatesOutputsInPlan( testCase )
 
             [root, md] = createNestedDocs( testCase );
+
+            % Start with the source folder as the inferred root
             plan = buildplan;
             plan("doc") = DocMakerTask( md );
             testCase.verifyEqual( plan("doc").RootMode, "auto" )
             verifyOutputs( testCase, plan("doc"), fileparts( md ), md )
 
+            % Use the explicit parent root and check the new output paths
             plan("doc").Root = root;
             testCase.verifyEqual( plan("doc").RootMode, "manual" )
             verifyOutputs( testCase, plan("doc"), root, md )
 
+            % Return to the inferred root and its original outputs
             plan("doc").RootMode = "auto";
             verifyOutputs( testCase, plan("doc"), fileparts( md ), md )
 
@@ -225,12 +248,15 @@ classdef tDocMakerTask < matlab.unittest.TestCase
         function tManualModeRequiresRoot( testCase )
 
             [~, md] = createNestedDocs( testCase );
+
+            % An unmatched pattern gives the task no root to retain
             pattern = fullfile( fileparts( md ), "missing*.md" );
             task = DocMakerTask( pattern );
             testCase.verifyError( ...
                 @() setfield( task, 'RootMode', "manual" ), ...
                 "docmaker:InvalidValue" )
 
+            % A matched source gives manual mode a root to retain
             task = DocMakerTask( md );
             task.RootMode = "manual";
             testCase.verifyEqual( task.RootMode, "manual" )
@@ -241,16 +267,20 @@ classdef tDocMakerTask < matlab.unittest.TestCase
         function tConstructorIgnoresRootMode( testCase )
 
             [root, md] = createNestedDocs( testCase );
+
+            % Without an explicit root the constructor selects auto mode
             task = testCase.assertWarningFree( ...
                 @() DocMakerTask( md, "RootMode", "manual" ) );
             testCase.verifyEqual( task.RootMode, "auto" )
             testCase.verifyEqual( task.Root, fileparts( md ) )
 
+            % Providing a root selects manual mode
             task = testCase.assertWarningFree( ...
                 @() DocMakerTask( md, "Root", root, "RootMode", "auto" ) );
             testCase.verifyEqual( task.RootMode, "manual" )
             testCase.verifyEqual( task.Root, root )
 
+            % The constructor still validates values supplied for RootMode
             testCase.verifyError( ...
                 @() DocMakerTask( md, "RootMode", "invalid" ), ...
                 "MATLAB:validators:mustBeMember" )
@@ -260,6 +290,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
         function tWildcardOutputsFollowNewSources( testCase )
 
             [root, md] = createNestedDocs( testCase );
+
+            % Start with an unmatched wildcard and no inferred root
             folder = fullfile( fileparts( md ), "examples.md" );
             mkdir( folder )
             pattern = fullfile( folder, "*.md" );
@@ -272,6 +304,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyEmpty( task.TocFile )
             testCase.verifyWarningFree( @() task.buildDoc() )
 
+            % An explicit root gives the empty task index outputs
             task.Root = root;
             testCase.verifyEmpty( task.HTMLFiles )
             testCase.verifyEqual( task.XMLFiles.paths(), fullfile( root, ...
@@ -287,11 +320,13 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyTrue( all( isfile( task.XMLFiles.paths() ) ) )
             testCase.verifyNotEmpty( task.SearchIndex.paths() )
 
+            % Add a matching file and check that the task picks it up
             extra = fullfile( folder, "extra.v1.md" );
             writeText( extra, "# Extra guide" + newline );
             verifyOutputs( testCase, task, root, extra )
             testCase.verifyFalse( isfile( task.HTMLFiles.paths() ) )
 
+            % The explicit file and matching glob share one HTML output
             overlapping = DocMakerTask( extra, pattern, "Root", root );
             testCase.verifyEqual( overlapping.HTMLFiles.paths(), ...
                 task.HTMLFiles.paths() )
@@ -300,6 +335,8 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         function tHtmlOutputsMatchMixedCaseMarkdown( testCase )
             [root, md] = createNestedDocs( testCase );
+
+            % Include a multi-dot filename with a mixed-case extension
             extra = fullfile( fileparts( md ), "notes.v1.Md" );
             writeText( extra, "# Notes" + newline );
 
@@ -323,7 +360,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         function tIncrementalBuildAndCleanUseDeclaredOutputs( testCase )
 
-            % Keep nested builds separate from outer CI summary reporting.
+            % Disable CI reporting plugins for nested builds
             pluginsVariable = ...
                 "MW_MATLAB_BUILDTOOL_DEFAULT_PLUGINS_FCN_OVERRIDE";
             pluginsOverride = getenv( pluginsVariable );
@@ -331,7 +368,10 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 @() setenv( pluginsVariable, pluginsOverride ) );
             setenv( pluginsVariable, "" )
 
+            % Give the nested guide a MATLAB example that produces output
             [root, md] = createNestedDocs( testCase );
+            fence = ["```matlab", "disp(91725)", "```", ""];
+            writeText( md, join( ["# Nested guide", "", fence], newline ) );
             testCase.applyFixture( matlab.unittest.fixtures.PathFixture( root ) );
 
             % Stub the search indexer for incremental build checks
@@ -342,6 +382,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 fullfile( stub.Folder, "builddocsearchdb.m" ) )
             testCase.applyFixture( matlab.unittest.fixtures.PathFixture( stub.Folder ) );
 
+            % Write a build plan with a custom stylesheet and script
             style = fullfile( root, "custom.css" );
             script = fullfile( root, "custom.js" );
             writeText( style, "p { color: red; }" + newline );
@@ -359,21 +400,26 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 "end" ];
             writeText( buildFile, join( source, newline ) + newline );
 
+            % Check the highlighting link on the first default build
             plan = matlab.buildtool.Plan.load( buildFile );
             task = plan("doc");
             result = run( plan, "doc" );
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             verifyGeneratedOutputs( testCase, task )
+            testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
+                "resources/highlight-render.js" )
             testCase.verifyEqual( task.SearchIndex.paths(), ...
                 fullfile( root, "helpsearch-v4_test" ) )
 
+            % Reload the unchanged plan and verify that it skips the build
             plan = matlab.buildtool.Plan.load( buildFile );
             result = run( plan, "doc" );
             testCase.assertFalse( result.Failed )
             testCase.verifyTrue( result.TaskResults.UpToDate, ...
                 "An unchanged documentation task must be up to date." )
 
+            % Edit the table of contents and check the regenerated info.xml
             toc = fullfile( root, "helptoc.md" );
             writeText( toc, "# Updated documentation" + newline + newline + ...
                 "* [Guide](nested/guide.md)" + newline );
@@ -384,6 +430,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifySubstring( fileread( fullfile( root, "info.xml" ) ), ...
                 "Updated documentation" )
 
+            % Check that a stylesheet edit updates the copied file
             writeText( style, "p { color: blue; }" + newline );
             plan = matlab.buildtool.Plan.load( buildFile );
             result = run( plan, "doc" );
@@ -392,6 +439,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifySubstring( fileread( fullfile( ...
                 task.Resources.paths(), "custom.css" ) ), "color: blue" )
 
+            % Check that a script edit updates the copied file
             writeText( script, "window.docmakerTest = 2;" + newline );
             plan = matlab.buildtool.Plan.load( buildFile );
             result = run( plan, "doc" );
@@ -401,6 +449,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
                 task.Resources.paths(), "custom.js" ) ), ...
                 "window.docmakerTest = 2;" )
 
+            % Change the theme and check the linked stylesheet
             plan = matlab.buildtool.Plan.load( buildFile );
             plan("doc").Theme = "dark";
             result = run( plan, "doc" );
@@ -409,15 +458,33 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
                 "github-markdown-dark.css" )
 
-            writeText( md, "# Updated guide" + newline );
+            % Disable highlighting with the same theme and source files
             plan = matlab.buildtool.Plan.load( buildFile );
             plan("doc").Theme = "dark";
+            plan("doc").Syntax = "off";
+            result = run( plan, "doc" );
+            testCase.assertFalse( result.Failed )
+            testCase.verifyFalse( result.TaskResults.UpToDate )
+            html = fileread( task.HTMLFiles.paths() );
+            highlightFiles = ["github.min.css", "github-dark.min.css", ...
+                "highlight.min.js", "matlab.min.js", "highlight-render.js"];
+            testCase.verifyFalse( contains( html, highlightFiles ), ...
+                'Syntax="off" must omit all highlighting links.' )
+            testCase.verifyNotEmpty( regexp( html, ...
+                'highlight-output-matlab"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
+
+            % Edit the heading and preserve the fence for the clean rebuild
+            writeText( md, join( ["# Updated guide", "", fence], newline ) );
+            plan = matlab.buildtool.Plan.load( buildFile );
+            plan("doc").Theme = "dark";
+            plan("doc").Syntax = "off";
             result = run( plan, "doc" );
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             html = fileread( task.HTMLFiles.paths() );
             testCase.verifyTrue( contains( html, "Updated guide" ) )
 
+            % Clean declared outputs and verify the inputs are preserved
             testCase.verifyWarningFree( @() buildtool( "clean", ...
                 "-buildFile", buildFile ) )
             testCase.verifyFalse( any( isfile( task.HTMLFiles.paths() ) ) )
@@ -429,11 +496,14 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyTrue( isfile( style ) )
             testCase.verifyTrue( isfile( script ) )
 
+            % Rebuild with the defaults and check that highlighting returns
             plan = matlab.buildtool.Plan.load( buildFile );
             result = run( plan, "doc" );
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             verifyGeneratedOutputs( testCase, task )
+            testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
+                "../resources/highlight-render.js" )
 
         end % tIncrementalBuildAndCleanUseDeclaredOutputs
 
@@ -446,6 +516,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             resources = fullfile( tests, "resources" );
             helpsearch = fullfile( tests, "helpsearch-v*" );
 
+            % Register local cleanup for files generated beside Example.md
             ci = strcmp( getenv( "GITHUB_ACTIONS" ), "true" );
             if ~ci
                 testCase.addTeardown( @() delete( html ) )
@@ -483,6 +554,8 @@ root = fullfile( string( fixture.Folder ), "docs" );
 mkdir( fullfile( root, "nested" ) )
 md = fullfile( root, "nested", "guide.md" );
 writeText( md, "# Nested guide" + newline );
+
+% Link to the nested page from the root table of contents
 writeText( fullfile( root, "helptoc.md" ), ...
     "# Documentation" + newline + newline + ...
     "* [Guide](nested/guide.md)" + newline );
@@ -504,6 +577,8 @@ testCase.verifyEqual( task.Root, root )
 testCase.verifyEqual( task.MarkdownFiles.absolutePaths(), md )
 testCase.verifyEqual( task.HTMLFiles.paths(), fullfile( ...
     folders, names + ".html" ), "HTML must remain beside each source." )
+
+% Check shared outputs under the resolved root
 testCase.verifyEqual( task.XMLFiles.paths(), fullfile( root, ...
     ["info.xml", "helptoc.xml"] ) )
 testCase.verifyEqual( task.Resources.paths(), fullfile( root, "resources" ) )
@@ -520,6 +595,7 @@ arguments ( Input )
     task {mustBeA( task, "DocMakerTask" ), mustBeScalarOrEmpty}
 end
 
+% Let the converter infer the root for tasks in auto mode
 args = {};
 if task.RootMode == "manual"
     args = {"Root", task.Root};
@@ -551,6 +627,8 @@ testCase.verifyTrue( all( isfile( task.XMLFiles.paths() ) ), ...
     "The task must generate both declared XML indexes." )
 testCase.verifyTrue( isfolder( task.Resources.paths() ), ...
     "The task must generate the declared resources folder." )
+
+% Resolve the search index wildcard to a generated folder
 database = task.SearchIndex.paths();
 testCase.verifyNotEmpty( database, ...
     "The task must generate a database matching its search output." )
