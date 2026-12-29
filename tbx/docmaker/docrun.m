@@ -126,7 +126,7 @@ while true
     end
 
     % Update workspace and figures
-    if fromLevel <= batchLevel % reset
+    if fromLevel == 0 || (batchLevel < 7 && fromLevel <= batchLevel)
         w = docmaker.Workspace();
         delete( setdiff( docmaker.figures(), oldFigures ) )
     end
@@ -144,7 +144,7 @@ while true
         div = divs( ii );
         if div.hasAttribute( "class" ) && contains( ... % MATLAB input
                 div.getAttribute( "class" ), "highlight-source-matlab" )
-            runDiv( div, w, theme ) % zap
+            runDiv( div, w, theme, batchLevel == 7, oldFigures )
         elseif div.hasAttribute( "class" ) && contains( ... % MATLAB output
                 div.getAttribute( "class" ), "highlight-output-matlab" )
             div.getParentNode().removeChild( div ); % remove
@@ -171,11 +171,12 @@ writer.writeToFile( doc, html, "utf-8" );
 
 end % run
 
-function runDiv( div, w, theme )
+function runDiv( div, w, theme, isolateBlock, documentFigures )
 %runDiv  Run MATLAB code from a div and insert output
 %
-%   runDiv(d,w) runs the MATLAB code from the div d in the workspace w, and
-%   inserts the output between d and its next sibling.
+%   runDiv(d,w,t,i,f) runs code from d in workspace w and inserts its
+%   output with theme t. If i is true, it starts a new batch and preserves
+%   the figures f that existed before the document ran.
 
 % Get related helper elements
 doc = div.getOwnerDocument(); % for node creation
@@ -192,6 +193,11 @@ inString = strjoin( inString, newline() );
 
 % Ignore code blocks ending with whitespace
 if endsWith( inString, whitespacePattern() ), return, end
+
+if isolateBlock
+    w = docmaker.Workspace();
+    delete( setdiff( docmaker.figures(), documentFigures ) )
+end
 
 % Capture initial figures and their 'prints
 oldFigures = docmaker.figures();

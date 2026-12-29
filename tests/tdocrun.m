@@ -12,6 +12,8 @@ classdef tdocrun < tDocMaker
             'missingLiteral', ["Missing.html", "docmaker:NotFound"], ...
             'wrongExtension', ["Example.md", "docmaker:InvalidValue"], ...
             'folderMatch', ["Folder*.html", "docmaker:InvalidValue"] )
+        batchHeading = struct( 'sameHeading', "## Example" + newline + newline, ...
+            'noHeadings', "" )
     end
 
     methods ( Test )
@@ -31,6 +33,34 @@ classdef tdocrun < tDocMaker
                 "docrun did not modify the example HTML document." )
             
         end % tRunningModifiesHTMLFile
+
+        function tLevelSevenIsolatesConsecutiveBlocks( testCase, batchHeading )
+            md = fullfile( testCase.Folder, "Batching.md" );
+            testCase.writeFile( md, batchHeading + join( ["```matlab", "x = 41;", "```", "", ...
+                "```matlab", "fprintf('workspace=%d',exist('x','var'))", "```"], newline ) )
+            html = docconvert( md, "Syntax", "off" );
+
+            docrun( html, "Level", 6 )
+            testCase.verifySubstring( fileread( html ), ">workspace=1</pre>" )
+            docrun( html, "Level", 7 )
+            testCase.verifySubstring( fileread( html ), ">workspace=0</pre>" )
+        end % tLevelSevenIsolatesConsecutiveBlocks
+
+        function tLevelSevenClosesOnlyBatchFigures( testCase )
+            existing = figure( "Tag", "docrun-level7-existing" );
+            testCase.addTeardown( @delete, existing );
+            md = fullfile( testCase.Folder, "Figures.md" );
+            testCase.writeFile( md, ["```matlab", "figure('Tag','docrun-level7-new');", ...
+                "```", "", "```matlab", ...
+                "fprintf('figures=%d,%d', isempty(findall(groot,'Tag','docrun-level7-new')), " + ...
+                "~isempty(findall(groot,'Tag','docrun-level7-existing')))", "```"] )
+            html = docconvert( md, "Syntax", "off" );
+
+            docrun( html, "Level", 7 )
+
+            testCase.verifySubstring( fileread( html ), ">figures=1,1</pre>" )
+            testCase.verifyTrue( isgraphics( existing ) )
+        end % tLevelSevenClosesOnlyBatchFigures
 
         function tRunsHtmlWithMixedCaseExtension( testCase )
             html = testCase.writeHtml( "Example.HTML" );
@@ -103,13 +133,17 @@ classdef tdocrun < tDocMaker
 
         function html = writeHtml( testCase, name )
             html = fullfile( testCase.Folder, name );
-            fileID = fopen( html, "w" );
-            testCase.assertNotEqual( fileID, -1, "Could not write " + html )
-            fileCloser = onCleanup( @() fclose( fileID ) );
-            fprintf( fileID, '%s\n', '<html><body>', ...
+            testCase.writeFile( html, ["<html><body>", ...
                 '<div class="highlight-source-matlab"><pre>disp(17)</pre></div>', ...
-                '</body></html>' );
+                "</body></html>"] )
         end % writeHtml
+
+        function writeFile( testCase, file, lines )
+            fileID = fopen( file, "w" );
+            testCase.assertNotEqual( fileID, -1, "Could not write " + file )
+            fileCloser = onCleanup( @() fclose( fileID ) );
+            fprintf( fileID, '%s\n', lines );
+        end % writeFile
 
     end % methods ( Access = private )
 
