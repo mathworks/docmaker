@@ -8,10 +8,8 @@ Thank you for your interest in contributing to a MathWorks repository! We encour
 
 ## How to contribute
 
-* **Open an issue:** Start by [creating an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/creating-an-issue) in the repository that you're interested in. That will start a conversation with the maintainer. When you are creating a bug report, please include as many details as possible. Please remember that other people do not have your background or understanding of the issue; make sure you are clear and complete in your description.
-* **Work in your own public fork:** If you choose to make a contribution, you should [fork the repository](https://docs.github.com/en/get-started/quickstart/fork-a-repo). This creates an editable copy on GitHub where you can write, test, and refine your changes. We suggest that you keep your changes small and focused on the issue you submitted.
-* **Sign a Contributor License Agreement (CLA):** We require that all outside contributors sign a [CLA](https://en.wikipedia.org/wiki/Contributor_License_Agreement) before we can accept your contribution. When you create a pull request (see below), we'll reach out to you if you do not already have one on file. Essentially, the CLA gives us permission to publish your contribution as part of the repository.
-* **Make a pull request:** "[Pull Request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-pull-requests/about-pull-requests)" is a confusing term, but it means exactly what it says: You're requesting that the maintainers of the repository pull your changes in. If you don't have a CLA on file, we'll reach out to you. Your contribution will be reviewed, and we may ask you to revise your pull request based on our feedback. Once everyone is satisfied, we'll merge your pull request into the repository.
+* **Open an issue** to report a bug or suggest an improvement. For bugs, describe what happened and how to reproduce it. [Creating an issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/creating-an-issue)
+* **Open a pull request** and describe the change and how you tested it. Outside contributors must sign a [Contributor License Agreement](https://en.wikipedia.org/wiki/Contributor_License_Agreement) before we can accept their contribution. We'll contact you when you open the pull request if we need a signed agreement. [Opening a pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-pull-requests/about-pull-requests)
 
 ## Repository structure
 
@@ -26,7 +24,7 @@ Thank you for your interest in contributing to a MathWorks repository! We encour
 
 Use MATLAB R2025a or later to run this repository's [build tasks](https://www.mathworks.com/help/matlab/matlab_prog/overview-of-matlab-build-tool.html). The build plan uses `DocMakerTask`. Use a MATLAB-supported C compiler to build the MEX file. Keep toolbox code compatible with MATLAB R2021a and later.
 
-After cloning your fork, initialize the cmark-gfm and gemoji submodules from the repository root.
+After cloning the repository, initialize the cmark-gfm and gemoji submodules from the repository root.
 
 ```sh
 git submodule update --init --recursive
@@ -77,7 +75,7 @@ node --test tests/katex-render.test.cjs
 
 ### Code rendering
 
-Convert the elements demo with highlighting enabled, then open the HTML with network access disabled. Check MATLAB token colours in the light and dark themes. Repeat with `Syntax="off"` and check that the code displays as plain text. [Elements demo](demo/elements.md)
+Convert the [elements demo](demo/elements.md) with `docconvert` and verify that syntax highlighting works in a browser with network access disabled.
 
 Run the highlight.js tests from the repository root with Node.js 20 or later.
 
@@ -97,13 +95,15 @@ Find workflow triggers, the test matrix, packaging, and the release-readiness ch
 
 ### Error identifiers
 
-Use the standard `docmaker:` prefix and one of these identifiers for errors and warnings.
+Use the `docmaker:` prefix for errors and warnings. The general-purpose identifiers are listed below.
 
 * `InvalidValue`
 * `NotFound`
 * `OperationFailed`
 * `PermissionDenied`
 * `Unavailable`
+
+The Markdown converter uses `docmaker:UnclosedCodeFence` to warn about unclosed fenced code blocks.
 
 ### File handling
 

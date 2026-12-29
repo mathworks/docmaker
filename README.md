@@ -19,9 +19,10 @@ DocMaker converts GitHub Flavored Markdown to HTML offline and supports emoji sh
 
 Download the latest published toolbox from [GitHub Releases](https://github.com/mathworks/docmaker/releases) or [MATLAB Central File Exchange](https://www.mathworks.com/matlabcentral/fileexchange/183126-matlab-docmaker).
 
-DocMaker ships with documentation. The documentation for the current source is also available to [browse online](./tbx/docmakerdoc/index.md).
+DocMaker ships with documentation. You can also browse the documentation for the current source on GitHub.
 
 * a [getting started guide](./tbx/docmakerdoc/index.md) including system requirements, installation instructions, and examples
+* a [complete example](./tbx/docmakerdoc/example.md) for authoring and building a two-page guide
 * a [function reference](./tbx/docmakerdoc/api.md) for the functions and classes
 * [emoji support](./tbx/docmakerdoc/emoji.md) for emoji shortcodes
 * [math support](./tbx/docmakerdoc/math.md) for mathematical notation, `MathMode`, and KaTeX typesetting
