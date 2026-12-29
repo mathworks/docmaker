@@ -28,15 +28,19 @@ classdef tAutomationExamples < matlab.unittest.TestCase
                 "ToolboxOptions requires R2023a or later." )
             [root,guide] = testCase.buildExample();
             snippet = testCase.extractSnippet( guide, 'matlab.addons.toolbox.ToolboxOptions' );
+            sources = fullfile( root, "tbx", ...
+                ["xyzdoc/helptoc.md"; "xyzdoc/nested/guide.md"] );
+            writelines( "# Table of contents", sources(1) )
+            writelines( "# Nested guide source", sources(2) )
             writelines( ["function o = guidePackaging(id)"; snippet; "end"], ...
                 fullfile( root, "guidePackaging.m" ) )
             options = guidePackaging( "b8d06032-5f73-45f7-b9e1-cd2f4a7cb4d2" );
             packaged = string( options.ToolboxFiles );
-            testCase.verifyFalse( any( endsWith( packaged, ".md" ) ) )
+            testCase.verifyEmpty( packaged( endsWith( packaged, ".md" ) ) )
             expected = fullfile( root, "tbx", ["xyz/example.m"; "xyzdoc/index.html"; ...
                 "xyzdoc/nested/guide.html"; "xyzdoc/info.xml"; ...
                 "xyzdoc/helptoc.xml"; "xyzdoc/resources/github-markdown.css"] );
-            testCase.verifyTrue( all( ismember( expected, packaged ) ) )
+            testCase.verifyEmpty( setdiff( expected, packaged ) )
             testCase.verifyTrue( any( contains( packaged, "helpsearch-v" ) ) )
         end
     end
