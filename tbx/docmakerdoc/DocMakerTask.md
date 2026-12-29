@@ -41,7 +41,7 @@ See [`docrun`](docrun.md) for more details of execution options.
 | `Scripts`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
 | `Level`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
 | `FigureSize`:arrow_right: | default figure size `[width height]` in default figure `Units` | double | |
-| `FigureTheme`:arrow_right: | figure theme passed to `docrun` as `Theme`: `none`, `light`, `dark`, or `auto`; default is `none` | string or `GraphicsTheme` | |
+| `FigureTheme`:arrow_right: | figure theme passed to `docrun` as `Theme`: `none`, `light`, `dark`, or `auto`; default is `none` | string or [theme](https://www.mathworks.com/help/matlab/ref/theme.html) | |
 
 ## Incremental builds
 
