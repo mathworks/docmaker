@@ -19,11 +19,12 @@ function varargout = docrun( html, options )
 %   to the last line of the block.
 %
 %   docrun(...,"Level",n) sets the batching level n. With level 0
-%   (default), all blocks in a document are run in a single batch, with
-%   workspace data and figures carried over from one block to the next.
-%   With levels 1 through 6, a new heading at that level triggers a new
-%   batch with a fresh workspace, and figures from the previous batch
-%   closed. Level 7 is a special mode where each block runs independently.
+%   (default), all MATLAB code blocks in a document are run in a single
+%   batch, with workspace data and figures carried over from one block to
+%   the next. With levels 1 through 6, a new heading at that level triggers
+%   a new batch with a fresh workspace, and figures from the previous batch
+%   closed. Level 7 is a special mode where each MATLAB code block runs
+%   as a separate batch.
 %
 %   docrun(...,"FigureSize",s) sets the default figure size s, in default
 %   figure Units.
