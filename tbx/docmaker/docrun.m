@@ -137,6 +137,7 @@ while true
         if div.hasAttribute( "class" ) && contains( ... % MATLAB input
                 div.getAttribute( "class" ), "highlight-source-matlab" )
             runDiv( div, theme, w ) % zap
+            if batchLevel == 7, reset(), end
         elseif div.hasAttribute( "class" ) && contains( ... % MATLAB output
                 div.getAttribute( "class" ), "highlight-output-matlab" )
             div.getParentNode().removeChild( div ); % remove
@@ -145,6 +146,8 @@ while true
 
     % Advance, resetting workspace and figures if necessary
     if toLevel == 0
+        % Last batch
+        reset()
         break
     elseif batchLevel == 0
         % Use one batch for the entire document
@@ -153,22 +156,26 @@ while true
     elseif fromLevel >= batchLevel && toLevel > batchLevel
         % Stay within the batch's subsections
     else
-        w = docmaker.Workspace();
-        delete( setdiff( docmaker.figures(), oldFigures ) )
+        reset()
     end
     from = to;
     fromLevel = toLevel;
 
 end % while
 
-% Clean up
-delete( setdiff( docmaker.figures(), oldFigures ) )
-
 % Write to file
 writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
 writer.writeToFile( doc, html, "utf-8" );
+
+    function reset()
+    %reset  Reset workspace and figures for next batch
+
+        w = docmaker.Workspace();
+        delete( setdiff( docmaker.figures(), oldFigures ) )
+
+    end % reset
 
 end % run
 
