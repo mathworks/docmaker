@@ -48,7 +48,7 @@ classdef tdocrun < tDocMaker
                 "## Sibling", "# New introduction", "# Another introduction"];
             block = [""; "```matlab"; "fprintf('batch=[%d]',exist('x','var')); x = 41;"; "```"; ""];
             sections = [headings; repmat( block, 1, numel( headings ) )];
-            testCase.writeFile( md, sections(:) )
+            testCase.writeLines( md, sections(:) )
             html = docconvert( md, "Syntax", "off" );
 
             docrun( html, "Level", headingBatch.level )
@@ -59,7 +59,7 @@ classdef tdocrun < tDocMaker
 
         function tLevelSevenIsolatesConsecutiveBlocks( testCase, batchHeading )
             md = fullfile( testCase.Folder, "Batching.md" );
-            testCase.writeFile( md, batchHeading + join( ["```matlab", "x = 41;", "```", "", ...
+            testCase.writeLines( md, batchHeading + join( ["```matlab", "x = 41;", "```", "", ...
                 "```matlab", "disp('skipped') ", "```", "", ...
                 "```matlab", "fprintf('workspace=%d',exist('x','var'))", "```"], newline ) )
             html = docconvert( md, "Syntax", "off" );
@@ -73,11 +73,18 @@ classdef tdocrun < tDocMaker
         end % tLevelSevenIsolatesConsecutiveBlocks
 
         function tClosesOnlyBatchFigures( testCase, figureBatch )
+            stub = fullfile( testCase.Folder, "stub" );
+            packageFolder = fullfile( stub, "+docmaker" );
+            mkdir( packageFolder )
+            testCase.writeLines( fullfile( packageFolder, "capture.m" ), ...
+                ["function x = capture(~)", "x = zeros(2, 2, 3, 'uint8');", "end"] )
+            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( stub ) );
+
             existing = figure( "Tag", "docrun-existing" );
             testCase.addTeardown( @delete, existing );
             testCase.addTeardown( @() delete( findall( groot, "Tag", "docrun-batch" ) ) );
             md = fullfile( testCase.Folder, "Figures.md" );
-            testCase.writeFile( md, ["```matlab", ...
+            testCase.writeLines( md, ["```matlab", ...
                 "set(findall(groot,'Tag','docrun-existing'),'Name','Updated');", ...
                 "figure('Tag','docrun-batch');", "```", "", figureBatch.heading, "", "```matlab", ...
                 "fprintf('figures=%d,%d', isempty(findall(groot,'Tag','docrun-batch')), " + ...
@@ -164,17 +171,17 @@ classdef tdocrun < tDocMaker
 
         function html = writeHtml( testCase, name )
             html = fullfile( testCase.Folder, name );
-            testCase.writeFile( html, ["<html><body>", ...
+            testCase.writeLines( html, ["<html><body>", ...
                 '<div class="highlight-source-matlab"><pre>disp(17)</pre></div>', ...
                 "</body></html>"] )
         end % writeHtml
 
-        function writeFile( testCase, file, lines )
+        function writeLines( testCase, file, lines )
             fileID = fopen( file, "w" );
             testCase.assertNotEqual( fileID, -1, "Could not write " + file )
             fileCloser = onCleanup( @() fclose( fileID ) );
             fprintf( fileID, '%s\n', lines );
-        end % writeFile
+        end % writeLines
 
     end % methods ( Access = private )
 
