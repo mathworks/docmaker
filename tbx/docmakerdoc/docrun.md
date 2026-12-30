@@ -8,7 +8,7 @@ Run MATLAB code in HTML documents and insert output
 
 Multiple documents may also be specified using `docrun(html1,html2,...)`.
 
-`docrun(...,"Level",n)` sets the batching level `n`. With level 0 (default), all MATLAB code blocks in a document are run in a single batch, with workspace data and figures carried over from one block to the next. With levels 1 through 6, a new heading at that level triggers a new batch with a fresh workspace, and figures from the previous batch closed. Level 7 is a special mode where each MATLAB code block runs as a separate batch.
+`docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all MATLAB code blocks in a document share one batch, with workspace data and figures carried over from one block to the next. For `Level` values 1 through 6, each heading at the corresponding level starts a fresh batch with its own workspace. With `Level=7`, each code block runs as a separate batch.
 
 `docrun(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
