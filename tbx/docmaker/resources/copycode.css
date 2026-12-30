@@ -1,7 +1,7 @@
 .markdown-body pre.copy-code {
     position: relative;
     overflow: visible;
-    padding-right: 40px;
+    padding-right: 48px;
 }
 
 .markdown-body pre.copy-code > .copy-code-scroll {
@@ -14,30 +14,31 @@
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: 24px;
-    height: 24px;
-    padding: 4px;
-    border: none;
-    background-color: transparent;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--borderColor-default, rgba(127, 127, 127, 0.45));
+    border-radius: 6px;
+    background-color: rgba(127, 127, 127, 0.08);
     color: inherit;
     cursor: pointer;
     position: absolute;
     top: 8px;
     right: 8px;
-    transition: opacity 0.3s;
-    font-size: 16px;
 }
 
 .copy-button.is-copied {
     color: var(--fgColor-success, #238636);
+    border-color: var(--borderColor-success-emphasis, #238636);
+    box-shadow: 0 0 0 3px rgba(52, 208, 88, 0.4);
 }
 
 .copy-button.copy-failed {
     color: var(--fgColor-danger, #c93c37);
 }
 
-.copy-button:hover {
-    opacity: 0.7;
+.copy-button:hover:not(.is-copied) {
+    background-color: var(--bgColor-neutral-muted, rgba(127, 127, 127, 0.18));
 }
 
 .copy-button-icon {
@@ -52,4 +53,31 @@
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
+}
+
+.copy-button.is-copied + .copy-status {
+    top: 24px;
+    right: 46px;
+    transform: translateY(-50%);
+    width: auto;
+    height: auto;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background-color: var(--bgColor-emphasis, #24292f);
+    color: var(--fgColor-onEmphasis, #fff);
+    font: 12px/1.5 sans-serif;
+    clip: auto;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.copy-button.is-copied + .copy-status::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    transform: translateY(-50%);
+    border: 5px solid transparent;
+    border-left-color: var(--bgColor-emphasis, #24292f);
 }

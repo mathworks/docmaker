@@ -138,7 +138,10 @@ function copyFixture(clipboard, fallback) {
     let restore;
     copyCode.runInNewContext({
         document, navigator: {clipboard}, console: {log() {}, error() {}},
-        setTimeout(callback) { restore = callback; },
+        setTimeout(callback, delay) {
+            assert.equal(delay, 2000);
+            restore = callback;
+        },
         clearTimeout() {},
     });
     const [, button, status] = children;
@@ -160,7 +163,7 @@ test('copy success waits for the clipboard, then announces and restores the icon
 
     resolveWrite();
     await pending;
-    assert.equal(button.title, 'Copied!');
+    assert.equal(button.title, '');
     assert.equal(status.textContent, 'Copied!');
     assert.ok(button.classList.contains('is-copied'));
     assert.match(button.innerHTML, /M13\.78 4\.22/);
@@ -178,8 +181,8 @@ for (const copied of [true, false]) {
         });
         await fixture.button.onclick();
         assert.equal(fixture.button.classList.contains('is-copied'), copied);
-        assert.equal(fixture.button.title, copied ? 'Copied!' : 'Copy failed');
-        assert.equal(fixture.status.textContent, fixture.button.title);
+        assert.equal(fixture.button.title, copied ? '' : 'Copy failed');
+        assert.equal(fixture.status.textContent, copied ? 'Copied!' : 'Copy failed');
         assert.ok(fixture.focusRestored());
     });
 }

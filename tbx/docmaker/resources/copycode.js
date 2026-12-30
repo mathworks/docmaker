@@ -39,7 +39,7 @@ document.querySelectorAll('pre').forEach(pre => {
     status.setAttribute('role', 'status');
 
     function showFeedback(title, icon, state) {
-        button.title = title;
+        button.title = state === 'copied' ? '' : title;
         button.innerHTML = icon;
         button.classList.toggle('is-copied', state === 'copied');
         button.classList.toggle('copy-failed', state === 'failed');
@@ -56,7 +56,7 @@ document.querySelectorAll('pre').forEach(pre => {
         const report = (title, icon, state) => {
             if (attempt === currentAttempt) {
                 showFeedback(title, icon, state);
-                resetTimer = setTimeout(reset, 1000);
+                resetTimer = setTimeout(reset, 2000);
             }
         };
         return docmakerCopyCode(source, document.body).then(
