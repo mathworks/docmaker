@@ -61,25 +61,28 @@
     white-space: nowrap;
 }
 
-.copy-button.is-copied:hover + .copy-status,
-.copy-button.is-copied:focus + .copy-status {
+.copy-tooltip {
+    display: none;
+    position: absolute;
     top: 24px;
     right: 46px;
     transform: translateY(-50%);
-    width: auto;
-    height: auto;
     padding: 4px 8px;
     border-radius: 6px;
     background-color: var(--bgColor-emphasis, #24292f);
     color: var(--fgColor-onEmphasis, #fff);
     font: 12px/1.5 sans-serif;
-    clip: auto;
-    overflow: visible;
+    white-space: nowrap;
     pointer-events: none;
     z-index: 1;
 }
 
-.copy-button.is-copied + .copy-status::after {
+.copy-button:hover + .copy-tooltip,
+.copy-button:focus + .copy-tooltip {
+    display: block;
+}
+
+.copy-tooltip::after {
     content: '';
     position: absolute;
     top: 50%;

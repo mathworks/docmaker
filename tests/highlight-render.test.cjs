@@ -101,7 +101,7 @@ function copyFixture(clipboard, fallback) {
     function element(tagName) {
         const classes = new Set();
         return {
-            tagName, attributes: {}, style: {}, textContent: '',
+            tagName, attributes: {}, style: {}, textContent: '', title: '',
             classList: {
                 add(name) { classes.add(name); },
                 toggle(name, enabled) { enabled ? classes.add(name) : classes.delete(name); },
@@ -148,9 +148,9 @@ function copyFixture(clipboard, fallback) {
         },
         clearTimeout(id) { timers.delete(id); },
     });
-    const [, button, status] = children;
+    const [, button, tooltip, status] = children;
     return {
-        button, status, timers,
+        button, tooltip, status, timers,
         restore() {
             assert.equal(timers.size, 1);
             const [[id, {callback, delay}]] = timers;
@@ -168,23 +168,26 @@ test('copy success waits for the clipboard, then announces and restores the icon
         assert.equal(text, 'x = 1\n    disp(x)');
         return new Promise(resolve => { resolveWrite = resolve; });
     }});
-    const {button, status} = fixture;
+    const {button, tooltip, status} = fixture;
     const copyIcon = button.innerHTML;
     const pending = button.onclick();
-    assert.equal(button.title, 'Copy code');
+    assert.equal(button.title, '');
+    assert.equal(tooltip.textContent, 'Copy code');
+    assert.equal(tooltip.attributes['aria-hidden'], 'true');
     assert.equal(status.attributes.role, 'status');
     assert.equal(status.textContent, '');
 
     resolveWrite();
     await pending;
     assert.equal(button.title, '');
+    assert.equal(tooltip.textContent, 'Copied!');
     assert.equal(status.textContent, 'Copied!');
     assert.equal(button.attributes['aria-label'], 'Copy code to clipboard');
     assert.ok(button.classList.contains('is-copied'));
     assert.match(button.innerHTML, /M13\.78 4\.22/);
     fixture.restore();
     assert.equal(button.innerHTML, copyIcon);
-    assert.equal(button.title, 'Copy code');
+    assert.equal(tooltip.textContent, 'Copy code');
     assert.equal(status.textContent, '');
 });
 
@@ -243,7 +246,8 @@ for (const copied of [true, false]) {
         });
         await fixture.button.onclick();
         assert.equal(fixture.button.classList.contains('is-copied'), copied);
-        assert.equal(fixture.button.title, copied ? '' : 'Copy failed');
+        assert.equal(fixture.button.title, '');
+        assert.equal(fixture.tooltip.textContent, copied ? 'Copied!' : 'Copy failed');
         assert.equal(fixture.status.textContent, copied ? 'Copied!' : 'Copy failed');
         assert.ok(fixture.focusRestored());
     });

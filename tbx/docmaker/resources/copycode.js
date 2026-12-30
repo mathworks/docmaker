@@ -41,16 +41,19 @@ document.querySelectorAll('pre').forEach(pre => {
     button.type = 'button';
     button.className = 'copy-button';
     button.setAttribute('aria-label', 'Copy code to clipboard');
+    const tooltip = document.createElement('span');
+    tooltip.className = 'copy-tooltip';
+    tooltip.setAttribute('aria-hidden', 'true');
     const status = document.createElement('span');
     status.className = 'copy-status';
     status.setAttribute('role', 'status');
 
-    function showFeedback(title, icon, state) {
-        button.title = state === 'copied' ? '' : title;
+    function showFeedback(label, icon, state) {
+        tooltip.textContent = label;
         button.innerHTML = icon;
         button.classList.toggle('is-copied', state === 'copied');
         button.classList.toggle('copy-failed', state === 'failed');
-        status.textContent = state ? title : '';
+        status.textContent = state ? label : '';
     }
 
     const reset = () => showFeedback('Copy code', docmakerCopyIcons.copy);
@@ -58,10 +61,10 @@ document.querySelectorAll('pre').forEach(pre => {
     let attempt = 0;
     button.onclick = () => {
         const currentAttempt = ++attempt;
-        const report = (title, icon, state) => {
+        const report = (label, icon, state) => {
             if (attempt === currentAttempt) {
                 clearTimeout(resetTimer);
-                showFeedback(title, icon, state);
+                showFeedback(label, icon, state);
                 resetTimer = setTimeout(reset, 2000);
             }
         };
@@ -76,6 +79,7 @@ document.querySelectorAll('pre').forEach(pre => {
 
     reset();
     pre.appendChild(button);
+    pre.appendChild(tooltip);
     pre.appendChild(status);
 });
 
