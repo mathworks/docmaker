@@ -48,6 +48,10 @@ document.querySelectorAll('pre').forEach(pre => {
     status.className = 'copy-status';
     status.setAttribute('role', 'status');
 
+    const showTooltip = () => { tooltip.hidden = false; };
+    button.addEventListener('mouseenter', showTooltip);
+    button.addEventListener('focus', showTooltip);
+
     function showFeedback(label, icon, state) {
         tooltip.textContent = label;
         button.innerHTML = icon;
@@ -56,7 +60,11 @@ document.querySelectorAll('pre').forEach(pre => {
         status.textContent = state ? label : '';
     }
 
-    const reset = () => showFeedback('Copy code', docmakerCopyIcons.copy);
+    function reset(hideTooltip = false) {
+        tooltip.hidden = hideTooltip;
+        showFeedback('Copy code', docmakerCopyIcons.copy);
+    }
+
     let resetTimer;
     let attempt = 0;
     button.onclick = () => {
@@ -64,8 +72,9 @@ document.querySelectorAll('pre').forEach(pre => {
         const report = (label, icon, state) => {
             if (attempt === currentAttempt) {
                 clearTimeout(resetTimer);
+                showTooltip();
                 showFeedback(label, icon, state);
-                resetTimer = setTimeout(reset, 2000);
+                resetTimer = setTimeout(() => reset(state === 'copied'), 2000);
             }
         };
         return docmakerCopyCode(source, document.body).then(

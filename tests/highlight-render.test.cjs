@@ -101,18 +101,18 @@ function copyFixture(clipboard, fallback) {
     function element(tagName) {
         const classes = new Set();
         return {
-            tagName, attributes: {}, style: {}, textContent: '', title: '',
+            tagName, attributes: {}, listeners: {}, style: {}, textContent: '', title: '',
             classList: {
                 add(name) { classes.add(name); },
                 toggle(name, enabled) { enabled ? classes.add(name) : classes.delete(name); },
                 contains(name) { return classes.has(name); },
             },
+            addEventListener(name, listener) { this.listeners[name] = listener; },
             setAttribute(name, value) { this.attributes[name] = value; },
         };
     }
     const source = element('CODE');
     source.textContent = '\n  x = 1   \n    disp(x) \n';
-    source.addEventListener = () => {};
     const children = [source];
     const pre = Object.assign(element('PRE'), {
         firstElementChild: source,
@@ -181,6 +181,7 @@ test('copy success waits for the clipboard, then announces and restores the icon
     await pending;
     assert.equal(button.title, '');
     assert.equal(tooltip.textContent, 'Copied!');
+    assert.equal(tooltip.hidden, false);
     assert.equal(status.textContent, 'Copied!');
     assert.equal(button.attributes['aria-label'], 'Copy code to clipboard');
     assert.ok(button.classList.contains('is-copied'));
@@ -188,7 +189,11 @@ test('copy success waits for the clipboard, then announces and restores the icon
     fixture.restore();
     assert.equal(button.innerHTML, copyIcon);
     assert.equal(tooltip.textContent, 'Copy code');
+    assert.equal(tooltip.hidden, true);
     assert.equal(status.textContent, '');
+
+    button.listeners.mouseenter();
+    assert.equal(tooltip.hidden, false);
 });
 
 test('repeat copies keep feedback pending and restart the timer on success', async () => {
@@ -197,7 +202,7 @@ test('repeat copies keep feedback pending and restart the timer on success', asy
         assert.equal(text, 'x = 1\n    disp(x)');
         return new Promise(resolve => { writes.push(resolve); });
     }});
-    const {button, status, timers} = fixture;
+    const {button, tooltip, status, timers} = fixture;
     const first = button.onclick();
     writes[0]();
     await first;
@@ -213,9 +218,11 @@ test('repeat copies keep feedback pending and restart the timer on success', asy
 
     const third = button.onclick();
     fixture.restore();
+    assert.equal(tooltip.hidden, true);
     assert.equal(status.textContent, '');
     writes[2]();
     await third;
+    assert.equal(tooltip.hidden, false);
     assert.equal(status.textContent, 'Copied!');
     fixture.restore();
 });

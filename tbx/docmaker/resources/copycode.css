@@ -17,9 +17,9 @@
     width: 32px;
     height: 32px;
     padding: 0;
-    border: 1px solid var(--borderColor-default, rgba(127, 127, 127, 0.45));
+    border: none;
     border-radius: 6px;
-    background-color: rgba(127, 127, 127, 0.08);
+    background-color: transparent;
     color: inherit;
     cursor: pointer;
     position: absolute;
@@ -33,10 +33,13 @@
     pointer-events: none;
 }
 
-.copy-button.is-copied {
+.markdown-body pre.copy-code > .copy-button.is-copied {
     color: var(--fgColor-success, #238636);
-    border-color: var(--borderColor-success-emphasis, #238636);
     box-shadow: 0 0 0 3px rgba(52, 208, 88, 0.4);
+}
+
+.copy-button.is-copied:focus-visible {
+    outline: 2px solid currentColor;
 }
 
 .copy-button.copy-failed {
@@ -77,8 +80,8 @@
     z-index: 1;
 }
 
-.copy-button:hover + .copy-tooltip,
-.copy-button:focus + .copy-tooltip {
+.copy-button:hover + .copy-tooltip:not([hidden]),
+.copy-button:focus + .copy-tooltip:not([hidden]) {
     display: block;
 }
 
