@@ -27,6 +27,12 @@
     right: 8px;
 }
 
+.copy-code.is-scrolling > .copy-button:not(:focus),
+.copy-code.has-source-selection > .copy-button:not(:focus) {
+    opacity: 0;
+    pointer-events: none;
+}
+
 .copy-button.is-copied {
     color: var(--fgColor-success, #238636);
     border-color: var(--borderColor-success-emphasis, #238636);
@@ -55,7 +61,8 @@
     white-space: nowrap;
 }
 
-.copy-button.is-copied + .copy-status {
+.copy-button.is-copied:hover + .copy-status,
+.copy-button.is-copied:focus + .copy-status {
     top: 24px;
     right: 46px;
     transform: translateY(-50%);

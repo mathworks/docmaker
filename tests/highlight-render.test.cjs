@@ -112,6 +112,7 @@ function copyFixture(clipboard, fallback) {
     }
     const source = element('CODE');
     source.textContent = '\n  x = 1   \n    disp(x) \n';
+    source.addEventListener = () => {};
     const children = [source];
     const pre = Object.assign(element('PRE'), {
         firstElementChild: source,
@@ -129,23 +130,36 @@ function copyFixture(clipboard, fallback) {
             removeChild(textarea) { assert.equal(textarea, selected); selected = undefined; },
         },
         querySelectorAll() { return [pre]; },
+        addEventListener() {},
         createElement(tag) { return {...element(tag), select() { assert.equal(this, selected); }}; },
         execCommand(command) {
             assert.equal(command, 'copy');
             return fallback(selected.value);
         },
     };
-    let restore;
+    const timers = new Map();
+    let nextTimer = 0;
     copyCode.runInNewContext({
         document, navigator: {clipboard}, console: {log() {}, error() {}},
         setTimeout(callback, delay) {
-            assert.equal(delay, 2000);
-            restore = callback;
+            const id = ++nextTimer;
+            timers.set(id, {callback, delay});
+            return id;
         },
-        clearTimeout() {},
+        clearTimeout(id) { timers.delete(id); },
     });
     const [, button, status] = children;
-    return {button, status, restore() { restore(); }, focusRestored() { return focused; }};
+    return {
+        button, status, timers,
+        restore() {
+            assert.equal(timers.size, 1);
+            const [[id, {callback, delay}]] = timers;
+            assert.equal(delay, 2000);
+            timers.delete(id);
+            callback();
+        },
+        focusRestored() { return focused; },
+    };
 }
 
 test('copy success waits for the clipboard, then announces and restores the icon', async () => {
@@ -165,12 +179,60 @@ test('copy success waits for the clipboard, then announces and restores the icon
     await pending;
     assert.equal(button.title, '');
     assert.equal(status.textContent, 'Copied!');
+    assert.equal(button.attributes['aria-label'], 'Copy code to clipboard');
     assert.ok(button.classList.contains('is-copied'));
     assert.match(button.innerHTML, /M13\.78 4\.22/);
     fixture.restore();
     assert.equal(button.innerHTML, copyIcon);
     assert.equal(button.title, 'Copy code');
     assert.equal(status.textContent, '');
+});
+
+test('repeat copies keep feedback pending and restart the timer on success', async () => {
+    const writes = [];
+    const fixture = copyFixture({writeText(text) {
+        assert.equal(text, 'x = 1\n    disp(x)');
+        return new Promise(resolve => { writes.push(resolve); });
+    }});
+    const {button, status, timers} = fixture;
+    const first = button.onclick();
+    writes[0]();
+    await first;
+    const [initialTimer] = timers.keys();
+
+    const second = button.onclick();
+    assert.ok(button.classList.contains('is-copied'));
+    assert.deepEqual([...timers.keys()], [initialTimer]);
+    writes[1]();
+    await second;
+    assert.equal(status.textContent, 'Copied!');
+    assert.ok(!timers.has(initialTimer));
+
+    const third = button.onclick();
+    fixture.restore();
+    assert.equal(status.textContent, '');
+    writes[2]();
+    await third;
+    assert.equal(status.textContent, 'Copied!');
+    fixture.restore();
+});
+
+test('a superseded write cannot replace the latest failure feedback', async () => {
+    const writes = [];
+    const {button, status, timers} = copyFixture({writeText() {
+        return new Promise((resolve, reject) => { writes.push({resolve, reject}); });
+    }}, () => false);
+    const first = button.onclick();
+    const second = button.onclick();
+    writes[1].reject(new Error('Clipboard write denied'));
+    await second;
+    const [failureTimer] = timers.keys();
+
+    writes[0].resolve();
+    await first;
+    assert.equal(status.textContent, 'Copy failed');
+    assert.ok(!button.classList.contains('is-copied'));
+    assert.deepEqual([...timers.keys()], [failureTimer]);
 });
 
 for (const copied of [true, false]) {

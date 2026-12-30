@@ -30,6 +30,13 @@ document.querySelectorAll('pre').forEach(pre => {
     source.classList.add('copy-code-scroll');
     pre.classList.add('copy-code');
 
+    let scrollTimer;
+    source.addEventListener('scroll', () => {
+        pre.classList.add('is-scrolling');
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => pre.classList.remove('is-scrolling'), 1000);
+    });
+
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'copy-button';
@@ -51,10 +58,9 @@ document.querySelectorAll('pre').forEach(pre => {
     let attempt = 0;
     button.onclick = () => {
         const currentAttempt = ++attempt;
-        clearTimeout(resetTimer);
-        reset();
         const report = (title, icon, state) => {
             if (attempt === currentAttempt) {
+                clearTimeout(resetTimer);
                 showFeedback(title, icon, state);
                 resetTimer = setTimeout(reset, 2000);
             }
@@ -71,6 +77,20 @@ document.querySelectorAll('pre').forEach(pre => {
     reset();
     pre.appendChild(button);
     pre.appendChild(status);
+});
+
+let docmakerBlockWithSelection = null;
+document.addEventListener('selectionchange', () => {
+    const selection = document.getSelection();
+    const anchor = selection?.anchorNode;
+    const anchorElement = anchor instanceof Element ? anchor : anchor?.parentElement;
+    const source = anchorElement?.closest('.copy-code-scroll');
+    const selectedBlock = source && selection.toString().trim() ? source.parentElement : null;
+    if (selectedBlock !== docmakerBlockWithSelection) {
+        docmakerBlockWithSelection?.classList.remove('has-source-selection');
+        selectedBlock?.classList.add('has-source-selection');
+        docmakerBlockWithSelection = selectedBlock;
+    }
 });
 
 function docmakerCopyCode(source, body) {
