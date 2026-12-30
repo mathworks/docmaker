@@ -14,6 +14,12 @@ classdef tdocrun < tDocMaker
             'folderMatch', ["Folder*.html", "docmaker:InvalidValue"] )
         batchHeading = struct( 'sameHeading', "## Example" + newline + newline, ...
             'noHeadings', "" )
+        headingBatch = struct( ...
+            'wholeDocument', struct( 'level', 0, 'expected', [0 1 1 1 1 1 1 1 1 1 1] ), ...
+            'levelTwo', struct( 'level', 2, 'expected', [0 0 0 0 0 1 1 0 0 0 1] ) )
+        figureBatch = struct( ...
+            'levelTwo', struct( 'level', 2, 'heading', "## Next batch" ), ...
+            'levelSeven', struct( 'level', 7, 'heading', "" ) )
     end
 
     methods ( Test )
@@ -34,33 +40,57 @@ classdef tdocrun < tDocMaker
             
         end % tRunningModifiesHTMLFile
 
+        function tHeadingBatchBoundaries( testCase, headingBatch )
+            md = fullfile( testCase.Folder, "HeadingBatches.md" );
+            headings = ["", "### First section", "# Introduction", "### Implied batch", ...
+                "## Explicit batch", "### Child", "#### Descendant", "## Next batch", ...
+                "## Sibling", "# New introduction", "# Another introduction"];
+            block = [""; "```matlab"; "fprintf('batch=[%d]',exist('x','var')); x = 41;"; "```"; ""];
+            sections = [headings; repmat( block, 1, numel( headings ) )];
+            testCase.writeFile( md, sections(:) )
+            html = docconvert( md, "Syntax", "off" );
+
+            docrun( html, "Level", headingBatch.level )
+
+            states = extractBetween( string( fileread( html ) ), ">batch=[", "]</pre>" );
+            testCase.verifyEqual( str2double( states(:) ).', headingBatch.expected )
+        end % tHeadingBatchBoundaries
+
         function tLevelSevenIsolatesConsecutiveBlocks( testCase, batchHeading )
             md = fullfile( testCase.Folder, "Batching.md" );
             testCase.writeFile( md, batchHeading + join( ["```matlab", "x = 41;", "```", "", ...
+                "```matlab", "disp('skipped') ", "```", "", ...
                 "```matlab", "fprintf('workspace=%d',exist('x','var'))", "```"], newline ) )
             html = docconvert( md, "Syntax", "off" );
 
             docrun( html, "Level", 6 )
             testCase.verifySubstring( fileread( html ), ">workspace=1</pre>" )
             docrun( html, "Level", 7 )
-            testCase.verifySubstring( fileread( html ), ">workspace=0</pre>" )
+            output = fileread( html );
+            testCase.verifySubstring( output, ">workspace=0</pre>" )
+            testCase.verifyFalse( contains( output, ">skipped</pre>" ) )
         end % tLevelSevenIsolatesConsecutiveBlocks
 
-        function tLevelSevenClosesOnlyBatchFigures( testCase )
-            existing = figure( "Tag", "docrun-level7-existing" );
+        function tClosesOnlyBatchFigures( testCase, figureBatch )
+            existing = figure( "Tag", "docrun-existing" );
             testCase.addTeardown( @delete, existing );
+            testCase.addTeardown( @() delete( findall( groot, "Tag", "docrun-batch" ) ) );
             md = fullfile( testCase.Folder, "Figures.md" );
-            testCase.writeFile( md, ["```matlab", "figure('Tag','docrun-level7-new');", ...
-                "```", "", "```matlab", ...
-                "fprintf('figures=%d,%d', isempty(findall(groot,'Tag','docrun-level7-new')), " + ...
-                "~isempty(findall(groot,'Tag','docrun-level7-existing')))", "```"] )
+            testCase.writeFile( md, ["```matlab", ...
+                "set(findall(groot,'Tag','docrun-existing'),'Name','Updated');", ...
+                "figure('Tag','docrun-batch');", "```", "", figureBatch.heading, "", "```matlab", ...
+                "fprintf('figures=%d,%d', isempty(findall(groot,'Tag','docrun-batch')), " + ...
+                "~isempty(findall(groot,'Tag','docrun-existing')));", ...
+                "figure('Tag','docrun-batch');", "```"] )
             html = docconvert( md, "Syntax", "off" );
 
-            docrun( html, "Level", 7 )
+            docrun( html, "Level", figureBatch.level )
 
             testCase.verifySubstring( fileread( html ), ">figures=1,1</pre>" )
-            testCase.verifyTrue( isgraphics( existing ) )
-        end % tLevelSevenClosesOnlyBatchFigures
+            testCase.verifyEmpty( findall( groot, "Tag", "docrun-batch" ) )
+            testCase.assertTrue( isgraphics( existing ) )
+            testCase.verifyEqual( string( existing.Name ), "Updated" )
+        end % tClosesOnlyBatchFigures
 
         function tRunsHtmlWithMixedCaseExtension( testCase )
             html = testCase.writeHtml( "Example.HTML" );

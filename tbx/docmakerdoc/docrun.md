@@ -8,7 +8,7 @@ Run MATLAB code in HTML documents and insert output
 
 Multiple documents may also be specified using `docrun(html1,html2,...)`.
 
-`docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all blocks in a document are run in a single batch. With `Level=n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With `Level=7`, each block is run as a separate batch.
+`docrun(...,"Level",n)` sets the batching level `n`. Use `Level=0` (default) for one batch per document, levels 1 through 6 for heading-based batches, or `Level=7` for one batch per executable block.
 
 `docrun(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
@@ -80,7 +80,9 @@ In this example, the final line is `disp("Hello") `. The block is not executed a
 
 `docrun` runs arbitrary MATLAB code blocks in HTML documents. This is a potential vector for malicious attacks. **Only run code from people or organizations you trust.**
 
-`docrun` evaluates executable code blocks in document order in a MATLAB [workspace](workspace.md) private to each batch. Variables created in earlier blocks are available to later blocks in the same batch. `docrun` closes figures created during the run when it starts a new batch and when the run finishes.
+`docrun` evaluates executable code blocks in document order in a MATLAB [workspace](workspace.md) private to each batch. Variables created in earlier blocks are available to later blocks in the same batch. At the end of each batch, `docrun` closes figures created during the run and leaves pre-existing figures as the code left them.
+
+For levels 1 through 6, the first batch starts at the beginning of the document. A fresh batch starts at each heading of the selected level, when descending past an implied heading of that level, and when returning to a shallower level from that level or deeper. For example, at `Level=2`, a jump from `h1` to `h3` starts a fresh batch at `h3`. A jump from `h2` to `h3` stays in the current batch, and a jump from `h2` to `h1` starts a fresh batch for the `h1` introduction.
 
 If an error occurs in a block, `docrun` issues a warning with identifier `docmaker:OperationFailed` and continues with the next block.
 

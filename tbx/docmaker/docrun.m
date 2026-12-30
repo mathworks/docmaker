@@ -20,9 +20,10 @@ function varargout = docrun( html, options )
 %
 %   docrun(...,"Level",n) sets the batching level n. With level 0
 %   (default), all blocks in a document are run in a single batch. With
-%   level n, each level-n heading is run as a separate batch, with the
-%   workspace cleared and figures closed between batches. With level 7,
-%   each block is run as a separate batch.
+%   levels 1 through 6, a new batch starts at each heading of that level,
+%   when a deeper heading skips that level, or when a shallower heading
+%   ends the section. With level 7, each executed block is a separate
+%   batch. Each batch has its own workspace.
 %
 %   docrun(...,"FigureSize",s) sets the default figure size s, in default
 %   figure Units.
@@ -112,30 +113,20 @@ end
 allDivs = docmaker.list2array( doc.getElementsByTagName( "div" ) );
 
 % Initialize
-root = doc.getDocumentElement();
-from = root; % start from root
-oldFigures = docmaker.figures(); % existing figures
+from = doc.getDocumentElement();
+fromLevel = 0;
+w = docmaker.Workspace();
+oldFigures = docmaker.figures();
 
 while true
-
-    % Get current level
-    if from == root
-        fromLevel = 0;
-    else
-        fromLevel = sscanf( from.TagName, "h%d" );
-    end
-
-    % Update workspace and figures
-    if fromLevel == 0 || (batchLevel < 7 && fromLevel <= batchLevel)
-        w = docmaker.Workspace();
-        delete( setdiff( docmaker.figures(), oldFigures ) )
-    end
 
     % Find divs before next heading
     to = getNextHeading( from, allHeadings );
     if isempty( to )
+        toLevel = 0;
         divs = allDivs(isAfter( allDivs, from ));
     else
+        toLevel = sscanf( to.TagName, "h%d" );
         divs = allDivs(isAfter( allDivs, from ) & isAfter( to, allDivs ));
     end
 
@@ -144,19 +135,28 @@ while true
         div = divs( ii );
         if div.hasAttribute( "class" ) && contains( ... % MATLAB input
                 div.getAttribute( "class" ), "highlight-source-matlab" )
-            runDiv( div, w, theme, batchLevel == 7, oldFigures )
+            runDiv( div, w, theme ) % zap
         elseif div.hasAttribute( "class" ) && contains( ... % MATLAB output
                 div.getAttribute( "class" ), "highlight-output-matlab" )
             div.getParentNode().removeChild( div ); % remove
         end
     end
 
-    % Continue
-    if isempty( to )
-        break % done
+    % Advance, resetting workspace and figures if necessary
+    if toLevel == 0
+        break
+    elseif batchLevel == 0
+        % Use one batch for the entire document
+    elseif fromLevel < batchLevel && toLevel < batchLevel
+        % Stay above the batch level
+    elseif fromLevel >= batchLevel && toLevel > batchLevel
+        % Stay within the batch's subsections
     else
-        from = to; % advance
+        w = docmaker.Workspace();
+        delete( setdiff( docmaker.figures(), oldFigures ) )
     end
+    from = to;
+    fromLevel = toLevel;
 
 end % while
 
@@ -171,12 +171,11 @@ writer.writeToFile( doc, html, "utf-8" );
 
 end % run
 
-function runDiv( div, w, theme, isolateBlock, documentFigures )
+function runDiv( div, w, theme )
 %runDiv  Run MATLAB code from a div and insert output
 %
-%   runDiv(d,w,t,i,f) runs code from d in workspace w and inserts its
-%   output with theme t. If i is true, it starts a new batch and preserves
-%   the figures f that existed before the document ran.
+%   runDiv(d,w) runs the MATLAB code from the div d in the workspace w, and
+%   inserts the output between d and its next sibling.
 
 % Get related helper elements
 doc = div.getOwnerDocument(); % for node creation
@@ -193,11 +192,6 @@ inString = strjoin( inString, newline() );
 
 % Ignore code blocks ending with whitespace
 if endsWith( inString, whitespacePattern() ), return, end
-
-if isolateBlock
-    w = docmaker.Workspace();
-    delete( setdiff( docmaker.figures(), documentFigures ) )
-end
 
 % Capture initial figures and their 'prints
 oldFigures = docmaker.figures();
