@@ -1,9 +1,10 @@
 # User guide :hatching_chick:
 
-* [Build automation](automation.md) :factory: - automate documentation generation
-* [Markdown conversion](conversion.md) :arrow_right: - convert Markdown to HTML
-* [Math support](math.md) :1234: - write and typeset mathematical expressions
+* [A complete example](example.md) - build a two-page guide from Markdown
 * [Emoji support](emoji.md) :smile: - add emoji using Markdown shortcodes
+* [Math support](math.md) :1234: - write and typeset mathematical expressions
+* [Syntax highlighting](syntax.md) :art: - highlight code from different languages
+* [Build automation](automation.md) :factory: - automate documentation generation
 
 ___
 

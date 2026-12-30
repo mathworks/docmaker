@@ -7,6 +7,12 @@ classdef tdocconvert < matlab.unittest.TestCase
         Folder (1,1) string
     end
 
+    properties ( Constant, Access = private )
+        BaseCss = ["github-markdown.css", "matlaby.css", "copycode.css"]
+        HighlightCss = ["github.min.css", "github-dark.min.css"]
+        HighlightJs = ["highlight.min.js", "matlab.min.js", "highlight-render.js"]
+    end
+
     methods ( TestMethodSetup )
         function applyFolderFixture( testCase )
             fixture = testCase.applyFixture( ...
@@ -27,6 +33,7 @@ classdef tdocconvert < matlab.unittest.TestCase
         assetOption = struct( ...
             'stylesheets', ["Stylesheets", ".css"], ...
             'scripts', ["Scripts", ".js"] )
+        htmlAlias = struct( 'basename', "guide.html", 'extension', "Guide.HTML" )
         noMath = struct( ...
             'prose', "# Ordinary page" + newline() + "Some text.", ...
             'currency', "$20,000 and $30,000", ...
@@ -45,6 +52,16 @@ classdef tdocconvert < matlab.unittest.TestCase
         batchOrder = struct( 'mathLast', [1 2 3], 'mathFirst', [3 2 1] )
         mathMode = struct( 'off', "off", 'plain', "plain", 'typeset', "typeset" )
         unrenderedMode = struct( 'off', "off", 'plain', "plain" )
+        highlightTheme = struct( ...
+            'light', {{"light", "github.min.css", ""}}, ...
+            'dark', {{"dark", "github-dark.min.css", ""}}, ...
+            'automatic', {{"auto", ["github.min.css", "github-dark.min.css"], ...
+                ["", "(prefers-color-scheme: dark)"]}} )
+        taggedFence = struct( ...
+            'markdown', {{"markdown", "# Heading"}}, ...
+            'css', {{"css", ".callout { color: red; }"}}, ...
+            'python', {{"python", "print(1)"}}, ...
+            'unknown', {{"not-a-language", "Some text."}} )
     end % properties ( TestParameter )
 
     methods ( Test )
@@ -96,14 +113,11 @@ classdef tdocconvert < matlab.unittest.TestCase
                 ["custom.css", "custom.js"] ) ) ) )
         end % tWildcardResourceOptions
 
-        function tLinksUseStoredResourceFolderCase( testCase )
-            resources = fullfile( testCase.Folder, "Resources" );
+        function tResourceLinksFromSameAndSiblingFolders( testCase )
+            resources = fullfile( testCase.Folder, "resources" );
             sibling = fullfile( testCase.Folder, "Guide" );
             mkdir( resources )
             mkdir( sibling )
-            testCase.assumeTrue( isfolder( fullfile( ...
-                testCase.Folder, "resources" ) ), ...
-                "The test directory must accept alternate case." )
             md = fullfile( [resources, sibling], "Example.md" );
             testCase.writeLines( "Page in resources.", md(1) )
             testCase.writeLines( "Page in a sibling folder.", md(2) )
@@ -115,10 +129,131 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyTrue( contains( contents, 'src="copycode.js"' ) )
             contents = string( fileread( html(2) ) );
             testCase.verifyTrue( contains( contents, ...
-                'href="../Resources/copycode.css"' ) )
+                'href="../resources/copycode.css"' ) )
             testCase.verifyTrue( contains( contents, ...
-                'src="../Resources/copycode.js"' ) )
-        end % tLinksUseStoredResourceFolderCase
+                'src="../resources/copycode.js"' ) )
+        end % tResourceLinksFromSameAndSiblingFolders
+
+        function tHighlightingSelectsTheme( testCase, highlightTheme )
+            [theme, css, media] = deal( highlightTheme{:} );
+            md = testCase.writeBatch( join( ["```matlab", "x = 1", "```"], newline ) );
+
+            [page, resources] = docconvert( md, "Theme", theme );
+
+            doc = testCase.parseHtml( fileread( page ) );
+            links = docmaker.list2array( doc.getElementsByTagName( "link" ) );
+            href = arrayfun( @(link) string( link.getAttribute( "href" ) ), links );
+            themes = ["github.min.css", "github-dark.min.css"];
+            selected = ismember( href, "resources/" + themes );
+            actualMedia = arrayfun( @(link) string( link.getAttribute( "media" ) ), ...
+                links(selected) );
+            testCase.verifyEqual( href(selected).', "resources/" + css )
+            testCase.verifyEqual( actualMedia.', media )
+            copied = isfile( fullfile( resources, themes ) );
+            testCase.verifyEqual( themes(copied), css )
+        end % tHighlightingSelectsTheme
+
+        function tTaggedFencesLoadHighlightRuntime( testCase, taggedFence )
+            [tag, source] = deal( taggedFence{:} );
+            md = testCase.writeBatch( join( ["```" + tag, source, "```"], newline ) );
+
+            [page, resources] = docconvert( md, "Theme", "light" );
+
+            html = fileread( page );
+            testCase.verifySubstring( html, 'class="language-' + tag + '"' )
+            testCase.verifySubstring( html, 'href="resources/github.min.css"' )
+            doc = testCase.parseHtml( html );
+            scripts = docmaker.list2array( doc.getElementsByTagName( "script" ) );
+            src = arrayfun( @(script) string( script.getAttribute( "src" ) ), scripts );
+            expected = ["highlight.min.js", "matlab.min.js", "highlight-render.js"];
+            testCase.verifyEqual( src.', "resources/" + ["copycode.js", expected] )
+            testCase.verifyTrue( all( isfile( fullfile( resources, expected ) ) ) )
+        end % tTaggedFencesLoadHighlightRuntime
+
+        function tHighlightingLinksAssetsByPage( testCase )
+            matlab = join( ["```matlab", "disp(1)", "```"], newline );
+            matlabUpper = replace( matlab, "```matlab", "```MATLAB" );
+            markdown = join( ["```md", "# Heading", "```"], newline );
+            root = testCase.Folder;
+            md = testCase.writeBatch( ["A page with inline `code`."; markdown; matlabUpper] );
+            mkdir( fullfile( root, "Nested" ) )
+            md(4) = fullfile( root, "Nested", "Example.md" );
+            testCase.writeLines( [matlab; ""; markdown; ""; "$x^2$"], md(4) )
+            customStyle = fullfile( root, "custom.css" );
+            testCase.writeLines( "/* Custom style */", customStyle )
+
+            [log, pages, resources] = evalc( ...
+                'docconvert( md, "MathMode", "typeset", "Stylesheets", customStyle )' );
+
+            plain = fileread( pages(1) );
+            top = fileread( pages(2) );
+            upper = fileread( pages(3) );
+            nested = fileread( pages(4) );
+            baseCss = testCase.BaseCss;
+            highlightCss = testCase.HighlightCss;
+            highlightJs = testCase.HighlightJs;
+            rootCss = "resources/" + [baseCss, highlightCss, "custom.css"];
+            rootJs = "resources/" + ["copycode.js", highlightJs];
+
+            testCase.verifySubstring( top, 'class="language-md"' )
+            testCase.verifySubstring( upper, 'class="language-MATLAB"' )
+            testCase.verifyPageAssets( plain, ...
+                "resources/" + [baseCss, "custom.css"], "resources/copycode.js" )
+            testCase.verifyPageAssets( top, rootCss, rootJs )
+            testCase.verifyPageAssets( upper, rootCss, rootJs )
+            testCase.verifyPageAssets( nested, ...
+                "../resources/" + [baseCss, "katex.min.css", highlightCss, "custom.css"], ...
+                "../resources/" + ["copycode.js", "katex.min.js", "katex-render.js", highlightJs] )
+
+            highlightFiles = [highlightCss, highlightJs, "highlightjs.rights"];
+            testCase.verifyTrue( all( isfile( fullfile( resources, highlightFiles ) ) ) )
+            testCase.verifyFalse( isfolder( fullfile( resources, "highlightjs" ) ) )
+            testCase.verifyEqual( count( log, fullfile( resources, "highlight.min.js" ) ), 1 )
+            testCase.verifyEqual( count( log, fullfile( resources, "matlab.min.js" ) ), 1 )
+            testCase.verifyEqual( string( fileread( fullfile( resources, "custom.css" ) ) ), ...
+                "/* Custom style */" )
+        end % tHighlightingLinksAssetsByPage
+
+        function tHighlightingAssetsAbsentForUntaggedCode( testCase )
+            md = testCase.writeBatch( join( ["```", "print(1)", "```"], newline ) );
+
+            [page, resources] = docconvert( md );
+
+            testCase.verifyPageAssets( fileread( page ), ...
+                "resources/" + testCase.BaseCss, "resources/copycode.js" )
+            testCase.verifyNoHighlightFiles( resources )
+        end % tHighlightingAssetsAbsentForUntaggedCode
+
+        function tSyntaxOffOmitsHighlightAssets( testCase )
+            md = testCase.writeBatch( join( ...
+                ["```matlab", "disp(1)", "```", "", "$x^2$"], newline ) );
+
+            [page, resources] = docconvert( md, "Syntax", "off", "MathMode", "typeset" );
+
+            html = fileread( page );
+            testCase.verifyPageAssets( html, ...
+                "resources/" + [testCase.BaseCss, "katex.min.css"], ...
+                "resources/" + ["copycode.js", "katex.min.js", "katex-render.js"] )
+            testCase.verifyNoHighlightFiles( resources )
+            testCase.verifySubstring( html, 'class="language-matlab">disp(1)</code>' )
+        end % tSyntaxOffOmitsHighlightAssets
+
+        function tHighlightingPreservesDocrunSuppression( testCase )
+            md = testCase.writeBatch( join( ["```matlab", "disp(91725)", "```", "", ...
+                "```matlab", "disp(91726) ", "```", "", ...
+                "```markdown", "disp(91727)", "```"], newline ) );
+            page = docconvert( md );
+
+            docrun( page );
+
+            html = fileread( page );
+            testCase.verifyEqual( count( html, "highlight-output-matlab" ), 1 )
+            testCase.verifyNotEmpty( regexp( html, ...
+                'highlight-output-matlab"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
+            testCase.verifySubstring( html, "disp(91726) </code>" )
+            testCase.verifySubstring( html, 'class="language-markdown">disp(91727)' )
+            testCase.verifySubstring( html, "resources/highlight-render.js" )
+        end % tHighlightingPreservesDocrunSuppression
 
         function tMixedCaseExtensions( testCase )
             md = fullfile( testCase.Folder, "Example.MD" );
@@ -158,6 +293,53 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyFalse( isfile( fullfile( testCase.Folder, "first.html" ) ) )
             testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
         end % tRejectsHtmlOutputCollision
+
+        function tReplacesExistingHtmlAlias( testCase, htmlAlias )
+            md = fullfile( testCase.Folder, "Guide.md" );
+            testCase.writeLines( "Guide page", md )
+            fExisting = fullfile( testCase.Folder, htmlAlias );
+            testCase.writeLines( "Existing HTML", fExisting )
+            fHtml = fullfile( testCase.Folder, "Guide.html" );
+            testCase.assumeTrue( isfile( fHtml ), ...
+                "The test directory must accept alternate case." )
+
+            html = docconvert( md );
+
+            listing = dir( testCase.Folder );
+            names = string( {listing.name} );
+            testCase.verifyEqual( html, fHtml )
+            testCase.verifyTrue( contains( fileread( fHtml ), "Guide page" ) )
+            testCase.verifyTrue( ismember( "Guide.html", names ) )
+            testCase.verifyFalse( ismember( htmlAlias, names ) )
+        end % tReplacesExistingHtmlAlias
+
+        function tPreservesDistinctHtmlFile( testCase, htmlAlias )
+            md = fullfile( testCase.Folder, "Guide.md" );
+            testCase.writeLines( "Guide page", md )
+            fExisting = fullfile( testCase.Folder, htmlAlias );
+            testCase.writeLines( "Existing HTML", fExisting )
+            fHtml = fullfile( testCase.Folder, "Guide.html" );
+            testCase.assumeFalse( isfile( fHtml ), ...
+                "The test directory must distinguish alternate case." )
+
+            html = docconvert( md );
+
+            testCase.verifyEqual( html, fHtml )
+            testCase.verifyTrue( contains( fileread( fHtml ), "Guide page" ) )
+            testCase.verifyEqual( string( fileread( fExisting ) ), "Existing HTML" )
+        end % tPreservesDistinctHtmlFile
+
+        function tOverwritesExactHtmlDestination( testCase )
+            md = fullfile( testCase.Folder, "Guide.md" );
+            testCase.writeLines( "Guide page", md )
+            fHtml = fullfile( testCase.Folder, "Guide.html" );
+            testCase.writeLines( "Existing HTML", fHtml )
+
+            html = docconvert( md );
+
+            testCase.verifyEqual( html, fHtml )
+            testCase.verifyTrue( contains( fileread( fHtml ), "Guide page" ) )
+        end % tOverwritesExactHtmlDestination
 
         function tDeduplicatesOverlappingMarkdownSelections( testCase )
             md = testCase.writeBatch( "Some text." );
@@ -576,6 +758,23 @@ classdef tdocconvert < matlab.unittest.TestCase
                 ["katex.min.js", "katex-render.js", "katex.min.css", "katex.rights"] ) ) ) )
             testCase.verifyFalse( isfolder( fullfile( resources, "fonts" ) ) )
         end
+
+        function verifyNoHighlightFiles( testCase, resources )
+            files = [testCase.HighlightCss, testCase.HighlightJs, "highlightjs.rights"];
+            testCase.verifyEmpty( files(isfile( fullfile( resources, files ) )) )
+        end % verifyNoHighlightFiles
+
+        function verifyPageAssets( testCase, html, css, js )
+            doc = testCase.parseHtml( html );
+            links = docmaker.list2array( doc.getElementsByTagName( "link" ) );
+            isStylesheet = arrayfun( ...
+                @(link) string( link.getAttribute( "rel" ) ) == "stylesheet", links );
+            href = arrayfun( @(link) string( link.getAttribute( "href" ) ), links(isStylesheet) );
+            scripts = docmaker.list2array( doc.getElementsByTagName( "script" ) );
+            src = arrayfun( @(script) string( script.getAttribute( "src" ) ), scripts );
+            testCase.verifyEqual( href.', css )
+            testCase.verifyEqual( src.', js )
+        end % verifyPageAssets
 
         function doc = parseHtml( ~, html )
             parser = matlab.io.xml.dom.Parser();

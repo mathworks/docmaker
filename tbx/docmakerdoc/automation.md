@@ -2,25 +2,25 @@
 
 You can automate documentation generation as part of toolbox publishing using projects, source control integration, and (from R2022b) the [MATLAB Build Tool](https://www.mathworks.com/help/matlab/matlab_prog/overview-of-matlab-build-tool.html).
 
-## Provisioning DocMaker
+## Installing DocMaker
 
-You should install DocMaker in both the developer and automation environments.
+Install DocMaker wherever you build the documentation, including on developer machines and in CI.
 
-A basic option is to script installation from a known location at project startup. The *latest* installer is available at:
-
-```
-https://github.com/mathworks/docmaker/releases/latest/download/MATLAB_DocMaker.mltbx
-```
-
-To pin a *specific release*, use its tag in the download URL. (Note that `download` *precedes* the tag.) The URL for `v0.9.0` is:
+To install DocMaker at project startup, script the download and installation. The latest installer is available at
 
 ```
-https://github.com/mathworks/docmaker/releases/download/v0.9.0/MATLAB_DocMaker.mltbx
+https://github.com/mathworks/docmaker/releases/latest/download/docmaker.mltbx
+```
+
+To pin a release, use its tag in the download URL. For `v0.10.0`, use
+
+```
+https://github.com/mathworks/docmaker/releases/download/v0.10.0/docmaker.mltbx
 ```
 
 You can download the installer using [`websave`](https://www.mathworks.com/help/matlab/ref/websave.html), and then install the toolbox using [`matlab.addons.install`](https://www.mathworks.com/help/matlab/ref/matlab.addons.install.html).
 
-A better option is to use a package manager such as [MATLAB Package Manager](https://www.mathworks.com/help/matlab/share-and-distribute-software.html) (with MATLAB, from R2026b) or [Package Jockey](https://insidelabs-git.mathworks.com/dsampson/pj) (from [MathWorks Consulting](https://www.mathworks.com/consulting/), from R2021b).
+If your environment already uses a package manager, use it to install DocMaker. Options include [MATLAB Package Manager](https://www.mathworks.com/help/matlab/share-and-distribute-software.html) (with MATLAB, from R2026b) and [Package Jockey](https://insidelabs-git.mathworks.com/dsampson/pj) (from [MathWorks Consulting](https://www.mathworks.com/consulting/), from R2021b).
 
 Check that DocMaker is available using `ver`.
 
@@ -28,7 +28,7 @@ Check that DocMaker is available using `ver`.
 s = ver("docmaker")
 ```
 
-DocMaker converts Markdown locally using bundled [cmark-gfm](https://github.com/github/cmark-gfm) and [gemoji](https://github.com/github/gemoji), so network access is not required. See [Markdown conversion](conversion.md) for platform details.
+After installation, DocMaker can generate documentation offline.
 
 The published DocMaker toolbox includes the platform-specific MEX binaries for Windows x64, Linux x86-64, Intel macOS, and Apple Silicon macOS.
 
@@ -51,7 +51,7 @@ xyz/
 
 `xyz.prj` is the MATLAB project file. `tbx` is the toolbox root folder -- the folder containing the shipping files -- with code in `xyz`, and documentation in `xyzdoc`.
 
-Track your files with Git. Only *source* artifacts (`*.md`, `*.m`) should be tracked. You can exclude *generated* artifacts via `.gitignore` entries:
+Track your source files with Git and exclude generated documentation with `.gitignore` entries:
 
 ```
 tbx/xyzdoc/**/*.html
@@ -64,12 +64,32 @@ tbx/xyzdoc/helpsearch-v*
 
 ## Generating documentation
 
-### Incremental build (from R2023a)
+Add `tbx/xyzdoc` to your MATLAB project path so MATLAB can find `info.xml` when building the search database. Put your table of contents, [`helptoc.md`](helptoc.md), in that folder.
 
-Create a build task `docTask` to generate the documentation. The input is the documentation root folder. The outputs are the generated HTML documents, resources folder, index files, and search database folder. In `buildfile`, configure the task's inputs and outputs:
+### DocMakerTask (R2025a and later)
+
+Add the provided [`DocMakerTask`](DocMakerTask.md) to your build plan.
 
 ```matlab
-plan("doc").Inputs = doc; % source folder, /tbx/xyzdoc
+doc = fullfile(plan.RootFolder,"tbx","xyzdoc"); % doc folder
+md = fullfile(doc,"**","*.md"); % Markdown documents
+plan("doc") = DocMakerTask(md); 
+```
+
+`DocMakerTask` accepts the same input arguments as [`docconvert`](docconvert.md) and [`docrun`](docrun.md). You can specify the page theme, figure theme, and figure size when you add the task.
+
+```matlab
+plan("doc") = DocMakerTask(md,"Theme","light","FigureTheme","light","FigureSize",[600 400]); 
+```
+
+### Custom incremental task (R2023a and later)
+
+Use a custom task on R2023a through R2024b or to control each build step. In `buildfile`, `buildplan(localfunctions)` registers the local function `docTask` as the task `"doc"`. Declare its Markdown inputs and generated outputs in the build plan.
+
+```matlab
+plan = buildplan(localfunctions);
+doc = fullfile(plan.RootFolder,"tbx","xyzdoc"); % doc folder
+plan("doc").Inputs = fullfile(doc,"**","*.md"); % input Markdown
 plan("doc").Outputs = [...
     fullfile(doc,"**","*.html"), ... % output HTML
     fullfile(doc,"resources"), ... % stylesheets and scripts
@@ -82,8 +102,8 @@ The task function calls `docconvert`, `docrun` and `docindex` in turn:
 ```matlab
 function docTask(c)
 
-doc = c.Task.Inputs.Path; % source folder
-md = fullfile(doc,"**","*.md"); % Markdown documents
+doc = fullfile(c.Plan.RootFolder,"tbx","xyzdoc"); % doc folder
+md = paths(c.Task.Inputs); % input Markdown files
 html = docconvert(md); % convert to HTML
 docrun(html) % run code and insert output
 docindex(doc) % index
@@ -93,30 +113,16 @@ end % docTask
 
 The task is skipped if its inputs and outputs have not changed since the last successful run. From R2023b, you can also set up a `CleanTask` so that `buildtool clean` removes the generated artifacts without calling `docdelete`.
 
-### DocMaker task (R2025a onwards)
-
-From R2025a, you can use the provided [`DocMakerTask`](DocMakerTask.md) without the need to write a task function:
-
-```matlab
-md = fullfile(doc,"**","*.md"); % Markdown documents
-plan("doc") = DocMakerTask(md); 
-```
-
-`DocMakerTask` accepts the same input arguments as [`docconvert`](docconvert.md) and [`docrun`](docrun.md), for example:
-
-```matlab
-plan("doc") = DocMakerTask(md,"Theme","light","FigureTheme","light","FigureSize",[600 400]); 
-```
-
 ## Packaging the toolbox
 
-In R2023a or later, use [`packageToolbox`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.packagetoolbox.html) with [`ToolboxOptions`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.toolboxoptions.html) to package the toolbox. If your documentation source is located under the toolbox root then you may wish to remove the source from the list of packaged files.
+In R2023a or later, use [`packageToolbox`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.packagetoolbox.html) with [`ToolboxOptions`](https://www.mathworks.com/help/matlab/ref/matlab.addons.toolbox.toolboxoptions.html) to package the toolbox.
 
-The following example runs from the project root, where `tbx` is the shipping folder. Use a unique identifier for your toolbox and keep that identifier unchanged between releases.
+The following example runs from the project root, where `tbx` is the shipping folder. It excludes all files ending in `.md`. Use a unique identifier for your toolbox and keep that identifier unchanged between releases.
 
 ```matlab
 o = matlab.addons.toolbox.ToolboxOptions("tbx",id); % id is the toolbox identifier
-o.ToolboxFiles(endsWith(o.ToolboxFiles,".md")) = []; % remove Markdown documents 
+o.ToolboxFiles(endsWith(o.ToolboxFiles,".md")) = []; % remove sources
+matlab.addons.toolbox.packageToolbox(o); 
 ```
 
 ## Alternative layout
@@ -172,8 +178,10 @@ movefile(db,docout,"f") % move search database folder
 end % docTask 
 ```
 
-Index the generated pages in `docin` before moving them. Since [`movefile`](https://www.mathworks.com/help/matlab/ref/movefile.html) is not vectorized, the loops call the nested `move` helper for each HTML page and index XML file. The helper uses `docin` and `docout` from `docTask` to preserve relative paths and create missing parent directories. The resources and search database folders are moved into `docout` directly. The `"f"` option allows existing generated files to be replaced on subsequent builds.
+Generate and index the documentation in `doc`, then move the output to `tbx/xyzdoc`, preserving its folder structure. The `"f"` option lets subsequent builds replace files with the same names.
+
+If your pages reference local assets such as images, copy them to `tbx/xyzdoc` at the same relative paths. After renaming or deleting a Markdown page, remove its old HTML from `tbx/xyzdoc` before packaging.
 
 ___
 
-[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [build](automation.md) :factory: | [math](math.md) :1234: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [math](math.md) :1234: | [syntax](syntax.md) :art: | [build](automation.md) :factory: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026

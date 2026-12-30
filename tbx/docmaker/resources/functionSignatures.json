@@ -64,13 +64,41 @@
                     "choices={'off','plain','typeset'}"
                 ],
                 "purpose": "math handling mode"
+            },
+            {
+                "name": "Syntax",
+                "kind": "namevalue",
+                "type": [
+                    "char",
+                    "choices={'on','off'}"
+                ],
+                "purpose": "syntax highlighting"
+            }
+        ]
+    },
+    "docdelete": {
+        "inputs": [
+            {
+                "name": "r",
+                "kind": "required",
+                "type": "folder",
+                "purpose": "documentation root folder"
+            },
+            {
+                "name": "Force",
+                "kind": "namevalue",
+                "type": [
+                    "char",
+                    "choices={'on','off'}"
+                ],
+                "purpose": "delete all HTML files"
             }
         ]
     },
     "docindex": {
         "inputs": [
             {
-                "name": "d",
+                "name": "r",
                 "kind": "required",
                 "type": "folder",
                 "purpose": "documentation folder"
@@ -196,6 +224,15 @@
                     "choices={'off','plain','typeset'}"
                 ],
                 "purpose": "math handling mode"
+            },
+            {
+                "name": "Syntax",
+                "kind": "namevalue",
+                "type": [
+                    "char",
+                    "choices={'on','off'}"
+                ],
+                "purpose": "syntax highlighting"
             },
             {
                 "name": "Level",
