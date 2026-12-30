@@ -8,7 +8,7 @@ Run MATLAB code in HTML documents and insert output
 
 Multiple documents may also be specified using `docrun(html1,html2,...)`.
 
-`docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all blocks in a document are run in a single batch. With `Level=n`, each level-n heading is run as a separate batch, with the workspace cleared and figures closed between batches. With `Level=7`, each block is run as a separate batch.
+`docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all MATLAB code blocks in a document share one batch, with workspace data and figures carried over from one block to the next. For `Level` values 1 through 6, each heading at the corresponding level starts a fresh batch with its own workspace. With `Level=7`, each code block runs as a separate batch.
 
 `docrun(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
@@ -82,9 +82,15 @@ In this example, the final line is `disp("Hello") `. The block is not executed a
 
 ## Execution and batching
 
-`docrun` runs arbitrary MATLAB code blocks in HTML documents. This is a potential vector for malicious attacks. **Only run code from people or organizations you trust.**
+`docrun` runs *arbitrary* MATLAB code blocks in HTML documents. **Only run code from people or organizations you trust.**
 
-`docrun` evaluates executable code blocks in document order in a MATLAB [workspace](workspace.md) private to each batch. Variables created in earlier blocks are available to later blocks in the same batch. `docrun` closes figures created during the run when it starts a new batch and when the run finishes.
+`docrun` evaluates executable code blocks in document order in a MATLAB [workspace](workspace.md) private to each batch. Variables created in earlier blocks are available to later blocks in the same batch. At the end of each batch, `docrun` closes figures created during that batch.
+
+The batch `Level` controls how `docrun` executes MATLAB code blocks.
+
+- With `Level=0`, all code blocks in a document share one batch.
+- For `Level` values 1 through 6, each heading at the corresponding level starts a fresh batch. For example, at `Level=2`, code blocks under `<h3>` (`###`) and deeper headings within an `<h2>` (`##`) section share that section's workspace and figures.
+- With `Level=7`, each code block runs as a separate batch.
 
 If an error occurs in a block, `docrun` issues a warning with identifier `docmaker:OperationFailed` and continues with the next block.
 
