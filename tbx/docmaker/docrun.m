@@ -82,7 +82,7 @@ undo = onCleanup( @()set( 0, "DefaultFigureWindowStyle", oldWindowStyle, ...
 
 % Run
 for ii = 1:numel( fHtml ) % loop over files
-    run( fHtml(ii), options.Level, options.Theme )
+    run( fHtml(ii), options.Theme, options.Level )
     fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml(ii) );
 end
 
@@ -93,11 +93,12 @@ end
 
 end % docrun
 
-function run( html, batchLevel, theme )
+function run( html, theme, batchLevel )
 %run  Run MATLAB code in an HTML document and insert output
 %
-%   run(html,b) runs MATLAB code blocks in the HTML document html with the
-%   batching level b, and inserts the textual and graphical output.
+%   run(html,th,b) runs MATLAB code blocks in the HTML document html with
+%   theme th and batching level b, and inserts the textual and graphical
+%   output.
 
 % Read from file
 parser = matlab.io.xml.dom.Parser();
@@ -135,7 +136,7 @@ while true
         div = divs( ii );
         if div.hasAttribute( "class" ) && contains( ... % MATLAB input
                 div.getAttribute( "class" ), "highlight-source-matlab" )
-            runDiv( div, w, theme ) % zap
+            runDiv( div, theme, w ) % zap
         elseif div.hasAttribute( "class" ) && contains( ... % MATLAB output
                 div.getAttribute( "class" ), "highlight-output-matlab" )
             div.getParentNode().removeChild( div ); % remove
@@ -171,11 +172,12 @@ writer.writeToFile( doc, html, "utf-8" );
 
 end % run
 
-function runDiv( div, w, theme )
+function runDiv( div, theme, w )
 %runDiv  Run MATLAB code from a div and insert output
 %
-%   runDiv(d,w) runs the MATLAB code from the div d in the workspace w, and
-%   inserts the output between d and its next sibling.
+%   runDiv(d,tf,w) runs the MATLAB code from the div d with the theme tf
+%   in the workspace w, and inserts the output between d and its next
+%   sibling.
 
 % Get related helper elements
 doc = div.getOwnerDocument(); % for node creation
