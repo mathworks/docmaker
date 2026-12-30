@@ -78,11 +78,15 @@ In this example, the final line is `disp("Hello") `. The block is not executed a
 
 ## Execution and batching
 
-`docrun` runs arbitrary MATLAB code blocks in HTML documents. This is a potential vector for malicious attacks. **Only run code from people or organizations you trust.**
+`docrun` runs *arbitrary* MATLAB code blocks in HTML documents. **Only run code from people or organizations you trust.**
 
-`docrun` evaluates executable code blocks in document order in a MATLAB [workspace](workspace.md) private to each batch. Variables created in earlier blocks are available to later blocks in the same batch. At the end of each batch, `docrun` closes figures created during the run and leaves pre-existing figures as the code left them.
+`docrun` evaluates executable code blocks in document order in a MATLAB [workspace](workspace.md) private to each batch. Variables created in earlier blocks are available to later blocks in the same batch. At the end of each batch, `docrun` closes figures created during that batch.
 
-For levels 1 through 6, the first batch starts at the beginning of the document. A fresh batch starts at each heading of the selected level, when descending past an implied heading of that level, and when returning to a shallower level from that level or deeper. For example, at `Level=2`, a jump from `h1` to `h3` starts a fresh batch at `h3`. A jump from `h2` to `h3` stays in the current batch, and a jump from `h2` to `h1` starts a fresh batch for the `h1` introduction.
+The batch `Level` controls how `docrun` executes MATLAB code blocks.
+
+- With `Level=0`, all code blocks in a document share one batch.
+- For `Level` values 1 through 6, each heading at the corresponding level starts a fresh batch. For example, at `Level=2`, code blocks under `<h3>` (`###`) and deeper headings within an `<h2>` (`##`) section share that section's workspace and figures.
+- With `Level=7`, each code block runs as a separate batch.
 
 If an error occurs in a block, `docrun` issues a warning with identifier `docmaker:OperationFailed` and continues with the next block.
 
