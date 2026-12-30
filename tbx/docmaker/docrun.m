@@ -18,11 +18,12 @@ function varargout = docrun( html, options )
 %   To display a code block without executing it, add trailing whitespace
 %   to the last line of the block.
 %
-%   docrun(...,"Level",n) sets the batching level n. With level 0
-%   (default), all blocks in a document are run in a single batch. With
-%   level n, each level-n heading is run as a separate batch, with the
-%   workspace cleared and figures closed between batches. With level 7,
-%   each block is run as a separate batch.
+%   docrun(...,"Level",n) sets the batching level n. With Level=0
+%   (default), all MATLAB code blocks in a document share one batch, with
+%   workspace data and figures carried over from one block to the next. For
+%   Level values 1 through 6, each heading at the corresponding level
+%   starts a fresh batch with its own workspace. With Level=7, each code
+%   block runs as a separate batch.
 %
 %   docrun(...,"FigureSize",s) sets the default figure size s, in default
 %   figure Units.
@@ -81,7 +82,7 @@ undo = onCleanup( @()set( 0, "DefaultFigureWindowStyle", oldWindowStyle, ...
 
 % Run
 for ii = 1:numel( fHtml ) % loop over files
-    run( fHtml(ii), options.Level, options.Theme )
+    run( fHtml(ii), options.Theme, options.Level )
     fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml(ii) );
 end
 
@@ -92,11 +93,12 @@ end
 
 end % docrun
 
-function run( html, batchLevel, theme )
+function run( html, theme, batchLevel )
 %run  Run MATLAB code in an HTML document and insert output
 %
-%   run(html,b) runs MATLAB code blocks in the HTML document html with the
-%   batching level b, and inserts the textual and graphical output.
+%   run(html,th,b) runs MATLAB code blocks in the HTML document html with
+%   theme th and batching level b, and inserts the textual and graphical
+%   output.
 
 % Read from file
 parser = matlab.io.xml.dom.Parser();
@@ -112,30 +114,20 @@ end
 allDivs = docmaker.list2array( doc.getElementsByTagName( "div" ) );
 
 % Initialize
-root = doc.getDocumentElement();
-from = root; % start from root
-oldFigures = docmaker.figures(); % existing figures
+from = doc.getDocumentElement();
+fromLevel = 0;
+w = docmaker.Workspace();
+oldFigures = docmaker.figures();
 
 while true
-
-    % Get current level
-    if from == root
-        fromLevel = 0;
-    else
-        fromLevel = sscanf( from.TagName, "h%d" );
-    end
-
-    % Update workspace and figures
-    if fromLevel <= batchLevel % reset
-        w = docmaker.Workspace();
-        delete( setdiff( docmaker.figures(), oldFigures ) )
-    end
 
     % Find divs before next heading
     to = getNextHeading( from, allHeadings );
     if isempty( to )
+        toLevel = 0;
         divs = allDivs(isAfter( allDivs, from ));
     else
+        toLevel = sscanf( to.TagName, "h%d" );
         divs = allDivs(isAfter( allDivs, from ) & isAfter( to, allDivs ));
     end
 
@@ -144,24 +136,32 @@ while true
         div = divs( ii );
         if div.hasAttribute( "class" ) && contains( ... % MATLAB input
                 div.getAttribute( "class" ), "highlight-source-matlab" )
-            runDiv( div, w, theme ) % zap
+            runDiv( div, theme, w ) % zap
+            if batchLevel == 7, reset(), end
         elseif div.hasAttribute( "class" ) && contains( ... % MATLAB output
                 div.getAttribute( "class" ), "highlight-output-matlab" )
             div.getParentNode().removeChild( div ); % remove
         end
     end
 
-    % Continue
-    if isempty( to )
-        break % done
+    % Advance, resetting workspace and figures if necessary
+    if toLevel == 0
+        % Last batch
+        reset()
+        break
+    elseif batchLevel == 0
+        % Use one batch for the entire document
+    elseif fromLevel < batchLevel && toLevel < batchLevel
+        % Stay above the batch level
+    elseif fromLevel >= batchLevel && toLevel > batchLevel
+        % Stay within the batch's subsections
     else
-        from = to; % advance
+        reset()
     end
+    from = to;
+    fromLevel = toLevel;
 
 end % while
-
-% Clean up
-delete( setdiff( docmaker.figures(), oldFigures ) )
 
 % Write to file
 writer = matlab.io.xml.dom.DOMWriter();
@@ -169,13 +169,22 @@ writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
 writer.writeToFile( doc, html, "utf-8" );
 
+    function reset()
+    %reset  Reset workspace and figures for next batch
+
+        w = docmaker.Workspace();
+        delete( setdiff( docmaker.figures(), oldFigures ) )
+
+    end % reset
+
 end % run
 
-function runDiv( div, w, theme )
+function runDiv( div, theme, w )
 %runDiv  Run MATLAB code from a div and insert output
 %
-%   runDiv(d,w) runs the MATLAB code from the div d in the workspace w, and
-%   inserts the output between d and its next sibling.
+%   runDiv(d,tf,w) runs the MATLAB code from the div d with the theme tf
+%   in the workspace w, and inserts the output between d and its next
+%   sibling.
 
 % Get related helper elements
 doc = div.getOwnerDocument(); % for node creation
