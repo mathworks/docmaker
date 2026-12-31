@@ -93,17 +93,17 @@ On a rerun, `docrun` removes the previous output before inserting new output.
 
 ## Execution and batching
 
-`docrun` runs *arbitrary* MATLAB code blocks in HTML documents. **Only run code from people or organizations you trust.**
+By default, `docrun` executes executable MATLAB code blocks in a document in document order, as one batch.
 
-`docrun` evaluates executable code blocks in document order in a MATLAB [workspace](workspace.md) private to each batch. Variables created in earlier blocks are available to later blocks in the same batch. At the end of each batch, `docrun` closes figures created during that batch.
-
-The batch `Level` controls how `docrun` executes MATLAB code blocks.
-
-- With `Level=0`, all code blocks in a document share one batch.
-- For `Level` values 1 through 6, each heading at the corresponding level starts a fresh batch. For example, at `Level=2`, code blocks under `<h3>` (`###`) and deeper headings within an `<h2>` (`##`) section share that section's workspace and figures.
-- With `Level=7`, each code block runs as a separate batch.
+`docrun` executes *arbitrary* MATLAB code. **Only run code from people or organizations you trust.**
 
 If an error occurs in a block, `docrun` issues a warning with identifier `docmaker:OperationFailed` and continues with the next block.
+
+Like a MATLAB live script, each code block can use variables and figures created by earlier blocks in the same batch. The document runs in a dedicated MATLAB [workspace](workspace.md), separate from the MATLAB base workspace. This separation helps make execution reproducible and keeps document variables separate from base workspace variables. At the end of each batch, `docrun` closes figures created during that batch.
+
+Use the `Level` option to divide a document into batches. For `Level` values 1 through 6, a heading at the selected level starts a fresh batch with its own workspace. For example, with `Level=2`, code blocks under each `<h2>` (`##`) section share that section's workspace and figures.
+
+With `Level=7`, each code block runs as a separate batch with its own workspace.
 
 ## Display scaling
 
