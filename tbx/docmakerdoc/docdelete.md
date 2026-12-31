@@ -29,7 +29,7 @@ docdelete("mickey/goofy","Force","on")
 ```
 deletes all HTML files in `mickey/goofy` and its subfolders, including orphaned and separately authored files.
 
-## What gets deleted
+## Removed files and folders
 
 * HTML documents with matching Markdown files (all HTML documents when `Force="on"`)
 * The resources subfolder, `resources`, containing stylesheets and scripts

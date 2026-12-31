@@ -235,22 +235,30 @@ classdef tdocconvert < matlab.unittest.TestCase
                 "resources/" + [testCase.BaseCss, "katex.min.css"], ...
                 "resources/" + ["copycode.js", "katex.min.js", "katex-render.js"] )
             testCase.verifyNoHighlightFiles( resources )
-            testCase.verifySubstring( html, 'class="language-matlab">disp(1)</code>' )
+            testCase.verifySubstring( html, ...
+                "<pre><code class=""language-matlab"">disp(1)" + newline + "</code></pre>" )
+
+            docrun( page );
+
+            testCase.verifyNotEmpty( regexp( fileread( page ), ...
+                'class="docmaker-output"><pre[^>]*>\s*1\s*</pre>', 'once' ) )
         end % tSyntaxOffOmitsHighlightAssets
 
         function tHighlightingPreservesDocrunSuppression( testCase )
             md = testCase.writeBatch( join( ["```matlab", "disp(91725)", "```", "", ...
                 "```matlab", "disp(91726) ", "```", "", ...
-                "```markdown", "disp(91727)", "```"], newline ) );
+                "```markdown", "disp(91727)", "```", "", ...
+                "```matlab", "disp(91728)", "", "```", "", ...
+                "```", "disp(91729)", "```"], newline ) );
             page = docconvert( md );
 
             docrun( page );
 
             html = fileread( page );
-            testCase.verifyEqual( count( html, "highlight-output-matlab" ), 1 )
+            testCase.verifyEqual( count( html, "docmaker-output" ), 1 )
             testCase.verifyNotEmpty( regexp( html, ...
-                'highlight-output-matlab"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
-            testCase.verifySubstring( html, "disp(91726) </code>" )
+                'docmaker-output"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
+            testCase.verifySubstring( html, "disp(91726) " + newline + "</code>" )
             testCase.verifySubstring( html, 'class="language-markdown">disp(91727)' )
             testCase.verifySubstring( html, "resources/highlight-render.js" )
         end % tHighlightingPreservesDocrunSuppression

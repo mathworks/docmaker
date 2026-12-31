@@ -12,7 +12,6 @@
 % docmaker.capture              - capture a figure
 % docmaker.closetags            - close a self-closing tag
 % docmaker.cmarkmd2html         - convert Markdown to HTML with cmark-gfm
-% docmaker.cmarkpost            - postprocess XML from cmark-gfm
 % docmaker.dir                  - list files and folders
 % docmaker.encode               - encode image data
 % docmaker.figures              - find all figures
@@ -23,7 +22,6 @@
 % docmaker.list2array           - convert a node list to an element array
 % docmaker.md2xml               - convert Markdown to XML
 % docmaker.mustBeTheme          - validate the Theme option
-% docmaker.normalizecode        - normalize MATLAB code blocks
 % docmaker.removeemojis         - remove emojis from a string
 % docmaker.replacelinks         - replace links in an XML document
 % docmaker.superfolder          - find a common ancestor folder
