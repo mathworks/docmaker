@@ -8,7 +8,7 @@ Run MATLAB code in HTML documents and insert output
 
 Multiple documents may also be specified using `docrun(html1,html2,...)`.
 
-`docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all MATLAB code blocks in a document share one batch, with workspace data and figures carried over from one block to the next. For `Level` values 1 through 6, each heading at the corresponding level starts a fresh batch with its own workspace. With `Level=7`, each code block runs as a separate batch.
+`docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all MATLAB code blocks in a document share one batch, with workspace data and figures carried over from one block to the next. For `Level` values 1 through 6, each heading at the corresponding level starts a fresh batch with its own workspace. With `Level=7`, each executable MATLAB code block runs as a separate batch.
 
 `docrun(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
@@ -99,11 +99,11 @@ By default, `docrun` executes executable MATLAB code blocks in a document in doc
 
 If an error occurs in a block, `docrun` issues a warning with identifier `docmaker:OperationFailed` and continues with the next block.
 
-Like a MATLAB live script, each code block can use variables and figures created by earlier blocks in the same batch. The document runs in a dedicated MATLAB [workspace](workspace.md), separate from the MATLAB base workspace. This separation helps make execution reproducible and keeps document variables separate from base workspace variables. At the end of each batch, `docrun` closes figures created during that batch.
+Like a MATLAB [live script](https://www.mathworks.com/help/matlab/matlab_prog/create-live-scripts.html), each code block can use variables and figures created by earlier blocks in the same batch. The document runs in a dedicated MATLAB [workspace](workspace.md), separate from the MATLAB base workspace. This separation helps make execution reproducible and keeps document variables separate from base workspace variables. At the end of each batch, `docrun` closes figures created during that batch.
 
 Use the `Level` option to divide a document into batches. For `Level` values 1 through 6, a heading at the selected level starts a fresh batch with its own workspace. For example, with `Level=2`, code blocks under each `<h2>` (`##`) section share that section's workspace and figures.
 
-With `Level=7`, each code block runs as a separate batch with its own workspace.
+With `Level=7`, each executable MATLAB code block runs as a separate batch with its own workspace.
 
 ## Display scaling
 
