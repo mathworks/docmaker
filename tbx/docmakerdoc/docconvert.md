@@ -70,7 +70,7 @@ See
 * [Math support](math.md) for mathematical syntax and options
 * [Syntax highlighting](syntax.md) for languages, options, and examples
 
-Version 0.9.0 removed support for hosted GitHub and GitLab Markdown converters.
+Support for hosted GitHub and GitLab Markdown converters was removed in version 0.9.0.
 
 ## Generated HTML
 
@@ -78,7 +78,7 @@ The first level-1 heading sets the HTML page `<title>`.
 
 `.md` extensions in link paths are replaced with `.html`.
 
-For a fenced code block tagged `matlab`, the HTML is `<pre><code class="language-matlab">…</code></pre>`.
+For `matlab` fenced code blocks, `docconvert` generates `<pre><code class="language-matlab">...</code></pre>`.
 
 ## Styling and scripts
 
