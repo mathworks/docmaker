@@ -113,27 +113,6 @@ classdef tdocrun < tDocMaker
             testCase.verifySubstring( fileread( html ), 'class="docmaker-output"' )
         end % tRunsHtmlWithMixedCaseExtension
 
-        function tWarnsAndSkipsLegacyPages( testCase )
-            legacySource = testCase.writeHtml( "OldSource.html", testCase.Source + ...
-                "<div class=""highlight highlight-source-matlab""><pre>disp(1)</pre></div>" + ...
-                "<div class=""highlight-output-matlab""><pre>1</pre></div>" );
-            legacyOutput = testCase.writeHtml( "OldOutput.html", testCase.Source + ...
-                "<div class=""highlight highlight-output-matlab""><pre>1</pre></div>" );
-            current = testCase.writeHtml( "Current.html", testCase.Source );
-            oldSourceContents = fileread( legacySource );
-            oldOutputContents = fileread( legacyOutput );
-
-            [log, files] = evalc( 'docrun( legacySource, legacyOutput, current )' );
-
-            testCase.verifyEqual( files, current )
-            testCase.verifyEqual( count( log, "Rerun docconvert" ), 2 )
-            testCase.verifyEqual( count( log, legacySource ), 1 )
-            testCase.verifyEqual( count( log, legacyOutput ), 1 )
-            testCase.verifyEqual( fileread( legacySource ), oldSourceContents )
-            testCase.verifyEqual( fileread( legacyOutput ), oldOutputContents )
-            testCase.verifySubstring( fileread( current ), 'class="docmaker-output"' )
-        end % tWarnsAndSkipsLegacyPages
-
         function tGroupsTextAndFiguresOnRerun( testCase )
             source = join( ["a = 42;", "disp(a)", ...
                 "figure('Position',[100 100 250 180]); plot(1:5);", ...

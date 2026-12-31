@@ -19,8 +19,8 @@ main.markdown-body {
 .markdown-body .docmaker-output {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--base-size-16);
-    margin-bottom: var(--base-size-16);
+    gap: var(--base-size-16, 1rem);
+    margin-bottom: var(--base-size-16, 1rem);
 }
 
 .markdown-body .docmaker-output > pre {

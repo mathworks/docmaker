@@ -18,9 +18,6 @@ function varargout = docrun( html, options )
 %   To display a code block without executing it, add trailing whitespace
 %   to the last line of the block.
 %
-%   Regenerate older HTML pages with DOCCONVERT. DOCRUN warns and skips
-%   pages that still contain the old MATLAB source or output wrappers.
-%
 %   docrun(...,"Level",n) sets the batching level n. With Level=0
 %   (default), all MATLAB code blocks in a document share one batch, with
 %   workspace data and figures carried over from one block to the next. For
@@ -84,69 +81,46 @@ undo = onCleanup( @()set( 0, "DefaultFigureWindowStyle", oldWindowStyle, ...
     "DefaultFigurePosition", oldPosition ) ); % revert
 
 % Run
-processed = false( size( fHtml ) );
 for ii = 1:numel( fHtml ) % loop over files
-    processed(ii) = run( fHtml(ii), options.Theme, options.Level );
-    if processed(ii)
-        fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml(ii) );
-    end
+    run( fHtml(ii), options.Theme, options.Level )
+    fprintf( 1, "[%s] %s\n", char( 9889 ), fHtml(ii) );
 end
 
 % Return output
 if nargout > 0
-    varargout{1} = fHtml(processed);
+    varargout{1} = fHtml;
 end
 
 end % docrun
 
-function processed = run( html, theme, batchLevel )
+function run( html, theme, batchLevel )
 %run  Run MATLAB code in an HTML document and insert output
 %
-%   tf = run(html,th,b) runs MATLAB code blocks in the HTML document html
-%   with theme th and batching level b, inserts the textual and graphical
-%   output, and returns true if the document was updated.
+%   run(html,th,b) runs MATLAB code blocks in the HTML document html with
+%   theme th and batching level b, and inserts the textual and graphical
+%   output.
 
 % Read from file
 parser = matlab.io.xml.dom.Parser();
 parser.Configuration.AllowDoctype = true;
 doc = parser.parseFile( html );
 
-% Warn about legacy pages before executing any code in the document.
+% Clear all previous output
 divs = docmaker.list2array( doc.getElementsByTagName( "div" ) );
-isOutput = false( size( divs ) );
 for ii = 1:numel( divs )
-    classes = split( string( divs(ii).getAttribute( "class" ) ) );
-    if any( ismember( classes, ["highlight-source-matlab", "highlight-output-matlab"] ) )
-        warning( "docmaker:LegacyHtml", ...
-            'Skipping "%s". Rerun docconvert on the original Markdown before using docrun.', ...
-            html )
-        processed = false;
-        return
+    div = divs(ii);
+    if docmaker.hasclass( div, "docmaker-output" )
+        div.getParentNode().removeChild( div );
     end
-    isOutput(ii) = any( classes == "docmaker-output" );
 end
 
-% Clear previous output, including output from blocks that now produce none.
-outputs = divs(isOutput);
-for ii = 1:numel( outputs )
-    outputs(ii).getParentNode().removeChild( outputs(ii) );
-end
-
-% Find MATLAB source blocks in document order and headings for batching.
-codes = docmaker.list2array( doc.getElementsByTagName( "code" ) );
-isMatlab = false( size( codes ) );
-for ii = 1:numel( codes )
-    code = codes(ii);
-    isMatlab(ii) = code.getParentNode().getNodeName() == "pre" && ...
-        any( split( string( code.getAttribute( "class" ) ) ) == "language-matlab" );
-end
-allCodes = codes(isMatlab);
-
+% Find all headings and code elements
 nHeadings = 6; % # HTML heading levels
 allHeadings = cell( nHeadings, 1 ); % preallocate
 for ii = 1:nHeadings
     allHeadings{ii} = docmaker.list2array( doc.getElementsByTagName( "h"+ii ) );
 end
+allCodes = docmaker.list2array( doc.getElementsByTagName( "code" ) );
 
 % Initialize
 from = doc.getDocumentElement();
@@ -156,7 +130,7 @@ oldFigures = docmaker.figures();
 
 while true
 
-    % Find source blocks before next heading
+    % Find code elements before next heading
     to = getNextHeading( from, allHeadings );
     if isempty( to )
         toLevel = 0;
@@ -166,10 +140,14 @@ while true
         codes = allCodes(isAfter( allCodes, from ) & isAfter( to, allCodes ));
     end
 
-    % Run source blocks
+    % Run MATLAB code blocks
     for ii = 1:numel( codes )
-        runCode( codes(ii), theme, w ) % zap
-        if batchLevel == 7, reset(), end
+        code = codes(ii);
+        if code.getParentNode().getNodeName() == "pre" && ...
+                docmaker.hasclass( code, "language-matlab" )
+            runCode( code, theme, w ) % zap
+            if batchLevel == 7, reset(), end
+        end
     end
 
     % Advance, resetting workspace and figures if necessary
@@ -196,7 +174,6 @@ writer = matlab.io.xml.dom.DOMWriter();
 writer.Configuration.XMLDeclaration = false;
 writer.Configuration.FormatPrettyPrint = false;
 writer.writeToFile( doc, html, "utf-8" );
-processed = true;
 
     function reset()
     %reset  Reset workspace and figures for next batch
@@ -214,14 +191,14 @@ function runCode( code, theme, w )
 %   runCode(c,th,w) runs the MATLAB code from the code element c with the
 %   theme th in the workspace w, and inserts the output after its pre element.
 
-% Remove just the final LF from cmark before checking for trailing space.
-inString = string( code.TextContent );
-if endsWith( inString, newline() )
-    inString = extractBefore( inString, strlength( inString ) );
-end
+% Extract text
+inText = string( code.TextContent );
 
-% Ignore code blocks ending with whitespace
-if endsWith( inString, whitespacePattern() ), return, end
+% Remove trailing newlines
+if endsWith( inText, newline() ), inText = extractBefore( inText, strlength( inText ) ); end
+
+% Ignore code blocks with trailing whitespace
+if endsWith( inText, whitespacePattern() ), return, end
 
 % Capture initial figures and their 'prints
 oldFigures = docmaker.figures();
@@ -229,11 +206,11 @@ oldPrints = arrayfun( @docmaker.capture, oldFigures, "UniformOutput", false );
 
 % Evaluate expression and capture output
 try
-    outString = string( evalinc( w, inString ) );
+    outText = string( evalinc( w, inText ) );
     ok = true; % ok
 catch e
     warning( "docmaker:OperationFailed", "%s", e.message ) % rethrow as warning
-    outString = e.message;
+    outText = e.message;
     ok = false; % error
 end
 
@@ -248,23 +225,24 @@ wasPrints(loc(tf)) = oldPrints(tf); % corresponding
 outFigures = newFigures(~cellfun( @isequal, newPrints, wasPrints )); % select
 outFigures = outFigures(:); % return column vector
 
-if strlength( outString ) == 0 && isempty( outFigures )
-    return
+% Create output node
+if strlength( outText ) > 0 || ~isempty( outFigures )
+    doc = code.getOwnerDocument();
+    outDiv = doc.createElement( "div" );
+    outDiv.setAttribute( "class", "docmaker-output" );
+else
+    return % no output
 end
 
-doc = code.getOwnerDocument();
-outDiv = doc.createElement( "div" );
-outDiv.setAttribute( "class", "docmaker-output" );
-
 % Add text output
-if strlength( outString ) > 0
+if strlength( outText ) > 0
 
     % Strip out markup commonly found in MATLAB output
-    outString = erase( outString, ...
+    outText = erase( outText, ...
         wildcardPattern(1) + characterListPattern(char(8)) ); % backspaces
-    outString = removePattern( outString, ...
+    outText = removePattern( outText, ...
         "<a href=""" + wildcardPattern + """>", "</a>" ); % links
-    outString = removePattern( outString, ...
+    outText = removePattern( outText, ...
         "<strong>", "</strong>" ); % strongs
 
     % Create preformatted text
@@ -275,8 +253,8 @@ if strlength( outString ) > 0
             " color:var(--fgColor-danger);" );
     end
     outDiv.appendChild( outPre );
-    outText = doc.createTextNode( outString );
-    outPre.appendChild( outText );
+    outNode = doc.createTextNode( outText );
+    outPre.appendChild( outNode );
 
 end
 
@@ -296,14 +274,13 @@ for jj = 1:numel( outFigures )
 
 end
 
-% Insert the group immediately after its source block.
+% Add output to document
 pre = code.getParentNode();
-parent = pre.getParentNode();
 next = pre.getNextSibling();
 if isempty( next )
-    parent.appendChild( outDiv );
+    pre.getParentNode().appendChild( outDiv ); % end
 else
-    parent.insertBefore( outDiv, next );
+    pre.getParentNode().insertBefore( outDiv, next );
 end
 
 end % runCode
