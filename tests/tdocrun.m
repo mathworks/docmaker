@@ -27,6 +27,22 @@ classdef tdocrun < tDocMaker
             'levelSeven', struct( 'level', 7, 'heading', "" ) )
     end
 
+    methods ( TestMethodSetup )
+
+        function stubFigureCapture( testCase )
+            stub = fullfile( testCase.Folder, "stub" );
+            packageFolder = fullfile( stub, "+docmaker" );
+            mkdir( packageFolder )
+            % The stub always returns the same pixels. Testing changes to
+            % an existing figure requires the stub to reflect those
+            % changes.
+            testCase.writeLines( fullfile( packageFolder, "capture.m" ), ...
+                ["function x = capture(~)", "x = zeros(2, 2, 3, 'uint8');", "end"] )
+            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( stub ) );
+        end % stubFigureCapture
+
+    end % methods ( TestMethodSetup )
+
     methods ( Test )
 
         function tRunningModifiesHTMLFile( testCase )
@@ -77,13 +93,6 @@ classdef tdocrun < tDocMaker
         end % tLevelSevenIsolatesConsecutiveBlocks
 
         function tClosesOnlyBatchFigures( testCase, figureBatch )
-            stub = fullfile( testCase.Folder, "stub" );
-            packageFolder = fullfile( stub, "+docmaker" );
-            mkdir( packageFolder )
-            testCase.writeLines( fullfile( packageFolder, "capture.m" ), ...
-                ["function x = capture(~)", "x = zeros(2, 2, 3, 'uint8');", "end"] )
-            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( stub ) );
-
             existing = figure( "Tag", "docrun-existing" );
             testCase.addTeardown( @delete, existing );
             testCase.addTeardown( @() delete( findall( groot, "Tag", "docrun-batch" ) ) );
