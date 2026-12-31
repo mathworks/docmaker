@@ -4,7 +4,7 @@ Convert Markdown documents to HTML
 
 ## Syntax
 
-`docconvert(md)` converts the Markdown document(s) `md` to HTML.
+`docconvert(md)` converts the Markdown document(s) `md` to HTML. Files must have the extension `.md`.
 
 Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
@@ -54,8 +54,7 @@ docconvert("mickey/goofy/*.md","Root","mickey")
 sets the root folder to `mickey`, rather than the lowest common ancestor `mickey/goofy` of the Markdown documents.
 
 ```matlab
-docconvert("mickey/pluto.md", ...
-    "Stylesheets","huey/louie.css","Scripts","morty/ferdie.js") 
+docconvert("mickey/pluto.md","Stylesheets","huey/louie.css","Scripts","morty/ferdie.js") 
 ```
 copies the stylesheet and script to the `resources` folder, links the stylesheet in `<head>`, and adds the script at the end of `<body>`. :test_tube:
 
@@ -71,17 +70,15 @@ See
 * [Math support](math.md) for mathematical syntax and options
 * [Syntax highlighting](syntax.md) for languages, options, and examples
 
-From version 0.9.0, support for hosted GitHub and GitLab Markdown converters is discontinued, so their authentication and hostname settings no longer apply.
-
-## Warnings and errors
-
-An unclosed [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) tagged `matlab` can cause [`docrun`](docrun.md) to execute text not intended as code.
-
-By default, DocMaker *warns* on unclosed code fences, with identifier `docmaker:UnclosedCodeFence`. This warning applies to all fences, whether tagged or not. To *suppress* the warning, use `warning("off","docmaker:UnclosedCodeFence")`. To turn it into an *error*, use `warning("error","docmaker:UnclosedCodeFence")`.
+Version 0.9.0 removed support for hosted GitHub and GitLab Markdown converters.
 
 ## Generated HTML
 
-The first level-1 heading sets the HTML page title. `docconvert` rewrites links to `.md` files to point to their `.html` counterparts.
+The first level-1 heading sets the HTML page `<title>`.
+
+`.md` extensions in link paths are replaced with `.html`.
+
+For a fenced code block tagged `matlab`, the HTML is `<pre><code class="language-matlab">…</code></pre>`.
 
 ## Styling and scripts
 
@@ -98,6 +95,12 @@ h2 {
 Custom stylesheets load *after* the default stylesheets. The [CSS cascade](https://developer.mozilla.org/en-US/docs/Web/CSS/Cascade) determines which rules apply.
 
 Use `Scripts` to postprocess the generated HTML in the browser. Custom scripts run in the order specified, *after* the browser has parsed the page content and run the bundled scripts. This feature is experimental :test_tube: and may be removed in a future version.
+
+## Warnings and errors
+
+An unclosed [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) tagged `matlab` can cause [`docrun`](docrun.md) to execute text not intended as code.
+
+By default, DocMaker *warns* on unclosed code fences, with identifier `docmaker:UnclosedCodeFence`. This warning applies to all fences, whether tagged or not. To *suppress* the warning, use `warning("off","docmaker:UnclosedCodeFence")`. To turn it into an *error*, use `warning("error","docmaker:UnclosedCodeFence")`.
 
 ___
 
