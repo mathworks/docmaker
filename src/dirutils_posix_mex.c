@@ -1,20 +1,24 @@
 /*
- * POSIX directory listings in stored case.
+ * POSIX directory listings and paths in stored case.
  *
- * listing = dircase(...) calls MATLAB's built-in dir once with the
- * supplied arguments and corrects the folder and name fields in the
- * returned struct. With no assigned output, the struct goes into ans.
+ * listing = docmaker.dirutils("dir", ...) calls MATLAB's built-in dir
+ * once and corrects folder and name. With no output, it sets ans.
  *
- * Preserve dir's row order, metadata, and duplicate rows. Resolve each
- * distinct folder spelling once, preserving paths through links. Skip name
- * lookups when the final query component contains * or ?. Keep the
- * supplied spelling wherever a lookup cannot recover it.
+ * paths = docmaker.dirutils("path", paths) resolves a string array of
+ * existing file and folder paths to absolute paths in the same shape.
+ * Relative paths start at MATLAB's current folder.
+ *
+ * Both commands preserve paths through links and keep the supplied
+ * spelling where lookup cannot recover it. Listings preserve metadata,
+ * row order, and duplicates. Resolve each distinct listing folder once
+ * and skip name lookups when the final query component contains * or ?.
  *
  * On POSIX, scan parent directories for exact spellings and use
  * filesystem identity to resolve unambiguous aliases. Check sibling
  * names together in a single scan.
  *
- * Build with mex -output dircase src/dircase_posix_mex.c.
+ * Build with mex -outdir <path-to-+docmaker> -output dirutils
+ * src/dirutils_mex.c src/dirutils_posix_mex.c.
  *
  * Copyright 2027 The MathWorks, Inc.
  */
@@ -23,7 +27,7 @@
 #define _XOPEN_SOURCE 700
 #endif
 
-#include "mex.h"
+#include "dirutils_mex.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -34,12 +38,6 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-
-typedef struct {
-    const mxChar *text;
-    size_t length;
-    mwIndex row;
-} FolderRow;
 
 typedef struct {
     dev_t device;
@@ -55,18 +53,6 @@ typedef struct {
     bool has_identity;
     EntryIdentity identity;
 } NameQuery;
-
-/* Compare UTF-16 length and then raw bytes to group equal folders. */
-static int compare_folders(const void *left, const void *right)
-{
-    const FolderRow *a = left;
-    const FolderRow *b = right;
-    if (a->length != b->length) {
-        return a->length < b->length ? -1 : 1;
-    }
-    return a->length == 0 ? 0 :
-        memcmp(a->text, b->text, a->length * sizeof(*a->text));
-}
 
 /* Order requested names for bytewise matching against directory entries. */
 static int compare_names(const void *left, const void *right)
@@ -252,13 +238,13 @@ invalid:
     return NULL;
 }
 
-/* Recover component spellings along the absolute path supplied by dir. */
-static mxArray *correct_folder(char *folder)
+/* Recover component spellings along the supplied absolute path. */
+static mxArray *correct_path(char *path)
 {
-    size_t capacity = strlen(folder) + 1;
+    size_t capacity = strlen(path) + 1;
     char *out = mxMalloc(capacity);
     size_t used = 0;
-    for (char *start = folder; *start != '\0';) {
+    for (char *start = path; *start != '\0';) {
         size_t separators = strspn(start, "/");
         char *component = start + separators;
         char *end = component + strcspn(component, "/");
@@ -291,17 +277,9 @@ static mxArray *correct_folder(char *folder)
         start = end;
     }
     out[used] = '\0';
-    mxArray *value = strcmp(out, folder) == 0 ? NULL : utf8_chars(out);
+    mxArray *value = strcmp(out, path) == 0 ? NULL : utf8_chars(out);
     mxFree(out);
     return value;
-}
-
-/* Replace an owned struct field, releasing its previous value. */
-static void replace_field(mxArray *listing, mwIndex row, int field, mxArray *value)
-{
-    mxArray *old = mxGetFieldByNumber(listing, row, field);
-    mxSetFieldByNumber(listing, row, field, value);
-    mxDestroyArray(old);
 }
 
 /* Scan once for the requested names of this group of siblings. */
@@ -324,7 +302,7 @@ static void correct_names(mxArray *listing, int field, const char *parent,
         if (query->stored != NULL) {
             mxArray *name = utf8_chars(query->stored);
             if (name != NULL) {
-                replace_field(listing, query->row, field, name);
+                dirutils_replace_field(listing, query->row, field, name);
             }
         }
         mxFree(query->stored);
@@ -333,91 +311,88 @@ static void correct_names(mxArray *listing, int field, const char *parent,
     mxFree(queries);
 }
 
-/* Require a name lookup when the final query component is literal. */
-static bool check_names(const mxArray *query)
+/* Correct a common folder and, for a literal query, its listed names. */
+void dirutils_correct_group(mxArray *listing, int folder_field, int name_field,
+    const FolderRow *rows, size_t count, PathWorkspace *state)
 {
-    const mxArray *chars = query;
-    mxArray *converted = NULL;
-    if (!mxIsChar(query)) {
-        mxArray *argument = (mxArray *)query;
-        if (mexCallMATLAB(1, &converted, 1, &argument, "char") != 0 ||
-                converted == NULL) {
-            mxDestroyArray(converted);
-            return true;
+    (void)state;
+    const mxArray *value = mxGetFieldByNumber(listing, rows->row, folder_field);
+    char *path = mxArrayToUTF8String(value);
+    if (path != NULL && path[0] == '/') {
+        mxArray *folder = correct_path(path);
+        if (name_field >= 0) {
+            correct_names(listing, name_field, path, rows, count);
         }
-        chars = converted;
+        dirutils_replace_folder(listing, folder_field, rows, count, folder);
     }
-    bool literal = true;
-    const mxChar *text = mxGetChars(chars);
-    for (size_t i = mxGetNumberOfElements(chars); i != 0; --i) {
-        mxChar c = text[i - 1];
-        if (c == '/') {
-            break;
-        }
-        if (c == '*' || c == '?') {
-            literal = false;
-            break;
-        }
-    }
-    mxDestroyArray(converted);
-    return literal;
+    mxFree(path);
 }
 
-/* Resolve each distinct folder and write corrections at original indices. */
-static void correct_listing(mxArray *listing, bool check_leaf)
+struct PathWorkspace {
+    char *cwd;
+    size_t cwd_length;
+};
+
+/* Create a workspace for one batch of paths. */
+PathWorkspace *dirutils_create_path_workspace(void)
 {
-    size_t count = mxGetNumberOfElements(listing);
-    int folder_field = mxGetFieldNumber(listing, "folder");
-    int name_field = mxGetFieldNumber(listing, "name");
-    FolderRow *rows = mxMalloc(count * sizeof(*rows));
-    for (mwIndex i = 0; i < count; ++i) {
-        const mxArray *folder = mxGetFieldByNumber(listing, i, folder_field);
-        rows[i] = (FolderRow){mxGetChars(folder), mxGetNumberOfElements(folder), i};
+    return mxCalloc(1, sizeof(PathWorkspace));
+}
+
+/* Read MATLAB's current folder once for a batch containing relative paths. */
+static void load_current_folder(PathWorkspace *state)
+{
+    mxArray *folder;
+    if (mexCallMATLAB(1, &folder, 0, NULL, "pwd") != 0) {
+        mexErrMsgIdAndTxt("docmaker:OperationFailed", "Cannot get the current folder.");
     }
-    qsort(rows, count, sizeof(*rows), compare_folders);
-    for (size_t start = 0; start < count;) {
-        size_t end = start + 1;
-        while (end < count && compare_folders(rows + start, rows + end) == 0) {
-            ++end;
+    state->cwd = mxArrayToUTF8String(folder);
+    mxDestroyArray(folder);
+    if (state->cwd == NULL || state->cwd[0] != '/') {
+        mexErrMsgIdAndTxt("docmaker:OperationFailed", "Cannot get the current folder.");
+    }
+    state->cwd_length = strlen(state->cwd);
+}
+
+/* Check the path as a literal and keep each link in its supplied route. */
+mxArray *dirutils_resolve_path(const mxArray *value, PathWorkspace *state)
+{
+    char *path = mxArrayToUTF8String(value);
+    if (path == NULL) {
+        return NULL;
+    }
+    if (path[0] != '/') {
+        if (state->cwd == NULL) {
+            load_current_folder(state);
         }
-        const mxArray *value = mxGetFieldByNumber(listing, rows[start].row, folder_field);
-        char *path = mxArrayToUTF8String(value);
-        if (path != NULL && path[0] == '/') {
-            mxArray *folder = correct_folder(path);
-            if (check_leaf) {
-                correct_names(listing, name_field, path, rows + start, end - start);
-            }
-            if (folder != NULL) {
-                for (size_t i = start; i < end; ++i) {
-                    replace_field(listing, rows[i].row, folder_field, mxDuplicateArray(folder));
-                }
-                mxDestroyArray(folder);
-            }
+        size_t offset = state->cwd_length;
+        bool separator = state->cwd[offset - 1] != '/';
+        size_t length = strlen(path) + 1;
+        char *absolute = mxMalloc(offset + separator + length);
+        memcpy(absolute, state->cwd, offset);
+        if (separator) {
+            absolute[offset++] = '/';
         }
+        memcpy(absolute + offset, path, length);
         mxFree(path);
-        start = end;
+        path = absolute;
     }
-    mxFree(rows);
+
+    struct stat info;
+    mxArray *resolved = NULL;
+    if (stat(path, &info) == 0) {
+        resolved = correct_path(path);
+        if (resolved == NULL) {
+            resolved = utf8_chars(path);
+        }
+    }
+    mxFree(path);
+    return resolved;
 }
 
-/* Forward dir's arguments and errors. A single result also serves ans. */
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+/* Release the workspace and its cached current folder. */
+void dirutils_free_path_workspace(PathWorkspace *state)
 {
-    mxArray **args = mxMalloc((nrhs + 1) * sizeof(*args));
-    args[0] = mxCreateString("dir");
-    for (int i = 0; i < nrhs; ++i) {
-        args[i + 1] = (mxArray *)prhs[i];
-    }
-    mxArray *error = mexCallMATLABWithTrap(nlhs > 1 ? nlhs : 1,
-        plhs, nrhs + 1, args, "builtin");
-    mxDestroyArray(args[0]);
-    mxFree(args);
-    if (error != NULL) {
-        mexCallMATLAB(0, NULL, 1, &error, "throw");
-        return;
-    }
-    if (!mxIsEmpty(plhs[0])) {
-        /* An explicit query makes the count odd with name-value pairs. */
-        correct_listing(plhs[0], nrhs % 2 != 0 && check_names(prhs[0]));
-    }
+    mxFree(state->cwd);
+    mxFree(state);
 }
