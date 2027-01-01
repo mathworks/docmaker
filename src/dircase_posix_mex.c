@@ -1,0 +1,425 @@
+/*
+ * POSIX directory listings in stored case.
+ *
+ * listing = dircase(...) calls MATLAB's built-in dir once with the
+ * supplied arguments and corrects the folder and name fields in the
+ * returned struct. With no assigned output, the struct goes into ans.
+ *
+ * Preserve dir's row order, metadata, and duplicate rows. Resolve each
+ * distinct folder spelling once, following symbolic links. Skip name
+ * lookups when the final query component contains * or ?. Keep the
+ * supplied spelling wherever a lookup cannot recover it.
+ *
+ * On POSIX, scan parent directories for exact spellings and use
+ * filesystem identity to resolve unambiguous aliases. Check sibling
+ * names together in a single scan.
+ *
+ * Build with mex -output dircase src/dircase_posix_mex.c.
+ *
+ * Copyright 2027 The MathWorks, Inc.
+ */
+
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
+
+#include "mex.h"
+
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+
+typedef struct {
+    const mxChar *text;
+    size_t length;
+    mwIndex row;
+} FolderRow;
+
+typedef struct {
+    dev_t device;
+    ino_t inode;
+    const char *name;
+} EntryIdentity;
+
+typedef struct {
+    char *input;
+    char *stored;
+    mwIndex row;
+    bool exact;
+    bool has_identity;
+    EntryIdentity identity;
+} NameQuery;
+
+/* Compare UTF-16 length and then raw bytes to group equal folders. */
+static int compare_folders(const void *left, const void *right)
+{
+    const FolderRow *a = left;
+    const FolderRow *b = right;
+    if (a->length != b->length) {
+        return a->length < b->length ? -1 : 1;
+    }
+    return a->length == 0 ? 0 :
+        memcmp(a->text, b->text, a->length * sizeof(*a->text));
+}
+
+/* Order requested names for bytewise matching against directory entries. */
+static int compare_names(const void *left, const void *right)
+{
+    const NameQuery *a = left;
+    const NameQuery *b = right;
+    return strcmp(a->input, b->input);
+}
+
+/* Order device and inode pairs for identity lookups. */
+static int compare_identities(const void *left, const void *right)
+{
+    const EntryIdentity *a = left;
+    const EntryIdentity *b = right;
+    if (a->device != b->device) {
+        return a->device < b->device ? -1 : 1;
+    }
+    return (a->inode > b->inode) - (a->inode < b->inode);
+}
+
+/* Read the identity of the directory entry itself, including for links. */
+static bool entry_identity(int parent, const char *name, EntryIdentity *entry)
+{
+    struct stat info;
+    if (fstatat(parent, name, &info, AT_SYMLINK_NOFOLLOW) != 0) {
+        return false;
+    }
+    *entry = (EntryIdentity){info.st_dev, info.st_ino, name};
+    return true;
+}
+
+/* Recover unmatched names from a complete listing with unique identities. */
+static void resolve_aliases(int parent, NameQuery *queries, size_t count,
+    const char *names, size_t length, size_t entries)
+{
+    bool has_alias = false;
+    for (size_t i = 0; i < count; ++i) {
+        NameQuery *query = queries + i;
+        query->has_identity = !query->exact &&
+            entry_identity(parent, query->input, &query->identity);
+        has_alias |= query->has_identity;
+    }
+    if (!has_alias || entries == 0) {
+        return;
+    }
+
+    EntryIdentity *index = mxMalloc(entries * sizeof(*index));
+    size_t used = 0;
+    for (const char *name = names; name < names + length; name += strlen(name) + 1) {
+        if (entry_identity(parent, name, index + used)) {
+            ++used;
+        } else {
+            mxFree(index);
+            return;
+        }
+    }
+    qsort(index, used, sizeof(*index), compare_identities);
+    for (size_t i = 0; i < count; ++i) {
+        NameQuery *query = queries + i;
+        if (!query->has_identity) {
+            continue;
+        }
+        const EntryIdentity *match = bsearch(&query->identity, index, used,
+            sizeof(*index), compare_identities);
+        if (match == NULL ||
+                (match > index && compare_identities(match, match - 1) == 0) ||
+                (match + 1 < index + used && compare_identities(match, match + 1) == 0)) {
+            continue;
+        }
+        size_t bytes = strlen(match->name) + 1;
+        query->stored = mxMalloc(bytes);
+        memcpy(query->stored, match->name, bytes);
+    }
+    mxFree(index);
+}
+
+/* Recognize dot entries so they never participate in identity matching. */
+static bool is_dot(const char *name)
+{
+    return name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0'));
+}
+
+/* Scan one parent, stopping early when every requested name is exact. */
+static void resolve_names(const char *parent, NameQuery *queries, size_t count)
+{
+    if (count == 0) {
+        return;
+    }
+    DIR *directory = opendir(parent);
+    if (directory == NULL) {
+        return;
+    }
+    qsort(queries, count, sizeof(*queries), compare_names);
+    size_t capacity = 1024;
+    char *names = mxMalloc(capacity);
+    size_t length = 0;
+    size_t entries = 0;
+    size_t unmatched = count;
+    while (unmatched != 0) {
+        errno = 0;
+        struct dirent *entry = readdir(directory);
+        if (entry == NULL) {
+            if (errno == 0) {
+                int fd = dirfd(directory);
+                if (fd != -1) {
+                    resolve_aliases(fd, queries, count, names, length, entries);
+                }
+            }
+            break;
+        }
+        if (is_dot(entry->d_name)) {
+            continue;
+        }
+        NameQuery key = {.input = entry->d_name};
+        NameQuery *match = bsearch(&key, queries, count, sizeof(*queries), compare_names);
+        if (match != NULL) {
+            while (match > queries && compare_names(match - 1, &key) == 0) {
+                --match;
+            }
+            for (; match < queries + count && compare_names(match, &key) == 0; ++match) {
+                if (!match->exact) {
+                    match->exact = true;
+                    --unmatched;
+                }
+            }
+        }
+        if (unmatched != 0) {
+            size_t bytes = strlen(entry->d_name) + 1;
+            if (bytes > capacity - length) {
+                capacity += capacity + bytes;
+                names = mxRealloc(names, capacity);
+            }
+            memcpy(names + length, entry->d_name, bytes);
+            length += bytes;
+            ++entries;
+        }
+    }
+    mxFree(names);
+    closedir(directory);
+}
+
+/* Decode valid UTF-8 into a MATLAB char row without locale conversion. */
+static mxArray *utf8_chars(const char *text)
+{
+    mwSize shape[] = {1, strlen(text)};
+    mxArray *value = mxCreateCharArray(2, shape);
+    mxChar *out = mxGetChars(value);
+    mwSize used = 0;
+    const unsigned char *in = (const unsigned char *)text;
+    while (*in != '\0') {
+        uint32_t code = *in++;
+        if (code < 0x80) {
+            out[used++] = (mxChar)code;
+            continue;
+        }
+        if (code < 0xc2 || code > 0xf4) {
+            goto invalid;
+        }
+        unsigned extra = code < 0xe0 ? 1 : (code < 0xf0 ? 2 : 3);
+        uint32_t minimum = extra == 1 ? 0x80 : (extra == 2 ? 0x800 : 0x10000);
+        code &= (1u << (6 - extra)) - 1;
+        for (unsigned i = 0; i < extra; ++i) {
+            if ((*in & 0xc0) != 0x80) {
+                goto invalid;
+            }
+            code = (code << 6) | (*in++ & 0x3f);
+        }
+        if (code < minimum || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) {
+            goto invalid;
+        }
+        if (code > 0xffff) {
+            code -= 0x10000;
+            out[used++] = (mxChar)(0xd800 + (code >> 10));
+            code = 0xdc00 + (code & 0x3ff);
+        }
+        out[used++] = (mxChar)code;
+    }
+    mxSetN(value, used);
+    return value;
+
+invalid:
+    mxDestroyArray(value);
+    return NULL;
+}
+
+/* Follow links, then recover each component of the resolved folder. */
+static mxArray *correct_folder(const char *folder)
+{
+    char *resolved = realpath(folder, NULL);
+    if (resolved == NULL) {
+        return NULL;
+    }
+    size_t capacity = strlen(resolved) + 1;
+    char *out = mxMalloc(capacity);
+    out[0] = '/';
+    size_t used = 1;
+    for (char *component = resolved + 1; *component != '\0';) {
+        char *end = strchr(component, '/');
+        if (end != NULL) {
+            *end = '\0';
+        }
+        component[-1] = '\0';
+        NameQuery query = {.input = component};
+        resolve_names(component == resolved + 1 ? "/" : resolved, &query, 1);
+        component[-1] = '/';
+        const char *name = query.stored == NULL ? component : query.stored;
+        size_t length = strlen(name);
+        size_t needed = used + (used > 1) + length + 1;
+        if (needed > capacity) {
+            capacity = needed + capacity;
+            out = mxRealloc(out, capacity);
+        }
+        if (used > 1) {
+            out[used++] = '/';
+        }
+        memcpy(out + used, name, length);
+        used += length;
+        mxFree(query.stored);
+        if (end == NULL) {
+            break;
+        }
+        *end = '/';
+        component = end + 1;
+    }
+    out[used] = '\0';
+    mxArray *value = strcmp(out, folder) == 0 ? NULL : utf8_chars(out);
+    mxFree(out);
+    free(resolved);
+    return value;
+}
+
+/* Replace an owned struct field, releasing its previous value. */
+static void replace_field(mxArray *listing, mwIndex row, int field, mxArray *value)
+{
+    mxArray *old = mxGetFieldByNumber(listing, row, field);
+    mxSetFieldByNumber(listing, row, field, value);
+    mxDestroyArray(old);
+}
+
+/* Scan once for the requested names of this group of siblings. */
+static void correct_names(mxArray *listing, int field, const char *parent,
+    const FolderRow *rows, size_t count)
+{
+    NameQuery *queries = mxMalloc(count * sizeof(*queries));
+    size_t used = 0;
+    for (size_t i = 0; i < count; ++i) {
+        char *name = mxArrayToUTF8String(mxGetFieldByNumber(listing, rows[i].row, field));
+        if (name == NULL || name[0] == '\0' || is_dot(name)) {
+            mxFree(name);
+            continue;
+        }
+        queries[used++] = (NameQuery){.input = name, .row = rows[i].row};
+    }
+    resolve_names(parent, queries, used);
+    for (size_t i = 0; i < used; ++i) {
+        NameQuery *query = queries + i;
+        if (query->stored != NULL) {
+            mxArray *name = utf8_chars(query->stored);
+            if (name != NULL) {
+                replace_field(listing, query->row, field, name);
+            }
+        }
+        mxFree(query->stored);
+        mxFree(query->input);
+    }
+    mxFree(queries);
+}
+
+/* Require a name lookup when the final query component is literal. */
+static bool check_names(const mxArray *query)
+{
+    const mxArray *chars = query;
+    mxArray *converted = NULL;
+    if (!mxIsChar(query)) {
+        mxArray *argument = (mxArray *)query;
+        if (mexCallMATLAB(1, &converted, 1, &argument, "char") != 0 ||
+                converted == NULL) {
+            mxDestroyArray(converted);
+            return true;
+        }
+        chars = converted;
+    }
+    bool literal = true;
+    const mxChar *text = mxGetChars(chars);
+    for (size_t i = mxGetNumberOfElements(chars); i != 0; --i) {
+        mxChar c = text[i - 1];
+        if (c == '/') {
+            break;
+        }
+        if (c == '*' || c == '?') {
+            literal = false;
+            break;
+        }
+    }
+    mxDestroyArray(converted);
+    return literal;
+}
+
+/* Resolve each distinct folder and write corrections at original indices. */
+static void correct_listing(mxArray *listing, bool check_leaf)
+{
+    size_t count = mxGetNumberOfElements(listing);
+    int folder_field = mxGetFieldNumber(listing, "folder");
+    int name_field = mxGetFieldNumber(listing, "name");
+    FolderRow *rows = mxMalloc(count * sizeof(*rows));
+    for (mwIndex i = 0; i < count; ++i) {
+        const mxArray *folder = mxGetFieldByNumber(listing, i, folder_field);
+        rows[i] = (FolderRow){mxGetChars(folder), mxGetNumberOfElements(folder), i};
+    }
+    qsort(rows, count, sizeof(*rows), compare_folders);
+    for (size_t start = 0; start < count;) {
+        size_t end = start + 1;
+        while (end < count && compare_folders(rows + start, rows + end) == 0) {
+            ++end;
+        }
+        const mxArray *value = mxGetFieldByNumber(listing, rows[start].row, folder_field);
+        char *path = mxArrayToUTF8String(value);
+        if (path != NULL && path[0] == '/') {
+            mxArray *folder = correct_folder(path);
+            if (check_leaf) {
+                correct_names(listing, name_field, path, rows + start, end - start);
+            }
+            if (folder != NULL) {
+                for (size_t i = start; i < end; ++i) {
+                    replace_field(listing, rows[i].row, folder_field, mxDuplicateArray(folder));
+                }
+                mxDestroyArray(folder);
+            }
+        }
+        mxFree(path);
+        start = end;
+    }
+    mxFree(rows);
+}
+
+/* Forward dir's arguments and errors. A single result also serves ans. */
+void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
+{
+    mxArray **args = mxMalloc((nrhs + 1) * sizeof(*args));
+    args[0] = mxCreateString("dir");
+    for (int i = 0; i < nrhs; ++i) {
+        args[i + 1] = (mxArray *)prhs[i];
+    }
+    mxArray *error = mexCallMATLABWithTrap(nlhs > 1 ? nlhs : 1,
+        plhs, nrhs + 1, args, "builtin");
+    mxDestroyArray(args[0]);
+    mxFree(args);
+    if (error != NULL) {
+        mexCallMATLAB(0, NULL, 1, &error, "throw");
+        return;
+    }
+    if (!mxIsEmpty(plhs[0])) {
+        /* An explicit query makes the count odd with name-value pairs. */
+        correct_listing(plhs[0], nrhs % 2 != 0 && check_names(prhs[0]));
+    }
+}
