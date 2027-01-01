@@ -57,10 +57,10 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             testCase.assumeTrue( isfile( alias ), ...
                 "The test directory must accept alternate case." )
 
-            [t, verified] = docmaker.dir( alias, md, fullfile( folder, "*.MD" ) );
+            t = docmaker.dir( alias, md, fullfile( folder, "*.MD" ) );
 
             testCase.verifyEqual( t.file, md )
-            testCase.verifyEqual( verified, true(1,2) )
+            testCase.verifyEqual( t.verified, true )
             testCase.verifyEqual( t.folder, folder )
             testCase.verifyEqual( t.name, "Guide" )
             testCase.verifyEqual( t.extension, ".MD" )
@@ -115,9 +115,9 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             link = fullfile( links, "Linked" );
             createFolderLink( testCase, link, target )
 
-            [t, verified] = docmaker.dir( fullfile( link, "*.md" ) );
+            t = docmaker.dir( fullfile( link, "*.md" ) );
             testCase.verifyEqual( t.file, fullfile( link, "Guide.md" ) )
-            testCase.verifyEqual( verified, true(1,2) )
+            testCase.verifyEqual( t.verified, true )
             testCase.verifyEqual( docmaker.superfolder( links, t.folder ), links )
             testCase.verifyEqual( docmaker.dirutils( "path", link ), link )
         end % tLinkedFolderKeepsHierarchy
@@ -139,7 +139,7 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             testCase.verifyTrue( isfile( fullfile( parent, "Marker.txt" ) ) )
         end % tPosixParentThroughLink
 
-        function tPathWrapperPreservesShape( testCase )
+        function tAbspathPreservesShape( testCase )
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture() );
             root = string( fixture.Folder );
@@ -149,11 +149,11 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             copyfile( which( "docmaker.dir" ), file )
             entries = [root, folder; file, root];
 
-            [paths, verified] = docmaker.path( entries );
+            [paths, verified] = docmaker.abspath( entries );
             testCase.verifyEqual( paths, entries )
-            testCase.verifyEqual( verified, true(4,2) )
-            testCase.verifyEqual( docmaker.path( entries ), entries )
-        end % tPathWrapperPreservesShape
+            testCase.verifyEqual( verified, true(4,1) )
+            testCase.verifyEqual( docmaker.abspath( entries ), entries )
+        end % tAbspathPreservesShape
 
         function tTableColumnsFollowListing( testCase )
             fixture = testCase.applyFixture( ...
@@ -173,8 +173,8 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             tExpected = table( [first; second; third], repmat( root, 3, 1 ), ...
                 ["z.archive"; "a"; "README"], [".md"; ".md"; ""], ...
                 string( {s.date}.' ), [s.bytes].', [false; true; false], ...
-                'VariableNames', ...
-                ["file", "folder", "name", "extension", "date", "bytes", "isdir"] );
+                true(3,1), 'VariableNames', ["file", "folder", "name", ...
+                "extension", "date", "bytes", "isdir", "verified"] );
 
             tActual = docmaker.dir( [first, query], third );
 
@@ -185,10 +185,11 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture() );
             query = fullfile( fixture.Folder, "*.md" );
-            tExpected = table( 'Size', [0 7], 'VariableTypes', ...
+            tExpected = table( 'Size', [0 8], 'VariableTypes', ...
                 ["string", "string", "string", "string", ...
-                "string", "double", "logical"], 'VariableNames', ...
-                ["file", "folder", "name", "extension", "date", "bytes", "isdir"] );
+                "string", "double", "logical", "logical"], 'VariableNames', ...
+                ["file", "folder", "name", "extension", "date", "bytes", ...
+                "isdir", "verified"] );
 
             testCase.verifyEqual( docmaker.dir(), tExpected )
             testCase.verifyEqual( docmaker.dir( strings( 1, 0 ) ), tExpected )

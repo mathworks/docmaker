@@ -58,11 +58,12 @@ arguments
 end
 
 % Check documents
-[tMd, verified] = docmaker.dir( md{:} );
-if any( ~verified(:,1) )
+tMd = docmaker.dir( md{:} );
+verified = tMd.verified;
+if any( ~verified )
     error( "docmaker:OperationFailed", ...
-        "Cannot verify stored filename(s):\n    %s", ...
-        strjoin( tMd.file(~verified(:,1)), newline + "    " ) )
+        "Cannot verify stored path(s):\n    %s", ...
+        strjoin( tMd.file(~verified), newline + "    " ) )
 end
 ok = tMd.extension == ".md" & ~tMd.isdir;
 if any( ~ok )
@@ -81,7 +82,7 @@ end
 
 % Check root
 if isfield( options, "Root" ) % specified
-    pRoot = docmaker.path( options.Root );
+    pRoot = docmaker.abspath( options.Root );
     assert( docmaker.superfolder( pRoot, tMd.folder ) == pRoot, ...
         "docmaker:InvalidValue", ...
         "Markdown documents must be under folder %s.", pRoot )
@@ -106,11 +107,11 @@ existing = isfile( fHtml ) & ~contains( fHtml, ["*", "?"] );
 clashes = false( size( fHtml ) );
 if any( existing )
     destinations = fHtml(existing);
-    [stored, verified] = docmaker.path( destinations );
-    if any( ~verified(:,1) )
+    [stored, verified] = docmaker.abspath( destinations );
+    if any( ~verified )
         error( "docmaker:OperationFailed", ...
-            "Cannot verify existing HTML filename(s):\n    %s", ...
-            strjoin( destinations(~verified(:,1)), newline + "    " ) )
+            "Cannot verify existing HTML path(s):\n    %s", ...
+            strjoin( destinations(~verified), newline + "    " ) )
     end
     clashes(existing) = stored ~= destinations;
 end

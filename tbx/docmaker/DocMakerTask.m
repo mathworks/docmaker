@@ -122,8 +122,8 @@ classdef DocMakerTask < matlab.buildtool.Task
             md = [strings(1,0), md{:}];
 
             % Check inputs
-            [tMd, verified] = docmaker.dir( md );
-            obj.checkMarkdown( tMd.file, tMd.extension, verified(:,1) );
+            tMd = docmaker.dir( md );
+            obj.checkMarkdown( tMd.file, tMd.extension, tMd.verified );
 
             % Check for a common ancestor
             if height( tMd ) > 0 && docmaker.superfolder( tMd.folder ) == ""
@@ -174,7 +174,7 @@ classdef DocMakerTask < matlab.buildtool.Task
         function obj = set.Root( obj, root )
 
             % Resolve the absolute root
-            root = docmaker.path( root );
+            root = docmaker.abspath( root );
 
             % Check
             folders = fileparts( obj.MarkdownFiles.absolutePaths() );
@@ -219,9 +219,9 @@ classdef DocMakerTask < matlab.buildtool.Task
 
             % Find Markdown files
             md = obj.MarkdownFiles.absolutePaths();
-            [md, verified] = docmaker.path( md(:) );
+            [md, verified] = docmaker.abspath( md(:) );
             [p, n, e] = fileparts( md );
-            obj.checkMarkdown( md, e, verified(:,1) );
+            obj.checkMarkdown( md, e, verified );
 
             % Return corresponding HTML files
             html = fullfile( p, n + ".html" );
@@ -286,7 +286,7 @@ classdef DocMakerTask < matlab.buildtool.Task
             % Validate the complete collection before declaring outputs.
             if any( ~verified )
                 throwAsCaller( MException( "docmaker:OperationFailed", ...
-                    "Cannot verify stored filename(s):\n    %s", ...
+                    "Cannot verify stored path(s):\n    %s", ...
                     strjoin( md(~verified), newline + "    " ) ) )
             end
             ok = extension == ".md" & isfile( md );

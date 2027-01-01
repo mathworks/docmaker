@@ -155,9 +155,9 @@ classdef tdocrun < tDocMaker
                 0, "The test requires an unlistable parent." )
             testCase.assertTrue( isfile( wrong ) )
             pattern = fullfile( child, "*.html" );
-            [matched, verified] = docmaker.dir( pattern );
+            matched = docmaker.dir( pattern );
             testCase.verifyEqual( matched.file, wrong )
-            testCase.verifyEqual( verified, [true false] )
+            testCase.verifyEqual( matched.verified, false )
             original = fileread( html );
 
             testCase.verifyError( @() docrun( html, pattern ), "docmaker:OperationFailed" )

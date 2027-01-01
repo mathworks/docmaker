@@ -52,8 +52,8 @@ arguments
 end
 
 % Check documents
-[tHtml, verified] = docmaker.dir( html{:} );
-verified = all( verified, 2 );
+tHtml = docmaker.dir( html{:} );
+verified = tHtml.verified;
 if any( ~verified )
     error( "docmaker:OperationFailed", ...
         "Cannot verify stored path(s):\n    %s", ...

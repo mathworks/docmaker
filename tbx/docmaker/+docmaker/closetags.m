@@ -1,5 +1,5 @@
 function s = closetags( s, t )
-%docmaker.closetags  Close self-closing tag
+%docmaker.closetags  Close self-closing tags
 %
 %   xml = docmaker.closetags(html,t) closes the self-closing tags t in the
 %   HTML string html.

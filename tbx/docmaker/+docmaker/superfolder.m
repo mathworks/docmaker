@@ -23,7 +23,7 @@ end
 p = [strings(1,0), p{:}];
 
 % Resolve each distinct folder once
-p = docmaker.path( unique( p, "stable" ) );
+p = docmaker.abspath( unique( p, "stable" ) );
 
 % Process
 if isempty( p )

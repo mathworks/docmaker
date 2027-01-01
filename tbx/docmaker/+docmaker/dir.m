@@ -1,15 +1,13 @@
-function [t, verified] = dir( q )
-%docmaker.dir  List files and folders
+function t = dir( q )
+%docmaker.dir  List files and folders in stored case
 %
 %   t = docmaker.dir(q) lists files and folders matching the absolute or
-%   relative path(s) q. The output t is a table of file and folder
-%   attributes with fields file, folder, name, extension, date, bytes,
-%   and isdir. The file field contains the full path.
+%   relative path(s) q. The output t is a table with variables file,
+%   folder, name, extension, date, bytes, isdir, and verified. The file
+%   variable contains the full path. The verified variable is true for
+%   an entry when both its basename and folder spelling are verified.
 %
 %   t = docmaker.dir(q1,q2,...) combines the results for multiple inputs.
-%
-%   [t, verified] = docmaker.dir(...) returns two logical columns per
-%   row of t. They indicate verified basename and folder spelling.
 %
 %   In a wildcard path, * matches characters within a path component.
 %   Use ** as a path component to search subfolders recursively.
@@ -34,13 +32,8 @@ end
 q = reshape( [strings(1,0), q{:}], [], 1 );
 
 % Look up each path and report missing literals in input order
-if nargout > 1
-    [dd, proof] = arrayfun( @(x) docmaker.dirutils( "dir", x ), q, ...
-        "UniformOutput", false );
-else
-    dd = arrayfun( @(x) docmaker.dirutils( "dir", x ), q, ...
-        "UniformOutput", false );
-end
+[dd, proof] = arrayfun( @(x) docmaker.dirutils( "dir", x ), q, ...
+    "UniformOutput", false );
 ok = contains( q, "*" ) | ~cellfun( @isempty, dd );
 if any( ~ok )
     error( "docmaker:NotFound", ...
@@ -52,16 +45,12 @@ end
 s = vertcat( dir( "" ), dd{:} ); % combine
 f = fullfile( {s.folder}, {s.name} ); % recompose
 f = string( reshape( f, [], 1 ) ); % normalize
-if nargout > 1
-    [~, i, group] = unique( f, "stable" );
-    rows = vertcat( false(0,2), proof{:} );
-    verified = false( numel(i), 2 );
-    if ~isempty( i )
-        verified(:,1) = accumarray( group, rows(:,1), [], @any );
-        verified(:,2) = accumarray( group, rows(:,2), [], @any );
-    end
-else
-    [~, i] = unique( f, "stable" );
+[~, i, group] = unique( f, "stable" );
+rows = vertcat( false(0,2), proof{:} );
+verified = false( numel(i), 1 );
+if ~isempty( i )
+    verified = accumarray( group, rows(:,1), [], @any ) & ...
+        accumarray( group, rows(:,2), [], @any );
 end
 s = s(i); % select
 f = f(i);
@@ -73,7 +62,7 @@ b = reshape( [s.bytes], [], 1 );
 d = reshape( logical( [s.isdir] ), [], 1 ); % folder
 
 % Build table
-t = table( f, p, n, e, m, b, d, 'VariableNames', ...
-    ["file", "folder", "name", "extension", "date", "bytes", "isdir"] );
+t = table( f, p, n, e, m, b, d, verified, 'VariableNames', ...
+    ["file", "folder", "name", "extension", "date", "bytes", "isdir", "verified"] );
 
 end % dir
