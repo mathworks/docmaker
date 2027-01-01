@@ -25,14 +25,23 @@ classdef tsuperfolder < matlab.unittest.TestCase
 
     methods ( Test )
         function tExplicitRootAndDescendant( testCase )
-            [ok, attributes] = fileattrib( testCase.Root );
-            testCase.assertTrue( ok )
-            root = string( attributes.Name );
+            root = testCase.Root;
 
             ancestor = docmaker.superfolder( root, testCase.Branches(1) );
 
             testCase.verifyEqual( ancestor, root )
         end % tExplicitRootAndDescendant
+
+        function tRelativeRootWithDotComponents( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            testCase.applyFixture( ...
+                matlab.unittest.fixtures.CurrentFolderFixture( fixture.Folder ) );
+            mkdir( "child" )
+
+            ancestor = docmaker.superfolder( ".", fullfile( "child", "..", "child" ) );
+            testCase.verifyEqual( ancestor, string( fixture.Folder ) )
+        end % tRelativeRootWithDotComponents
 
         function tOnlyCommonAncestorIsRoot( testCase )
             ancestor = docmaker.superfolder( ...

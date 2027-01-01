@@ -11,7 +11,7 @@ function s = superfolder( p )
 %   The folders must exist. If the folder list is empty or there is no
 %   common ancestor, the output is "".
 %
-%   See also: fileattrib, fileparts
+%   See also: fileparts
 
 %   Copyright 2024-2026 The MathWorks, Inc.
 
@@ -22,12 +22,8 @@ end
 % Combine inputs
 p = [strings(1,0), p{:}];
 
-% Resolve absolute folder paths
-for ii = 1:numel( p )
-    [~, a] = fileattrib( p(ii) ); %#ok<*FILEATTRIB>
-    p(ii) = string( a.Name );
-end
-p = docmaker.fspath( p );
+% Resolve each distinct folder once
+p = docmaker.dirutils( "path", unique( p, "stable" ) );
 
 % Process
 if isempty( p )

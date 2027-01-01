@@ -28,7 +28,7 @@ cmarkDir = fullfile( extDir, "cmark-gfm" );
 gemojiDir = fullfile( extDir, "gemoji" );
 genDir = fullfile( prj, "build", "cmark-gfm" );
 mexDir = fullfile( api, "+docmaker" );
-mexFile = fullfile( mexDir, "cmarkmd2html." + mexext() );
+mexFiles = fullfile( mexDir, ["cmarkmd2html"; "dirutils"] + "." + mexext() );
 rightsInputs = [ ...
     fullfile( cmarkDir, "COPYING" )
     fullfile( gemojiDir, "LICENSE" ) ];
@@ -42,6 +42,7 @@ mexSourceFiles = cmarkSourceFiles( cmarkDir, sourceDir, genDir );
 genEmojiMap = fullfile( genDir, "emoji_map.c" );
 mexInputs = [ ...
     mexSourceFiles(mexSourceFiles ~= genEmojiMap)
+    dirutilsSources( sourceDir )
     filesIn( fullfile( cmarkDir, "src" ), "*.h" )
     filesIn( fullfile( cmarkDir, "extensions" ), "*.h" )
     filesIn( sourceDir, "*.h" )
@@ -52,10 +53,9 @@ mexInputs = [ ...
     fullfile( gemojiDir, "db", "emoji.json" )
     fullfile( sourceDir, "emoji_map.c.in" ) ];
 mexInputs = mexInputs(isfile(mexInputs));
-plan("mex").Description = ...
-    "Generate and build the cmark-gfm MEX";
+plan("mex").Description = "Build the cmark-gfm and filesystem MEX files";
 plan("mex").Inputs = mexInputs;
-plan("mex").Outputs = [genFiles; mexFile; rightsFiles];
+plan("mex").Outputs = [genFiles; mexFiles; rightsFiles];
 
 % Test task
 plan("test") = matlab.buildtool.tasks.TestTask( test, ...
@@ -64,13 +64,16 @@ plan("test").Description = "Run the toolbox test suite";
 plan("test").Inputs = [api test];
 plan("test").Dependencies = ["check", "mex"];
 
-% Documentation task
-plan("doc") = DocMakerTask( fullfile( doc, "**", "*.md" ), ...
-    "Theme", "light", ...
-    "MathMode", "typeset", ...
-    "FigureSize", [600, 400], ...
-    "FigureTheme", "light" );
+% Declare documentation inputs and outputs without needing the MEX files.
+mdQuery = fullfile( doc, "**", "*.md" );
+md = dir( mdQuery );
+md = md(~[md.isdir]);
+[~, stems] = fileparts( reshape( string( {md.name} ), [], 1 ) );
+html = fullfile( reshape( string( {md.folder} ), [], 1 ), stems + ".html" );
 plan("doc").Description = "Build toolbox documentation";
+plan("doc").Inputs = mdQuery;
+plan("doc").Outputs = [html; fullfile( doc, ...
+    ["resources"; "info.xml"; "helptoc.xml"; "helpsearch-v*"] )];
 plan("doc").Dependencies = "mex";
 
 % Package task
@@ -124,7 +127,7 @@ end
 end % checkTask
 
 function mexTask( ~ )
-% Build cmark-gfm and its generated emoji lookup table
+% Build cmark-gfm and the filesystem utilities
 
 root = fileparts( mfilename( "fullpath" ) );
 sourceDir = fullfile( root, "src" );
@@ -150,12 +153,38 @@ mexArgs = [ ...
     { "-outdir"; char(mexDir); "-output"; "cmarkmd2html" } ];
 mex( mexArgs{:} );
 
+sourceFiles = cellstr( dirutilsSources( sourceDir ) );
+mex( "-R2018a", sourceFiles{:}, "-outdir", mexDir, "-output", "dirutils" );
+
 copyfile( fullfile( cmarkDir, "COPYING" ), ...
     fullfile( mexDir, "cmark-gfm.rights" ) );
 copyfile( fullfile( gemojiDir, "LICENSE" ), ...
     fullfile( mexDir, "gemoji.rights" ) );
 
 end % mexTask
+
+function files = dirutilsSources( sourceDir )
+% Select the filesystem implementation for the current platform.
+
+if ispc
+    platform = "win";
+else
+    platform = "posix";
+end
+files = fullfile( sourceDir, ["dirutils_mex.c"; "dirutils_" + platform + "_mex.c"] );
+
+end % dirutilsSources
+
+function docTask( c )
+% Convert the toolbox documentation, run its examples, and build the index.
+
+doc = fullfile( c.Plan.RootFolder, "tbx", tbxname() + "doc" );
+html = docconvert( fullfile( doc, "**", "*.md" ), ...
+    "Root", doc, "Theme", "light", "MathMode", "typeset" );
+docrun( html, "Theme", "light", "FigureSize", [600, 400] )
+docindex( doc )
+
+end % docTask
 
 function packageTask( c )
 % Package toolbox

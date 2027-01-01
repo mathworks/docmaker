@@ -354,6 +354,65 @@ static void load_current_folder(PathWorkspace *state)
     state->cwd_length = strlen(state->cwd);
 }
 
+/* Normalize an existing path, resolving a link only when .. leaves it. */
+static char *normalize_path(const char *path)
+{
+    size_t length = strlen(path);
+    if (path[length - 1] != '/' && strstr(path, "/.") == NULL &&
+            strstr(path + 1, "//") == NULL) {
+        return NULL;
+    }
+    size_t root = path[1] == '/' && path[2] != '/' ? 2 : 1;
+    char *out = mxMalloc(length + 1);
+    memcpy(out, path, root);
+    size_t used = root;
+    const char *start = path + root;
+    while (*start != '\0') {
+        start += strspn(start, "/");
+        size_t width = strcspn(start, "/");
+        if (width == 0) {
+            break;
+        }
+        if (width == 2 && start[0] == '.' && start[1] == '.') {
+            if (used > root) {
+                out[used] = '\0';
+                struct stat info;
+                if (lstat(out, &info) != 0) {
+                    mxFree(out);
+                    return NULL;
+                }
+                if (S_ISLNK(info.st_mode)) {
+                    char *target = realpath(out, NULL);
+                    if (target == NULL) {
+                        mxFree(out);
+                        return NULL;
+                    }
+                    used = strlen(target);
+                    out = mxRealloc(out, used + strlen(start + width) + 1);
+                    memcpy(out, target, used);
+                    free(target);
+                    root = used >= 2 && out[1] == '/' ? 2 : 1;
+                }
+                while (used > root && out[used - 1] != '/') {
+                    --used;
+                }
+                if (used > root) {
+                    --used;
+                }
+            }
+        } else if (width != 1 || start[0] != '.') {
+            if (used > root) {
+                out[used++] = '/';
+            }
+            memcpy(out + used, start, width);
+            used += width;
+        }
+        start += width;
+    }
+    out[used] = '\0';
+    return out;
+}
+
 /* Check the path as a literal and keep each link in its supplied route. */
 mxArray *dirutils_resolve_path(const mxArray *value, PathWorkspace *state)
 {
@@ -381,6 +440,11 @@ mxArray *dirutils_resolve_path(const mxArray *value, PathWorkspace *state)
     struct stat info;
     mxArray *resolved = NULL;
     if (stat(path, &info) == 0) {
+        char *normalized = normalize_path(path);
+        if (normalized != NULL) {
+            mxFree(path);
+            path = normalized;
+        }
         resolved = correct_path(path);
         if (resolved == NULL) {
             resolved = utf8_chars(path);

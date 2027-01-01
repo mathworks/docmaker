@@ -87,6 +87,56 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             testCase.verifyEqual( reverse.file, md )
         end % tParentWildcardResolvesLiteralName
 
+        function tWildcardKeepsStoredExtension( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            folder = string( fixture.Folder );
+            file = fullfile( folder, "Guide.MD" );
+            copyfile( which( "docmaker.dir" ), file )
+            query = fullfile( folder, "*.md" );
+            testCase.assumeTrue( ~isempty( dir( query ) ), ...
+                "The filesystem must match the lowercase extension." )
+
+            t = docmaker.dir( query );
+            testCase.verifyEqual( t.file, file )
+            testCase.verifyEqual( t.extension, ".MD" )
+        end % tWildcardKeepsStoredExtension
+
+        function tLinkedFolderKeepsHierarchy( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            root = string( fixture.Folder );
+            target = fullfile( root, "Targets", "Manual" );
+            mkdir( target )
+            copyfile( which( "docmaker.dir" ), fullfile( target, "Guide.md" ) )
+            links = fullfile( root, "Docs" );
+            mkdir( links )
+            link = fullfile( links, "Linked" );
+            createFolderLink( testCase, link, target )
+
+            t = docmaker.dir( fullfile( link, "*.md" ) );
+            testCase.verifyEqual( t.file, fullfile( link, "Guide.md" ) )
+            testCase.verifyEqual( docmaker.superfolder( links, t.folder ), links )
+            testCase.verifyEqual( docmaker.dirutils( "path", link ), link )
+        end % tLinkedFolderKeepsHierarchy
+
+        function tPosixParentThroughLink( testCase )
+            testCase.assumeTrue( isunix(), "POSIX resolves .. after following a link." )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            root = string( fixture.Folder );
+            targets = fullfile( root, "Targets" );
+            target = fullfile( targets, "Manual" );
+            mkdir( target )
+            copyfile( which( "docmaker.dir" ), fullfile( targets, "Marker.txt" ) )
+            link = fullfile( root, "Linked" );
+            createFolderLink( testCase, link, target )
+
+            parent = docmaker.dirutils( "path", link + "/.." );
+            testCase.verifyTrue( endsWith( parent, "/Targets" ) )
+            testCase.verifyTrue( isfile( fullfile( parent, "Marker.txt" ) ) )
+        end % tPosixParentThroughLink
+
         function tTableColumnsFollowListing( testCase )
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture() );
@@ -129,3 +179,20 @@ classdef tdocmakerDir < matlab.unittest.TestCase
     end % methods
 
 end % classdef
+
+function createFolderLink( testCase, link, target )
+%createFolderLink  Create a link and unlink it before cleaning the fixture.
+
+if ispc
+    command = sprintf( 'cmd.exe /d /c mklink /J "%s" "%s"', link, target );
+    remove = sprintf( 'cmd.exe /d /c rmdir "%s"', link );
+else
+    quote = @(p) "'" + replace( p, "'", "'\''" ) + "'";
+    command = "ln -s " + quote( target ) + " " + quote( link );
+    remove = "unlink " + quote( link );
+end
+[status, message] = system( command );
+testCase.assertEqual( status, 0, message )
+testCase.addTeardown( @() testCase.verifyEqual( system( remove ), 0 ) )
+
+end % createFolderLink

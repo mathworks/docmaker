@@ -73,9 +73,7 @@ end
 
 % Check root
 if isfield( options, "Root" ) % specified
-    [~, aRoot] = fileattrib( options.Root );
-    pRoot = string( aRoot.Name );
-    pRoot = docmaker.fspath( pRoot );
+    pRoot = docmaker.dirutils( "path", options.Root );
     assert( docmaker.superfolder( pRoot, tMd.folder ) == pRoot, ...
         "docmaker:InvalidValue", ...
         "Markdown documents must be under folder %s.", pRoot )

@@ -19,7 +19,7 @@ function t = dir( q )
 %   behavior differs from built-in dir and fileattrib, which preserve the
 %   query spelling for literal path components.
 %
-%   See also: dir, fileparts, docmaker.fspath
+%   See also: dir, fileparts
 
 %   Copyright 2024-2026 The MathWorks, Inc.
 
@@ -31,7 +31,8 @@ end
 q = reshape( [strings(1,0), q{:}], [], 1 );
 
 % Look up each path and report missing literals in input order
-dd = arrayfun( @dir, q, "UniformOutput", false );
+dd = arrayfun( @(query) docmaker.dirutils( "dir", query ), q, ...
+    "UniformOutput", false );
 ok = contains( q, "*" ) | ~cellfun( @isempty, dd );
 if any( ~ok )
     error( "docmaker:NotFound", ...
@@ -43,7 +44,6 @@ end
 s = vertcat( dir( "" ), dd{:} ); % combine
 f = fullfile( {s.folder}, {s.name} ); % recompose
 f = string( reshape( f, [], 1 ) ); % normalize
-f = docmaker.fspath( f ); % file system case
 [~, i] = unique( f, "stable" ); % unique
 s = s(i); % select
 f = f(i);
