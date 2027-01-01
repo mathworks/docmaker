@@ -1,4 +1,4 @@
-function t = dir( q )
+function [t, verified] = dir( q )
 %docmaker.dir  List files and folders
 %
 %   t = docmaker.dir(q) lists files and folders matching the absolute or
@@ -7,6 +7,9 @@ function t = dir( q )
 %   and isdir. The file field contains the full path.
 %
 %   t = docmaker.dir(q1,q2,...) combines the results for multiple inputs.
+%
+%   [t, verified] = docmaker.dir(...) returns two logical columns per
+%   row of t. They indicate verified basename and folder spelling.
 %
 %   In a wildcard path, * matches characters within a path component.
 %   Use ** as a path component to search subfolders recursively.
@@ -31,8 +34,13 @@ end
 q = reshape( [strings(1,0), q{:}], [], 1 );
 
 % Look up each path and report missing literals in input order
-dd = arrayfun( @(query) docmaker.dirutils( "dir", query ), q, ...
-    "UniformOutput", false );
+if nargout > 1
+    [dd, proof] = arrayfun( @(x) docmaker.dirutils( "dir", x ), q, ...
+        "UniformOutput", false );
+else
+    dd = arrayfun( @(x) docmaker.dirutils( "dir", x ), q, ...
+        "UniformOutput", false );
+end
 ok = contains( q, "*" ) | ~cellfun( @isempty, dd );
 if any( ~ok )
     error( "docmaker:NotFound", ...
@@ -44,7 +52,17 @@ end
 s = vertcat( dir( "" ), dd{:} ); % combine
 f = fullfile( {s.folder}, {s.name} ); % recompose
 f = string( reshape( f, [], 1 ) ); % normalize
-[~, i] = unique( f, "stable" ); % unique
+if nargout > 1
+    [~, i, group] = unique( f, "stable" );
+    rows = vertcat( false(0,2), proof{:} );
+    verified = false( numel(i), 2 );
+    if ~isempty( i )
+        verified(:,1) = accumarray( group, rows(:,1), [], @any );
+        verified(:,2) = accumarray( group, rows(:,2), [], @any );
+    end
+else
+    [~, i] = unique( f, "stable" );
+end
 s = s(i); % select
 f = f(i);
 

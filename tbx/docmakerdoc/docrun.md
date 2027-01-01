@@ -4,7 +4,7 @@ Run MATLAB code in HTML documents and insert output
 
 ## Syntax
 
-`docrun(html)` runs MATLAB code blocks in the HTML document(s) `html` and inserts the textual and graphical output. Files must have the extension `.html`.
+`docrun(html)` runs MATLAB code blocks in the HTML document(s) `html` and inserts the textual and graphical output. The stored extension of each file must be lowercase `.html`. The function verifies the paths of all matched files before executing code.
 
 Multiple documents may also be specified using `docrun(html1,html2,...)`.
 

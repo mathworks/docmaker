@@ -7,11 +7,13 @@
  * paths = docmaker.dirutils("path", paths) resolves a string array of
  * existing file and folder paths to absolute paths in the same shape.
  * Relative paths start at MATLAB's current folder.
+ * An optional second output has one logical row per entry. Its columns
+ * indicate verified basename and parent spelling, respectively.
  *
  * Both commands preserve paths through links and keep the supplied
  * spelling where lookup cannot recover it. Listings preserve metadata,
  * row order, and duplicates. Resolve each distinct listing folder once
- * and skip name lookups when the final query component contains * or ?.
+ * and skip name lookups when the final query component contains *.
  *
  * On POSIX, scan parent directories for exact spellings and use
  * filesystem identity to resolve unambiguous aliases. Check sibling
@@ -239,8 +241,11 @@ invalid:
 }
 
 /* Recover component spellings along the supplied absolute path. */
-static mxArray *correct_path(char *path)
+static mxArray *correct_path(char *path, Spelling *proof)
 {
+    if (proof != NULL) {
+        *proof = (Spelling){true, true};
+    }
     size_t capacity = strlen(path) + 1;
     char *out = mxMalloc(capacity);
     size_t used = 0;
@@ -262,6 +267,13 @@ static mxArray *correct_path(char *path)
         out[parent_length] = '\0';
         if (component != end && !is_dot(component)) {
             resolve_names(out, &query, 1);
+            if (proof != NULL && !query.exact && query.stored == NULL) {
+                if (separator == '\0') {
+                    proof->name = false;
+                } else {
+                    proof->folder = false;
+                }
+            }
         }
         const char *name = query.stored == NULL ? component : query.stored;
         size_t length = strlen(name);
@@ -277,20 +289,29 @@ static mxArray *correct_path(char *path)
         start = end;
     }
     out[used] = '\0';
-    mxArray *value = strcmp(out, path) == 0 ? NULL : utf8_chars(out);
+    mxArray *value = NULL;
+    if (strcmp(out, path) != 0) {
+        value = utf8_chars(out);
+        if (value == NULL && proof != NULL) {
+            *proof = (Spelling){0};
+        }
+    }
     mxFree(out);
     return value;
 }
 
 /* Scan once for the requested names of this group of siblings. */
 static void correct_names(mxArray *listing, int field, const char *parent,
-    const FolderRow *rows, size_t count)
+    const FolderRow *rows, size_t count, Spelling *proofs)
 {
     NameQuery *queries = mxMalloc(count * sizeof(*queries));
     size_t used = 0;
     for (size_t i = 0; i < count; ++i) {
         char *name = mxArrayToUTF8String(mxGetFieldByNumber(listing, rows[i].row, field));
         if (name == NULL || name[0] == '\0' || is_dot(name)) {
+            if (proofs != NULL) {
+                proofs[rows[i].row].name = name != NULL && is_dot(name);
+            }
             mxFree(name);
             continue;
         }
@@ -299,11 +320,16 @@ static void correct_names(mxArray *listing, int field, const char *parent,
     resolve_names(parent, queries, used);
     for (size_t i = 0; i < used; ++i) {
         NameQuery *query = queries + i;
+        bool verified = query->exact;
         if (query->stored != NULL) {
             mxArray *name = utf8_chars(query->stored);
             if (name != NULL) {
                 dirutils_replace_field(listing, query->row, field, name);
+                verified = true;
             }
+        }
+        if (proofs != NULL) {
+            proofs[query->row].name = verified;
         }
         mxFree(query->stored);
         mxFree(query->input);
@@ -313,15 +339,21 @@ static void correct_names(mxArray *listing, int field, const char *parent,
 
 /* Correct a common folder and, for a literal query, its listed names. */
 void dirutils_correct_group(mxArray *listing, int folder_field, int name_field,
-    const FolderRow *rows, size_t count, PathWorkspace *state)
+    const FolderRow *rows, size_t count, PathWorkspace *state, Spelling *proofs)
 {
     (void)state;
     const mxArray *value = mxGetFieldByNumber(listing, rows->row, folder_field);
     char *path = mxArrayToUTF8String(value);
     if (path != NULL && path[0] == '/') {
-        mxArray *folder = correct_path(path);
+        Spelling folder_proof;
+        mxArray *folder = correct_path(path, proofs == NULL ? NULL : &folder_proof);
+        if (proofs != NULL) {
+            for (size_t i = 0; i < count; ++i) {
+                proofs[rows[i].row].folder = folder_proof.name && folder_proof.folder;
+            }
+        }
         if (name_field >= 0) {
-            correct_names(listing, name_field, path, rows, count);
+            correct_names(listing, name_field, path, rows, count, proofs);
         }
         dirutils_replace_folder(listing, folder_field, rows, count, folder);
     }
@@ -414,7 +446,8 @@ static char *normalize_path(const char *path)
 }
 
 /* Check the path as a literal and keep each link in its supplied route. */
-mxArray *dirutils_resolve_path(const mxArray *value, PathWorkspace *state)
+mxArray *dirutils_resolve_path(const mxArray *value, PathWorkspace *state,
+    Spelling *proof)
 {
     char *path = mxArrayToUTF8String(value);
     if (path == NULL) {
@@ -445,7 +478,7 @@ mxArray *dirutils_resolve_path(const mxArray *value, PathWorkspace *state)
             mxFree(path);
             path = normalized;
         }
-        resolved = correct_path(path);
+        resolved = correct_path(path, proof);
         if (resolved == NULL) {
             resolved = utf8_chars(path);
         }

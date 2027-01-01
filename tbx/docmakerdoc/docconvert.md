@@ -4,7 +4,7 @@ Convert Markdown documents to HTML
 
 ## Syntax
 
-`docconvert(md)` converts the Markdown document(s) `md` to HTML. Files must have the extension `.md`.
+`docconvert(md)` converts the Markdown document(s) `md` to HTML. The stored extension of each source file must be lowercase `.md`. The HTML filename uses the stored Markdown basename and the extension `.html`.
 
 Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 

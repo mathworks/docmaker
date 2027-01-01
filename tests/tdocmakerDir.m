@@ -57,9 +57,10 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             testCase.assumeTrue( isfile( alias ), ...
                 "The test directory must accept alternate case." )
 
-            t = docmaker.dir( alias, md, fullfile( folder, "*.MD" ) );
+            [t, verified] = docmaker.dir( alias, md, fullfile( folder, "*.MD" ) );
 
             testCase.verifyEqual( t.file, md )
+            testCase.verifyEqual( verified, true(1,2) )
             testCase.verifyEqual( t.folder, folder )
             testCase.verifyEqual( t.name, "Guide" )
             testCase.verifyEqual( t.extension, ".MD" )
@@ -114,8 +115,9 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             link = fullfile( links, "Linked" );
             createFolderLink( testCase, link, target )
 
-            t = docmaker.dir( fullfile( link, "*.md" ) );
+            [t, verified] = docmaker.dir( fullfile( link, "*.md" ) );
             testCase.verifyEqual( t.file, fullfile( link, "Guide.md" ) )
+            testCase.verifyEqual( verified, true(1,2) )
             testCase.verifyEqual( docmaker.superfolder( links, t.folder ), links )
             testCase.verifyEqual( docmaker.dirutils( "path", link ), link )
         end % tLinkedFolderKeepsHierarchy

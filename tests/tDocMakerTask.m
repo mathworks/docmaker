@@ -333,18 +333,30 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         end % tWildcardOutputsFollowNewSources
 
-        function tHtmlOutputsMatchMixedCaseMarkdown( testCase )
+        function tHtmlOutputsMatchStoredMarkdownBasename( testCase )
             [root, md] = createNestedDocs( testCase );
 
-            % Include a multi-dot filename with a mixed-case extension
-            extra = fullfile( fileparts( md ), "notes.v1.Md" );
+            extra = fullfile( fileparts( md ), "Notes.v1.md" );
             writeText( extra, "# Notes" + newline );
 
             task = DocMakerTask( [md, extra], "Root", root );
 
             verifyOutputs( testCase, task, root, [md, extra] )
             verifyConvertedOutputs( testCase, task )
-        end % tHtmlOutputsMatchMixedCaseMarkdown
+        end % tHtmlOutputsMatchStoredMarkdownBasename
+
+        function tRejectsStoredMixedCaseMarkdown( testCase )
+            [root, md] = createNestedDocs( testCase );
+            pattern = fullfile( fileparts( md ), "Notes.*" );
+            task = DocMakerTask( md, pattern, "Root", root );
+            extra = fullfile( fileparts( md ), "Notes.MD" );
+            writeText( extra, "# Notes" + newline );
+
+            testCase.verifyError( @() DocMakerTask( extra ), "docmaker:InvalidValue" )
+            testCase.verifyError( @() task.HTMLFiles, "docmaker:InvalidValue" )
+            testCase.verifyError( @() task.buildDoc(), "docmaker:InvalidValue" )
+            testCase.verifyFalse( isfile( fullfile( fileparts( md ), "Guide.html" ) ) )
+        end % tRejectsStoredMixedCaseMarkdown
 
         function tConfiguredInputsAndMetadataArePreserved( testCase )
 

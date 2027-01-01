@@ -48,11 +48,15 @@ static bool check_names(const mxArray *query)
         if (c == '\\') {
             break;
         }
+        if (c == '?') {
+            literal = false;
+            break;
+        }
 #endif
         if (c == '/') {
             break;
         }
-        if (c == '*' || c == '?') {
+        if (c == '*') {
             literal = false;
             break;
         }
@@ -86,7 +90,7 @@ void dirutils_replace_folder(mxArray *listing, int field,
 }
 
 /* Correct one group at a time, retaining the original row order. */
-static void correct_listing(mxArray *listing, const mxArray *query)
+static void correct_listing(mxArray *listing, const mxArray *query, Spelling *proofs)
 {
     int folder_field = mxGetFieldNumber(listing, "folder");
     int name_field = check_names(query) ? mxGetFieldNumber(listing, "name") : -1;
@@ -95,6 +99,9 @@ static void correct_listing(mxArray *listing, const mxArray *query)
     for (mwIndex i = 0; i < count; ++i) {
         const mxArray *folder = mxGetFieldByNumber(listing, i, folder_field);
         rows[i] = (FolderRow){mxGetChars(folder), mxGetNumberOfElements(folder), i};
+        if (proofs != NULL) {
+            proofs[i].name = name_field < 0;
+        }
     }
     qsort(rows, count, sizeof(*rows), compare_folders);
 
@@ -104,11 +111,25 @@ static void correct_listing(mxArray *listing, const mxArray *query)
         while (end < count && compare_folders(rows + start, rows + end) == 0) {
             ++end;
         }
-        dirutils_correct_group(listing, folder_field, name_field, rows + start, end - start, state);
+        dirutils_correct_group(listing, folder_field, name_field, rows + start,
+            end - start, state, proofs);
         start = end;
     }
     dirutils_free_path_workspace(state);
     mxFree(rows);
+}
+
+/* Return one row per entry, with basename and parent spelling in that order. */
+static mxArray *verification_matrix(Spelling *proofs, size_t count)
+{
+    mxArray *result = mxCreateLogicalMatrix(count, 2);
+    mxLogical *values = mxGetLogicals(result);
+    for (size_t i = 0; i < count; ++i) {
+        values[i] = proofs[i].name;
+        values[count + i] = proofs[i].folder;
+    }
+    mxFree(proofs);
+    return result;
 }
 
 /* Forward dir arguments and errors. A single result also serves ans. */
@@ -119,17 +140,21 @@ static void list_directory(int nlhs, mxArray *plhs[], int nrhs, const mxArray *p
     for (int i = 0; i < nrhs; ++i) {
         args[i + 1] = (mxArray *)prhs[i];
     }
-    mxArray *error = mexCallMATLABWithTrap(nlhs > 1 ? nlhs : 1,
-        plhs, nrhs + 1, args, "builtin");
+    mxArray *error = mexCallMATLABWithTrap(1, plhs, nrhs + 1, args, "builtin");
     mxDestroyArray(args[0]);
     mxFree(args);
     if (error != NULL) {
         mexCallMATLAB(0, NULL, 1, &error, "throw");
         return;
     }
-    if (!mxIsEmpty(plhs[0])) {
+    size_t count = mxGetNumberOfElements(plhs[0]);
+    Spelling *proofs = nlhs == 2 && count != 0 ? mxCalloc(count, sizeof(*proofs)) : NULL;
+    if (count != 0) {
         /* An explicit query makes the count odd with name-value pairs. */
-        correct_listing(plhs[0], nrhs % 2 != 0 ? prhs[0] : NULL);
+        correct_listing(plhs[0], nrhs % 2 != 0 ? prhs[0] : NULL, proofs);
+    }
+    if (nlhs == 2) {
+        plhs[1] = verification_matrix(proofs, count);
     }
 }
 
@@ -152,7 +177,7 @@ static void report_missing(const mxArray *input, const mxArray *output, size_t c
 }
 
 /* Resolve concrete paths and retain the MATLAB string array shape. */
-static mxArray *resolve_paths(const mxArray *paths)
+static mxArray *resolve_paths(const mxArray *paths, mxArray **verification)
 {
     if (!mxIsClass(paths, "string")) {
         mexErrMsgIdAndTxt("docmaker:InvalidValue", "Paths must be a string array.");
@@ -164,6 +189,9 @@ static mxArray *resolve_paths(const mxArray *paths)
     }
     if (mxIsEmpty(input)) {
         mxDestroyArray(input);
+        if (verification != NULL) {
+            *verification = verification_matrix(NULL, 0);
+        }
         return mxDuplicateArray(paths);
     }
     size_t count = mxGetNumberOfElements(input);
@@ -182,9 +210,11 @@ static mxArray *resolve_paths(const mxArray *paths)
 
     mxArray *output = mxCreateCellArray(mxGetNumberOfDimensions(input), mxGetDimensions(input));
     PathWorkspace *state = dirutils_create_path_workspace();
+    Spelling *proofs = verification == NULL ? NULL : mxCalloc(count, sizeof(*proofs));
     size_t missing = 0;
     for (size_t i = 0; i < count; ++i) {
-        mxArray *resolved = dirutils_resolve_path(mxGetCell(input, i), state);
+        mxArray *resolved = dirutils_resolve_path(mxGetCell(input, i), state,
+            proofs == NULL ? NULL : proofs + i);
         if (resolved != NULL) {
             mxSetCell(output, i, resolved);
         } else {
@@ -202,6 +232,9 @@ static mxArray *resolve_paths(const mxArray *paths)
         mexErrMsgIdAndTxt("docmaker:OperationFailed", "Cannot convert the resolved paths to strings.");
     }
     mxDestroyArray(output);
+    if (verification != NULL) {
+        *verification = verification_matrix(proofs, count);
+    }
     return result;
 }
 
@@ -231,12 +264,15 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     mxDestroyArray(converted);
 
     if (is_dir) {
+        if (nlhs > 2) {
+            mexErrMsgIdAndTxt("docmaker:InvalidValue", "Use at most two outputs.");
+        }
         list_directory(nlhs, plhs, nrhs - 1, prhs + 1);
     } else if (is_path) {
-        if (nrhs != 2 || nlhs > 1) {
-            mexErrMsgIdAndTxt("docmaker:InvalidValue", "Use one input and one output for the path command.");
+        if (nrhs != 2 || nlhs > 2) {
+            mexErrMsgIdAndTxt("docmaker:InvalidValue", "Use one path input and at most two outputs.");
         }
-        plhs[0] = resolve_paths(prhs[1]);
+        plhs[0] = resolve_paths(prhs[1], nlhs == 2 ? plhs + 1 : NULL);
     } else {
         mexErrMsgIdAndTxt("docmaker:InvalidValue", "Specify the dir or path command.");
     }

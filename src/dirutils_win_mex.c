@@ -7,6 +7,8 @@
  * paths = docmaker.dirutils("path", paths) resolves a string array of
  * existing file and folder paths to absolute paths in the same shape.
  * Relative paths start at MATLAB's current folder.
+ * An optional second output has one logical row per entry. Its columns
+ * indicate verified basename and parent spelling, respectively.
  *
  * Both commands preserve paths through links and keep the supplied
  * spelling where lookup cannot recover it. Listings preserve metadata,
@@ -184,14 +186,14 @@ static size_t stored_prefix(const WCHAR *lookup, size_t length, WCHAR *target,
 
 /* Correct the entries along the supplied route, including link names. */
 static mxArray *correct_path(WCHAR *lookup, size_t length, WCHAR *stored,
-    CorrectedPath *previous, bool require_entry)
+    CorrectedPath *previous, bool require_entry, Spelling *proof)
 {
     size_t root = root_end(lookup, length);
     if (root == 0) {
         return NULL;
     }
     size_t shared = 0;
-    if (previous->length != 0) {
+    if (proof == NULL && previous->length != 0) {
         shared = common_prefix(lookup, length, previous->input, previous->length, 0);
         memcpy(lookup, previous->stored, shared * sizeof(*lookup));
     }
@@ -199,6 +201,9 @@ static mxArray *correct_path(WCHAR *lookup, size_t length, WCHAR *stored,
     size_t start = stored_prefix(lookup, length, stored, root, require_entry ? &opened : NULL);
     if (require_entry && !opened) {
         return NULL;
+    }
+    if (proof != NULL) {
+        *proof = (Spelling){true, true};
     }
     if (start == length) {
         return ordinary_path(lookup, length, root);
@@ -211,6 +216,9 @@ static mxArray *correct_path(WCHAR *lookup, size_t length, WCHAR *stored,
     while (start < length) {
         if (lookup[start] == L'\\') {
             if (used == PATH_CAPACITY - 1) {
+                if (proof != NULL) {
+                    *proof = (Spelling){0};
+                }
                 return ordinary_path(lookup, length, root);
             }
             stored[used++] = lookup[start++];
@@ -229,8 +237,17 @@ static mxArray *correct_path(WCHAR *lookup, size_t length, WCHAR *stored,
             FindClose(search);
             name = found.cFileName;
             name_length = wcslen(name);
+        } else if (proof != NULL) {
+            if (end == length) {
+                proof->name = false;
+            } else {
+                proof->folder = false;
+            }
         }
         if (name_length >= PATH_CAPACITY - used) {
+            if (proof != NULL) {
+                *proof = (Spelling){0};
+            }
             return ordinary_path(lookup, length, root);
         }
         same_width &= name_length == end - start;
@@ -240,7 +257,7 @@ static mxArray *correct_path(WCHAR *lookup, size_t length, WCHAR *stored,
     }
     stored[used] = L'\0';
     /* Equal component widths let input and stored prefixes share offsets. */
-    if (same_width) {
+    if (proof == NULL && same_width) {
         if (previous->input == NULL) {
             previous->input = mxMalloc(PATH_CAPACITY * sizeof(*previous->input));
             previous->stored = mxMalloc(PATH_CAPACITY * sizeof(*previous->stored));
@@ -253,16 +270,18 @@ static mxArray *correct_path(WCHAR *lookup, size_t length, WCHAR *stored,
 }
 
 /* Recover the stored leaf spelling while preserving dot entries. */
-static void correct_name(mxArray *listing, mwIndex row, int field,
+static bool correct_name(mxArray *listing, mwIndex row, int field,
     WCHAR *lookup, size_t folder_length)
 {
     const mxArray *value = mxGetFieldByNumber(listing, row, field);
     const mxChar *name = mxGetChars(value);
     size_t length = mxGetNumberOfElements(value);
     size_t start = folder_length + (lookup[folder_length - 1] != L'\\');
-    if (length == 0 || length >= PATH_CAPACITY - start ||
-            (name[0] == L'.' && (length == 1 || (length == 2 && name[1] == L'.')))) {
-        return;
+    if (length == 0 || length >= PATH_CAPACITY - start) {
+        return false;
+    }
+    if (name[0] == L'.' && (length == 1 || (length == 2 && name[1] == L'.'))) {
+        return true;
     }
     lookup[start - 1] = L'\\';
     memcpy(lookup + start, name, length * sizeof(*lookup));
@@ -271,29 +290,37 @@ static void correct_name(mxArray *listing, mwIndex row, int field,
     HANDLE search = FindFirstFileW(lookup, &found);
     lookup[folder_length] = L'\0';
     if (search == INVALID_HANDLE_VALUE) {
-        return;
+        return false;
     }
     FindClose(search);
     size_t stored = wcslen(found.cFileName);
     if (stored != length || memcmp(name, found.cFileName, length * sizeof(*name)) != 0) {
         dirutils_replace_field(listing, row, field, make_chars(found.cFileName, stored));
     }
+    return true;
 }
 
 /* Correct a common folder and, for a literal query, its listed names. */
 void dirutils_correct_group(mxArray *listing, int folder_field, int name_field,
-    const FolderRow *rows, size_t count, PathWorkspace *state)
+    const FolderRow *rows, size_t count, PathWorkspace *state, Spelling *proofs)
 {
     WCHAR *lookup = lookup_buffer(state);
     size_t length = make_lookup_path(rows, lookup);
     if (length == 0) {
         return;
     }
+    Spelling folder_proof = {0};
     mxArray *folder = correct_path(lookup, length, lookup + PATH_CAPACITY,
-        &state->previous, false);
-    if (name_field >= 0) {
+        &state->previous, false, proofs == NULL ? NULL : &folder_proof);
+    if (name_field >= 0 || proofs != NULL) {
+        bool folder_ok = folder != NULL && folder_proof.name && folder_proof.folder;
         for (size_t i = 0; i < count; ++i) {
-            correct_name(listing, rows[i].row, name_field, lookup, length);
+            mwIndex row = rows[i].row;
+            bool name_ok = name_field < 0 ||
+                correct_name(listing, row, name_field, lookup, length);
+            if (proofs != NULL) {
+                proofs[row] = (Spelling){name_ok, folder_ok};
+            }
         }
     }
     dirutils_replace_folder(listing, folder_field, rows, count, folder);
@@ -306,7 +333,8 @@ PathWorkspace *dirutils_create_path_workspace(void)
 }
 
 /* Make an input absolute using Windows path rules before extended lookup. */
-mxArray *dirutils_resolve_path(const mxArray *value, PathWorkspace *state)
+mxArray *dirutils_resolve_path(const mxArray *value, PathWorkspace *state,
+    Spelling *proof)
 {
     size_t length = mxGetNumberOfElements(value);
     if (length >= PATH_CAPACITY) {
@@ -349,7 +377,8 @@ mxArray *dirutils_resolve_path(const mxArray *value, PathWorkspace *state)
             return NULL;
         }
     }
-    return correct_path(lookup, length, lookup + PATH_CAPACITY, &state->previous, true);
+    return correct_path(lookup, length, lookup + PATH_CAPACITY, &state->previous,
+        true, proof);
 }
 
 /* Release the path buffers and reusable spelling from this call. */

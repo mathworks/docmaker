@@ -3,7 +3,7 @@ function varargout = docconvert( md, options )
 %
 %   docconvert(md) converts the Markdown document(s) md to HTML. Specify md
 %   as one or more strings containing absolute or relative paths, which may
-%   include wildcards.
+%   include wildcards. Each file's stored extension must be .md.
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
@@ -58,10 +58,18 @@ arguments
 end
 
 % Check documents
-tMd = docmaker.dir( md{:} );
-assert( all( lower( tMd.extension ) == ".md" & ~tMd.isdir ), ...
-    "docmaker:InvalidValue", ...
-    "Markdown documents must all be .md files." )
+[tMd, verified] = docmaker.dir( md{:} );
+if any( ~verified(:,1) )
+    error( "docmaker:OperationFailed", ...
+        "Cannot verify stored filename(s):\n    %s", ...
+        strjoin( tMd.file(~verified(:,1)), newline + "    " ) )
+end
+ok = tMd.extension == ".md" & ~tMd.isdir;
+if any( ~ok )
+    error( "docmaker:InvalidValue", ...
+        "Markdown documents must have a stored .md extension:\n    %s", ...
+        strjoin( tMd.file(~ok), newline + "    " ) )
+end
 
 % Handle degenerate case
 if height( tMd ) == 0
@@ -91,6 +99,20 @@ if any( n > 1 )
     error( "docmaker:InvalidValue", ...
         "Conflicting HTML destination(s):\n    %s", ...
         strjoin( ufHtml(n > 1), newline + "    " ) )
+end
+
+% Keep exact destinations in place and replace only case aliases.
+existing = isfile( fHtml ) & ~contains( fHtml, ["*", "?"] );
+clashes = false( size( fHtml ) );
+if any( existing )
+    destinations = fHtml(existing);
+    [stored, verified] = docmaker.dirutils( "path", destinations );
+    if any( ~verified(:,1) )
+        error( "docmaker:OperationFailed", ...
+            "Cannot verify existing HTML filename(s):\n    %s", ...
+            strjoin( destinations(~verified(:,1)), newline + "    " ) )
+    end
+    clashes(existing) = stored ~= destinations;
 end
 
 % Folders
@@ -219,8 +241,8 @@ for ii = 1:height( tMd ) % loop over files
     % Write XML to file
     rRez = relpath( tMd.folder(ii), pRez );
     doc = convert( xml, rRez, fCss, mCss, fJs );
-    if isfile( fHtml(ii) ) && ~contains( fHtml(ii), ["*", "?"] ) % belt and braces
-        delete( fHtml(ii) ) % delete clashing files
+    if clashes(ii) && isfile( fHtml(ii) )
+        delete( fHtml(ii) )
         assert( ~isfile( fHtml(ii) ), "docmaker:OperationFailed", ...
             "Cannot delete existing HTML file ""%s"".", fHtml(ii) )
     end

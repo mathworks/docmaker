@@ -4,7 +4,7 @@ Custom build task for generating documentation
 
 ## Syntax
 
-`plan("doc") = DocMakerTask(md)` adds a documentation generation task named `doc` to the build plan `plan` for the Markdown document(s) `md`.
+`plan("doc") = DocMakerTask(md)` adds a documentation generation task named `doc` to the build plan `plan` for the Markdown document(s) `md`. The stored extension of each Markdown file must be lowercase `.md`.
 
 Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 
