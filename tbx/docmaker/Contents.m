@@ -15,7 +15,6 @@
 % docmaker.dir                  - list files and folders
 % docmaker.encode               - encode image data
 % docmaker.figures              - find all figures
-% docmaker.fspath               - absolute paths, in file system case
 % docmaker.getDefaultFigureSize - get the default figure size
 % docmaker.hasclass             - test whether an XML element has a class
 % docmaker.html2xml             - convert HTML to an XML DOM document
