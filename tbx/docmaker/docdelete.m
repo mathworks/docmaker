@@ -28,7 +28,7 @@ arguments
 end
 
 % Resolve the absolute root
-pRoot = docmaker.dirutils( "path", pRoot );
+pRoot = docmaker.path( pRoot );
 
 % Find HTML files to delete
 tAll = docmaker.dir( fullfile( pRoot, "**", "*" ) );

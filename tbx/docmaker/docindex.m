@@ -18,7 +18,7 @@ arguments
 end
 
 % Resolve the absolute root
-pRoot = docmaker.dirutils( "path", pRoot );
+pRoot = docmaker.path( pRoot );
 
 % Read helptoc.md
 fToc = fullfile( pRoot, "helptoc.md" ); % source

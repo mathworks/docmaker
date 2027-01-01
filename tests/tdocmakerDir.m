@@ -139,6 +139,22 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             testCase.verifyTrue( isfile( fullfile( parent, "Marker.txt" ) ) )
         end % tPosixParentThroughLink
 
+        function tPathWrapperPreservesShape( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            root = string( fixture.Folder );
+            folder = fullfile( root, "Folder" );
+            mkdir( folder )
+            file = fullfile( folder, "Guide.md" );
+            copyfile( which( "docmaker.dir" ), file )
+            entries = [root, folder; file, root];
+
+            [paths, verified] = docmaker.path( entries );
+            testCase.verifyEqual( paths, entries )
+            testCase.verifyEqual( verified, true(4,2) )
+            testCase.verifyEqual( docmaker.path( entries ), entries )
+        end % tPathWrapperPreservesShape
+
         function tTableColumnsFollowListing( testCase )
             fixture = testCase.applyFixture( ...
                 matlab.unittest.fixtures.TemporaryFolderFixture() );

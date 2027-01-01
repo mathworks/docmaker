@@ -81,7 +81,7 @@ end
 
 % Check root
 if isfield( options, "Root" ) % specified
-    pRoot = docmaker.dirutils( "path", options.Root );
+    pRoot = docmaker.path( options.Root );
     assert( docmaker.superfolder( pRoot, tMd.folder ) == pRoot, ...
         "docmaker:InvalidValue", ...
         "Markdown documents must be under folder %s.", pRoot )
@@ -106,7 +106,7 @@ existing = isfile( fHtml ) & ~contains( fHtml, ["*", "?"] );
 clashes = false( size( fHtml ) );
 if any( existing )
     destinations = fHtml(existing);
-    [stored, verified] = docmaker.dirutils( "path", destinations );
+    [stored, verified] = docmaker.path( destinations );
     if any( ~verified(:,1) )
         error( "docmaker:OperationFailed", ...
             "Cannot verify existing HTML filename(s):\n    %s", ...

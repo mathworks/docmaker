@@ -21,6 +21,7 @@
 % docmaker.list2array           - convert a node list to an element array
 % docmaker.md2xml               - convert Markdown to XML
 % docmaker.mustBeTheme          - validate the Theme option
+% docmaker.path                 - resolve existing paths in stored case
 % docmaker.removeemojis         - remove emojis from a string
 % docmaker.replacelinks         - replace links in an XML document
 % docmaker.superfolder          - find a common ancestor folder
