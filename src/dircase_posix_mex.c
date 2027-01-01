@@ -6,7 +6,7 @@
  * returned struct. With no assigned output, the struct goes into ans.
  *
  * Preserve dir's row order, metadata, and duplicate rows. Resolve each
- * distinct folder spelling once, following symbolic links. Skip name
+ * distinct folder spelling once, preserving paths through links. Skip name
  * lookups when the final query component contains * or ?. Keep the
  * supplied spelling wherever a lookup cannot recover it.
  *
@@ -252,49 +252,47 @@ invalid:
     return NULL;
 }
 
-/* Follow links, then recover each component of the resolved folder. */
-static mxArray *correct_folder(const char *folder)
+/* Recover component spellings along the absolute path supplied by dir. */
+static mxArray *correct_folder(char *folder)
 {
-    char *resolved = realpath(folder, NULL);
-    if (resolved == NULL) {
-        return NULL;
-    }
-    size_t capacity = strlen(resolved) + 1;
+    size_t capacity = strlen(folder) + 1;
     char *out = mxMalloc(capacity);
-    out[0] = '/';
-    size_t used = 1;
-    for (char *component = resolved + 1; *component != '\0';) {
-        char *end = strchr(component, '/');
-        if (end != NULL) {
-            *end = '\0';
-        }
-        component[-1] = '\0';
+    size_t used = 0;
+    for (char *start = folder; *start != '\0';) {
+        size_t separators = strspn(start, "/");
+        char *component = start + separators;
+        char *end = component + strcspn(component, "/");
+        char separator = *end;
+        *end = '\0';
+
         NameQuery query = {.input = component};
-        resolve_names(component == resolved + 1 ? "/" : resolved, &query, 1);
-        component[-1] = '/';
-        const char *name = query.stored == NULL ? component : query.stored;
-        size_t length = strlen(name);
-        size_t needed = used + (used > 1) + length + 1;
+        size_t parent_length = used + separators;
+        size_t needed = parent_length + 1;
         if (needed > capacity) {
-            capacity = needed + capacity;
+            capacity += needed;
             out = mxRealloc(out, capacity);
         }
-        if (used > 1) {
-            out[used++] = '/';
+        memcpy(out + used, start, separators);
+        out[parent_length] = '\0';
+        if (component != end && !is_dot(component)) {
+            resolve_names(out, &query, 1);
         }
-        memcpy(out + used, name, length);
-        used += length;
+        const char *name = query.stored == NULL ? component : query.stored;
+        size_t length = strlen(name);
+        needed = parent_length + length + 1;
+        if (needed > capacity) {
+            capacity += needed;
+            out = mxRealloc(out, capacity);
+        }
+        memcpy(out + parent_length, name, length);
+        used = parent_length + length;
         mxFree(query.stored);
-        if (end == NULL) {
-            break;
-        }
-        *end = '/';
-        component = end + 1;
+        *end = separator;
+        start = end;
     }
     out[used] = '\0';
     mxArray *value = strcmp(out, folder) == 0 ? NULL : utf8_chars(out);
     mxFree(out);
-    free(resolved);
     return value;
 }
 

@@ -6,11 +6,11 @@
  * returned struct. With no assigned output, the struct goes into ans.
  *
  * Preserve dir's row order, metadata, and duplicate rows. Resolve each
- * distinct folder spelling once, following symbolic links. Skip name
+ * distinct folder spelling once, preserving paths through links. Skip name
  * lookups when the final query component contains * or ?. Keep the
  * supplied spelling wherever a lookup cannot recover it.
  *
- * On Windows, follow junctions and return ordinary drive or UNC paths.
+ * On Windows, keep junction names in ordinary drive or UNC paths.
  * Drive letters are uppercase. UNC server and share names are lowercase.
  *
  * Build with mex -output dircase src/dircase_win_mex.c.
@@ -36,16 +36,25 @@ typedef struct {
     mwIndex row;
 } FolderRow;
 
-/* Compare UTF-16 length and then raw bytes to group equal spellings. */
+typedef struct {
+    WCHAR *input;
+    WCHAR *stored;
+    size_t length;
+} CorrectedPath;
+
+/* Group equal folders and keep folders with a shared prefix adjacent. */
 static int compare_folders(const void *left, const void *right)
 {
     const FolderRow *a = left;
     const FolderRow *b = right;
-    if (a->length != b->length) {
-        return a->length < b->length ? -1 : 1;
+    size_t length = a->length < b->length ? a->length : b->length;
+    if (length != 0) {
+        int order = memcmp(a->text, b->text, length * sizeof(*a->text));
+        if (order != 0) {
+            return order;
+        }
     }
-    return a->length == 0 ? 0 :
-        memcmp(a->text, b->text, a->length * sizeof(*a->text));
+    return (a->length > b->length) - (a->length < b->length);
 }
 
 /* Make a char row vector from UTF-16 filesystem text. */
@@ -133,23 +142,125 @@ static mxArray *ordinary_folder(const WCHAR *path, size_t length)
     return value;
 }
 
-/* Resolve the opened folder through links, using the supplied path if
- * the target is unavailable. */
-static mxArray *correct_folder(const WCHAR *lookup, size_t length, WCHAR *target)
+/* Find the end of the drive or UNC share in an extended lookup path. */
+static size_t root_end(const WCHAR *path, size_t length)
+{
+    if (length >= 7 && path[5] == L':' && path[6] == L'\\') {
+        return 6;
+    }
+    if (length >= 8 && _wcsnicmp(path + 4, L"UNC\\", 4) == 0) {
+        const WCHAR *server_end = wcschr(path + 8, L'\\');
+        if (server_end != NULL && server_end != path + 8 && server_end[1] != L'\0') {
+            const WCHAR *share_end = wcschr(server_end + 1, L'\\');
+            return share_end == NULL ? length : (size_t)(share_end - path);
+        }
+    }
+    return 0;
+}
+
+/* Find the last complete component shared by two paths. */
+static size_t common_prefix(const WCHAR *path, size_t length,
+    const WCHAR *other, size_t other_length, size_t start)
+{
+    size_t shared = start;
+    size_t i = start;
+    while (i < length && i < other_length && path[i] == other[i]) {
+        if (path[i++] == L'\\') {
+            shared = i;
+        }
+    }
+    if ((i == length && (i == other_length || other[i] == L'\\')) ||
+            (i == other_length && path[i] == L'\\')) {
+        shared = i;
+    }
+    return shared;
+}
+
+/* Confirm the exact spelling of the components shared with the target. */
+static size_t stored_prefix(const WCHAR *lookup, size_t length, WCHAR *target,
+    size_t root)
 {
     HANDLE entry = CreateFileW(lookup, 0,
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
         OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
-    mxArray *value = NULL;
-    if (entry != INVALID_HANDLE_VALUE) {
-        DWORD size = GetFinalPathNameByHandleW(entry, target, PATH_CAPACITY,
-            FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
-        CloseHandle(entry);
-        if (size != 0 && size < PATH_CAPACITY) {
-            value = ordinary_folder(target, size);
-        }
+    if (entry == INVALID_HANDLE_VALUE) {
+        return root;
     }
-    return value != NULL ? value : ordinary_folder(lookup, length);
+    DWORD size = GetFinalPathNameByHandleW(entry, target, PATH_CAPACITY,
+        FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+    CloseHandle(entry);
+    if (size == 0 || size >= PATH_CAPACITY || root_end(target, size) != root ||
+            CompareStringOrdinal(lookup + 4, (int)(root - 4),
+                target + 4, (int)(root - 4), TRUE) != CSTR_EQUAL) {
+        return root;
+    }
+    return common_prefix(lookup, length, target, size, root);
+}
+
+/* Correct the entries along the supplied route, including link names. */
+static mxArray *correct_folder(WCHAR *lookup, size_t length, WCHAR *stored,
+    CorrectedPath *previous)
+{
+    size_t root = root_end(lookup, length);
+    if (root == 0) {
+        return NULL;
+    }
+    size_t shared = 0;
+    if (previous->length != 0) {
+        shared = common_prefix(lookup, length, previous->input, previous->length, 0);
+        memcpy(lookup, previous->stored, shared * sizeof(*lookup));
+    }
+    size_t start = stored_prefix(lookup, length, stored, root);
+    if (start == length) {
+        return ordinary_folder(lookup, length);
+    }
+
+    start = start > shared ? start : shared;
+    memcpy(stored, lookup, start * sizeof(*stored));
+    size_t used = start;
+    bool same_width = true;
+    while (start < length) {
+        if (lookup[start] == L'\\') {
+            if (used == PATH_CAPACITY - 1) {
+                return ordinary_folder(lookup, length);
+            }
+            stored[used++] = lookup[start++];
+            continue;
+        }
+        size_t end = start + wcscspn(lookup + start, L"\\");
+        WCHAR separator = lookup[end];
+        lookup[end] = L'\0';
+        WIN32_FIND_DATAW found;
+        HANDLE search = FindFirstFileW(lookup, &found);
+        lookup[end] = separator;
+
+        const WCHAR *name = lookup + start;
+        size_t name_length = end - start;
+        if (search != INVALID_HANDLE_VALUE) {
+            FindClose(search);
+            name = found.cFileName;
+            name_length = wcslen(name);
+        }
+        if (name_length >= PATH_CAPACITY - used) {
+            return ordinary_folder(lookup, length);
+        }
+        same_width &= name_length == end - start;
+        memcpy(stored + used, name, name_length * sizeof(*stored));
+        used += name_length;
+        start = end;
+    }
+    stored[used] = L'\0';
+    /* Equal component widths let input and stored prefixes share offsets. */
+    if (same_width) {
+        if (previous->input == NULL) {
+            previous->input = mxMalloc(PATH_CAPACITY * sizeof(*previous->input));
+            previous->stored = mxMalloc(PATH_CAPACITY * sizeof(*previous->stored));
+        }
+        memcpy(previous->input + shared, lookup + shared, (length - shared) * sizeof(*lookup));
+        memcpy(previous->stored, stored, length * sizeof(*stored));
+        previous->length = length;
+    }
+    return ordinary_folder(stored, used);
 }
 
 /* Replace an owned struct field, releasing its previous value. */
@@ -233,6 +344,7 @@ static void correct_listing(mxArray *listing, bool check_leaf)
 
     WCHAR *lookup = mxMalloc(PATH_CAPACITY * sizeof(*lookup));
     WCHAR *target = mxMalloc(PATH_CAPACITY * sizeof(*target));
+    CorrectedPath previous = {0};
     for (size_t start = 0; start < count;) {
         size_t end = start + 1;
         while (end < count && compare_folders(rows + start, rows + end) == 0) {
@@ -240,7 +352,7 @@ static void correct_listing(mxArray *listing, bool check_leaf)
         }
         size_t length = make_lookup_path(rows + start, lookup);
         if (length != 0) {
-            mxArray *folder = correct_folder(lookup, length, target);
+            mxArray *folder = correct_folder(lookup, length, target, &previous);
             if (folder != NULL && mxGetNumberOfElements(folder) == rows[start].length &&
                     memcmp(mxGetChars(folder), rows[start].text,
                         rows[start].length * sizeof(mxChar)) == 0) {
@@ -259,6 +371,8 @@ static void correct_listing(mxArray *listing, bool check_leaf)
         }
         start = end;
     }
+    mxFree(previous.stored);
+    mxFree(previous.input);
     mxFree(target);
     mxFree(lookup);
     mxFree(rows);
