@@ -4,7 +4,7 @@ Delete generated artifacts
 
 ## Syntax
 
-`docdelete(r)` deletes generated artifacts in the documentation root folder `r`.
+`docdelete(r)` deletes generated artifacts in the documentation root folder `r`. Relative paths are permitted.
 
 `docdelete(...,"Force",f)` controls which HTML files to delete. With `Force="on"`, all HTML files in `r` and its subfolders are deleted, including orphaned and separately authored files. With `Force="off"`, only HTML files with matching Markdown files are deleted.
 

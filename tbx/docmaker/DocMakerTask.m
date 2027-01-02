@@ -2,14 +2,14 @@ classdef DocMakerTask < matlab.buildtool.Task
     %DocMakerTask  Custom build task for generating documentation
     %
     %   t = DocMakerTask(md) creates a build task for the Markdown
-    %   documents md. Specify md as one or more strings containing absolute
-    %   or relative paths, which may include wildcards.
-    %   Each file's extension must be .md.
+    %   documents md. Wildcards and relative paths are permitted.
+    %   Files must have the extension .md.
     %
     %   Multiple documents can also be specified as
     %   t = DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
     %
-    %   t = DocMakerTask(...,"Root",r) sets the publishing root r.
+    %   t = DocMakerTask(...,"Root",r) sets the root folder for shared
+    %   resources.
     %
     %   t = DocMakerTask(...,"Theme",theme) sets the documentation theme.
     %
@@ -18,8 +18,10 @@ classdef DocMakerTask < matlab.buildtool.Task
     %   t = DocMakerTask(...,"Syntax",sh) controls syntax highlighting.
     %
     %   t = DocMakerTask(...,"Stylesheets",css) includes the stylesheet(s) css.
+    %   Files must have the extension .css.
     %
     %   t = DocMakerTask(...,"Scripts",js) includes the script(s) js.
+    %   Files must have the extension .js.
     %
     %   See docconvert for more details on Root, Theme, MathMode, Syntax,
     %   Stylesheets, and Scripts.

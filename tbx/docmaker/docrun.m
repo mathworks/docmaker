@@ -2,9 +2,9 @@ function varargout = docrun( html, options )
 %docrun  Run MATLAB code in HTML documents and insert output
 %
 %   docrun(html) runs MATLAB code blocks in the HTML document(s) html and
-%   inserts the textual and graphical output. Specify html as one or more
-%   strings containing absolute or relative paths, which may include
-%   wildcards. Each file's extension must be .html.
+%   inserts the textual and graphical output.
+%   Wildcards and relative paths are permitted. Literal paths must exist.
+%   Files must have the extension .html.
 %
 %   Multiple documents can also be specified as docrun(html1,html2,...).
 %

@@ -4,13 +4,11 @@ Custom build task for generating documentation
 
 ## Syntax
 
-`plan("doc") = DocMakerTask(md)` adds a documentation generation task named `doc` to the build plan `plan` for the Markdown document(s) `md`. The stored extension of each Markdown file must be lowercase `.md`.
+`plan("doc") = DocMakerTask(md)` adds a documentation generation task named `doc` to the build plan `plan` for the Markdown document(s) `md`. Wildcards and relative paths are permitted. Files must have the extension `.md`.
 
 Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 
-If a Markdown path's stored spelling cannot be verified, `DocMakerTask` issues `docmaker:UnverifiedPath` and continues using the available spelling.
-
-`DocMakerTask(...,"Root",r)` sets the root folder for shared resources and indexes.
+`DocMakerTask(...,"Root",r)` sets the root folder for shared resources.
 
 `DocMakerTask(...,"Theme",t)` sets the page theme.
 
@@ -18,9 +16,9 @@ If a Markdown path's stored spelling cannot be verified, `DocMakerTask` issues `
 
 `DocMakerTask(...,"Syntax",sh)` controls code syntax highlighting.
 
-`DocMakerTask(...,"Stylesheets",css)` includes custom stylesheets.
+`DocMakerTask(...,"Stylesheets",css)` includes the stylesheet(s) `css`. Files must have the extension `.css`.
 
-`DocMakerTask(...,"Scripts",js)` includes custom scripts.
+`DocMakerTask(...,"Scripts",js)` includes the script(s) `js`. Files must have the extension `.js`.
 
 See [`docconvert`](docconvert.md) for more details of conversion options.
 
@@ -35,7 +33,7 @@ See [`docrun`](docrun.md) for more details of execution options.
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
-| `Root`:arrow_right: | root folder for shared resources and indexes, as an absolute or relative path | string | |
+| `Root`:arrow_right: | root folder for shared resources, as an absolute or relative path | string | |
 | `RootMode` | root selection mode: `auto` or `manual`; default is `auto` | string | |
 | `Theme`:arrow_right: | page theme: `light`, `dark`, or `auto`; default is `auto` | string | |
 | `MathMode`:arrow_right: | math recognition and rendering: `off`, `plain`, or `typeset`; default is `off` | string | |

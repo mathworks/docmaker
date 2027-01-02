@@ -1,16 +1,15 @@
 function varargout = docconvert( md, options )
 %docconvert  Convert Markdown documents to HTML
 %
-%   docconvert(md) converts the Markdown document(s) md to HTML. Specify md
-%   as one or more strings containing absolute or relative paths, which may
-%   include wildcards. Each file's extension must be .md.
+%   docconvert(md) converts the Markdown document(s) md to HTML.
+%   Wildcards and relative paths are permitted. Literal paths must exist.
+%   Files must have the extension .md.
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
-%   docconvert(...,"Root",r) publishes to the root folder r, placing
-%   stylesheets and scripts in the subfolder "resources". The root folder
-%   must be a common ancestor of the Markdown documents. If not specified,
-%   the root folder is the lowest common ancestor.
+%   docconvert(...,"Root",r) sets the root folder for shared resources.
+%   The root must be a common ancestor of the Markdown documents and
+%   defaults to their lowest common ancestor.
 %
 %   docconvert(...,"Theme",t) sets the theme t. Available themes are
 %   "light", "dark", and "auto" (responsive, default).
@@ -26,14 +25,11 @@ function varargout = docconvert( md, options )
 %   (default) highlights fenced code according to its language tag.
 %   "off" displays plain code.
 %
-%   docconvert(...,"Stylesheets",css) includes the stylesheet(s) css.
+%   docconvert(...,"Stylesheets",css) links the stylesheet(s) css in
+%   the HTML head. Files must have the extension .css.
 %
-%   docconvert(...,"Scripts",js) includes the script(s) js. Scripts are
-%   included at the end of the body in the order specified to ensure that
-%   the HTML content is loaded and rendered before the scripts run.
-%
-%   Stylesheet and script paths can include wildcards. Patterns with no
-%   matches contribute no files.
+%   docconvert(...,"Scripts",js) adds the script(s) js at the end of body.
+%   Files must have the extension .js.
 %
 %   [html, res] = docconvert(...) returns the names of the HTML document(s)
 %   html and the resources folder res created.

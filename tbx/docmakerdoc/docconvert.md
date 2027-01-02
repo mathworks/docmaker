@@ -4,11 +4,11 @@ Convert Markdown documents to HTML
 
 ## Syntax
 
-`docconvert(md)` converts the Markdown document(s) `md` to HTML. The stored extension of each source file must be lowercase `.md`. The HTML filename uses the stored Markdown basename and the extension `.html`.
+`docconvert(md)` converts the Markdown document(s) `md` to HTML. Wildcards and relative paths are permitted. Literal paths must exist. Files must have the extension `.md`.
 
 Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
-`docconvert(...,"Root",r)` places shared assets in `r/resources`. Each HTML file is written beside its Markdown source. The root must be a common ancestor of the source folders and defaults to their lowest common ancestor.
+`docconvert(...,"Root",r)` sets the root folder for shared resources. The root must be a common ancestor of the Markdown documents and defaults to their lowest common ancestor.
 
 `docconvert(...,"Theme",t)` sets the theme `t`. `Theme="light"` and `Theme="dark"` select a fixed theme; `Theme="auto"` selects a responsive theme (default). For viewing as part of the MATLAB documentation, especially prior to R2025a, light mode works best. For viewing standalone, responsive mode works well.
 
@@ -16,11 +16,9 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 
 `docconvert(...,"Syntax",sh)` controls code syntax highlighting. See [Syntax highlighting](syntax.md) for syntax, languages, themes, options, and examples.
 
-`docconvert(...,"Stylesheets",css)` includes the stylesheet(s) `css`.
+`docconvert(...,"Stylesheets",css)` links the stylesheet(s) `css` in `<head>`. Files must have the extension `.css`.
 
-`docconvert(...,"Scripts",js)` adds the scripts `js` at the end of `<body>` in the order specified. :test_tube:
-
-Paths can include wildcards. Patterns with no matches contribute no files. An error is raised if a literal path does not exist.
+`docconvert(...,"Scripts",js)` adds the script(s) `js` at the end of `<body>`. Files must have the extension `.js`. :test_tube:
 
 `[html,res] = docconvert(...)` returns the absolute paths to the generated HTML files and the resources folder. If no Markdown files match, `html` is an empty string array and `res` is `""`.
 
@@ -97,8 +95,6 @@ Custom stylesheets load *after* the default stylesheets. The [CSS cascade](https
 Use `Scripts` to postprocess the generated HTML in the browser. Custom scripts run in the order specified, *after* the browser has parsed the page content and run the bundled scripts. This feature is experimental :test_tube: and may be removed in a future version.
 
 ## Warnings and errors
-
-If a Markdown path's stored spelling cannot be verified, `docconvert` issues `docmaker:UnverifiedPath` and continues using the available spelling. An existing HTML destination must have verified spelling before `docconvert` can decide whether to replace it.
 
 An unclosed [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) tagged `matlab` can cause [`docrun`](docrun.md) to execute text not intended as code.
 
