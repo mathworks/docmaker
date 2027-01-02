@@ -4,9 +4,15 @@ Custom build task for generating documentation
 
 ## Syntax
 
-`plan("doc") = DocMakerTask(md)` adds a documentation generation task named `doc` to the build plan `plan` for the Markdown document(s) `md`. Wildcards and relative paths are permitted. Files must have the extension `.md`.
+### Creation
+
+`t = DocMakerTask(md)` creates a build task for the Markdown document(s) `md`. Wildcards and relative paths are permitted. Files must have the extension `.md`.
 
 Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`. `DocMakerTask()` starts with no documents.
+
+`plan("doc") = DocMakerTask(md)` adds the documentation task to the build plan under the name `doc`.
+
+### Options
 
 `DocMakerTask(...,"Root",r)` sets the root folder for shared resources. It must be a common ancestor of the Markdown source folders.
 
@@ -31,6 +37,8 @@ See [`docconvert`](docconvert.md) for more details of conversion options.
 See [`docrun`](docrun.md) for more details of execution options.
 
 `DocMakerTask(...,"Description",d)` sets the task description. This is one of several properties inherited from [`matlab.buildtool.Task`](https://www.mathworks.com/help/matlab/ref/matlab.buildtool.task-class.html).
+
+### Properties
 
 You can set these options as properties after construction.
 

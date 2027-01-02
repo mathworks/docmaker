@@ -7,6 +7,9 @@ classdef DocMakerTask < matlab.buildtool.Task
     %
     %   t = DocMakerTask(md1,md2,...) accepts multiple Markdown inputs.
     %
+    %   plan("doc") = DocMakerTask(md) adds the documentation task to the
+    %   build plan under the name "doc".
+    %
     %   t = DocMakerTask(...,"Root",r) sets the root folder for shared
     %   resources.
     %
@@ -34,15 +37,14 @@ classdef DocMakerTask < matlab.buildtool.Task
     %
     %   t = DocMakerTask(...,"Description",d) sets the task description.
     %
-    %   You can also set these options as properties after construction.
+    %   These options are also available as properties after construction.
     %
-    %   In addition, there are several read-only properties.
+    %   In addition, there are several read-only FileCollection properties:
     %       MarkdownFiles - Markdown source files
     %       HTMLFiles     - HTML documents beside their Markdown sources
     %       Resources     - Shared resources folder resources in Root
     %       XMLFiles      - Index files info.xml and helptoc.xml in Root
     %       SearchIndex   - Search database folder Root/helpsearch-v*
-    %   Each property listed above is a FileCollection.
     %
     %   See also docconvert, docrun, docindex, matlab.buildtool.Task
 
