@@ -10,7 +10,7 @@ plan = buildplan( localfunctions() );
 prj = plan.RootFolder;
 tbx = fullfile( prj, "tbx" );
 api = fullfile( tbx, tbxname() );
-doc = fullfile( tbx, tbxname() + "doc" );
+pDoc = fullfile( tbx, tbxname() + "doc" );
 test = fullfile( prj, "tests" );
 
 % Clean task
@@ -43,9 +43,9 @@ genEmojiMap = fullfile( genDir, "emoji_map.c" );
 mexInputs = [ ...
     mexSourceFiles(mexSourceFiles ~= genEmojiMap)
     dirSourceFiles( sourceDir )
-    filesIn( fullfile( cmarkDir, "src" ), "*.h" )
-    filesIn( fullfile( cmarkDir, "extensions" ), "*.h" )
-    filesIn( sourceDir, "*.h" )
+    filesIn( fullfile( cmarkDir, "src", "*.h" ) )
+    filesIn( fullfile( cmarkDir, "extensions", "*.h" ) )
+    filesIn( fullfile( sourceDir, "*.h" ) )
     fullfile( prj, "buildfile.m" )
     fullfile( cmarkDir, "CMakeLists.txt" )
     fullfile( cmarkDir, "src", "cmark-gfm_version.h.in" )
@@ -64,15 +64,14 @@ plan("test").Description = "Run the toolbox test suite";
 plan("test").Inputs = [api test];
 plan("test").Dependencies = ["check", "mex"];
 
-% Declare documentation inputs and outputs without needing the MEX files.
-mdQuery = fullfile( doc, "**", "*.md" );
-md = dir( mdQuery );
-md = md(~[md.isdir]);
-[~, stems] = fileparts( reshape( string( {md.name} ), [], 1 ) );
-html = fullfile( reshape( string( {md.folder} ), [], 1 ), stems + ".html" );
+% Documentation task
+% Declare outputs without needing the MEX files.
+mdQuery = fullfile( pDoc, "**", "*.md" );
+[p, n] = fileparts( filesIn( mdQuery ) );
+fHtml = fullfile( p, n + ".html" );
 plan("doc").Description = "Build toolbox documentation";
 plan("doc").Inputs = mdQuery;
-plan("doc").Outputs = [html; fullfile( doc, ...
+plan("doc").Outputs = [fHtml; fullfile( pDoc, ...
     ["resources"; "info.xml"; "helptoc.xml"; "helpsearch-v*"] )];
 plan("doc").Dependencies = "mex";
 
@@ -88,15 +87,13 @@ end % buildfile
 
 function n = tbxname()
 %tbxname  Return the toolbox name
-%
-%   n = tbxname() returns the toolbox name as a string.
 
 n = "docmaker";
 
 end % tbxname
 
 function checkTask( c )
-% Identify code and project issues
+%checkTask  Identify code and project issues
 
 p = currentProject();
 
@@ -124,35 +121,38 @@ end
 
 end % checkTask
 
-function mexTask( ~ )
-% Build cmark-gfm and the filesystem utilities
+function mexTask( c )
+%mexTask  Build cmark-gfm and the filesystem utilities
 
-root = fileparts( mfilename( "fullpath" ) );
+root = c.Plan.RootFolder;
 sourceDir = fullfile( root, "src" );
 extDir = fullfile( root, "ext" );
 cmarkDir = fullfile( extDir, "cmark-gfm" );
 gemojiDir = fullfile( extDir, "gemoji" );
 genDir = fullfile( root, "build", "cmark-gfm" );
-mexDir = fullfile( root, "tbx", "docmaker", "+docmaker" );
+mexDir = fullfile( root, "tbx", tbxname(), "+docmaker" );
 
 generateSources( root );
 
-sourceFiles = cmarkSourceFiles( cmarkDir, sourceDir, genDir );
-options = [ ...
-    "-R2018a"
-    "-I" + sourceDir
-    "-I" + genDir
-    "-I" + fullfile( cmarkDir, "src" )
-    "-I" + fullfile( cmarkDir, "extensions" ) ];
-
-mexArgs = [ ...
-    cellstr(options)
-    cellstr(sourceFiles)
-    { "-outdir"; char(mexDir); "-output"; "cmarkmd2html" } ];
+sourceFiles = cellstr( cmarkSourceFiles( cmarkDir, sourceDir, genDir ) );
+mexArgs = { ...
+    "-R2018a", ...
+    "-I" + sourceDir, ...
+    "-I" + genDir, ...
+    "-I" + fullfile( cmarkDir, "src" ), ...
+    "-I" + fullfile( cmarkDir, "extensions" ), ...
+    sourceFiles{:}, ...
+    "-outdir", char(mexDir), ...
+    "-output", "cmarkmd2html" };
 mex( mexArgs{:} );
 
 sourceFiles = cellstr( dirSourceFiles( sourceDir ) );
-mex( "-R2018a", sourceFiles{:}, "-outdir", mexDir, "-output", "dirutils" );
+mexArgs = { ...
+    "-R2018a", ...
+    sourceFiles{:}, ...
+    "-outdir", char(mexDir), ...
+    "-output", "dirutils" };
+mex( mexArgs{:} );
 
 copyfile( fullfile( cmarkDir, "COPYING" ), ...
     fullfile( mexDir, "cmark-gfm.rights" ) );
@@ -162,18 +162,18 @@ copyfile( fullfile( gemojiDir, "LICENSE" ), ...
 end % mexTask
 
 function docTask( c )
-% Convert the toolbox documentation, run its examples, and build the index.
+%docTask  Convert documentation, run examples, and build the index
 
-doc = fullfile( c.Plan.RootFolder, "tbx", tbxname() + "doc" );
-html = docconvert( fullfile( doc, "**", "*.md" ), ...
-    "Root", doc, "Theme", "light", "MathMode", "typeset" );
+pDoc = fullfile( c.Plan.RootFolder, "tbx", tbxname() + "doc" );
+html = docconvert( fullfile( pDoc, "**", "*.md" ), ...
+    "Root", pDoc, "Theme", "light", "MathMode", "typeset" );
 docrun( html, "Theme", "light", "FigureSize", [600, 400] )
-docindex( doc )
+docindex( pDoc )
 
 end % docTask
 
 function packageTask( c )
-% Package toolbox
+%packageTask  Package toolbox
 
 % Load and tweak metadata
 n = tbxname();
@@ -266,19 +266,19 @@ function files = dirSourceFiles( sourceDir )
 %   to compile the dirutils MEX for the current platform.
 
 if ispc
-    platform = "win";
+    platformFile = "dirutils_win_mex.c";
 else
-    platform = "posix";
+    platformFile = "dirutils_posix_mex.c";
 end
 
 files = [ ...
     fullfile( sourceDir, "dirutils_mex.c" )
-    fullfile( sourceDir, "dirutils_" + platform + "_mex.c" ) ];
+    fullfile( sourceDir, platformFile ) ];
 
 end % dirSourceFiles
 
 function generateSources( root )
-%generateSources  Generate cmark-gfm headers and emoji map
+%generateSources  Generate the cmark-gfm version header and emoji map
 %
 %   generateSources(root) creates the cmark-gfm version header and emoji
 %   map under root/build/cmark-gfm.
@@ -360,14 +360,16 @@ write_text( output, headerText );
 
 end % write_cmark_version
 
-function files = filesIn( folder, pattern )
-%filesIn  List folder entries matching a pattern
+function files = filesIn( pattern )
+%filesIn  List files matching a search pattern
 %
-%   files = filesIn(folder,pattern) returns matching paths as a
-%   string array.
+%   files = filesIn(pattern) returns the full paths of matching files
+%   as a column string array.
 
-listing = dir( fullfile( folder, pattern ) );
-files = fullfile( string( {listing.folder} ), string( {listing.name} ) )';
+listing = dir( pattern );
+listing = listing(~[listing.isdir]);
+files = fullfile( string( {listing.folder} ), string( {listing.name} ) );
+files = reshape( files, [], 1 );
 
 end % filesIn
 
