@@ -2,15 +2,18 @@
 
 Custom build task for generating documentation
 
-## Syntax
-
-### Creation
+## Creation
 
 `t = DocMakerTask(md)` creates a build task for the Markdown document(s) `md`. Wildcards and relative paths are permitted. Files must have the extension `.md`.
 
 Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`. `DocMakerTask()` starts with no documents.
 
 `plan("doc") = DocMakerTask(md)` adds the documentation task to the build plan under the name `doc`.
+
+| Name | Description | Type | Required |
+| :-: | --- | :-: | :-: |
+| `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
+| :arrow_right:`t` | documentation build task | `DocMakerTask` | |
 
 ### Options
 
@@ -36,38 +39,38 @@ See [`docconvert`](docconvert.md) for more details of conversion options.
 
 See [`docrun`](docrun.md) for more details of execution options.
 
-`DocMakerTask(...,"Description",d)` sets the task description. This is one of several properties inherited from [`matlab.buildtool.Task`](https://www.mathworks.com/help/matlab/ref/matlab.buildtool.task-class.html).
+You can also set writable properties inherited from [`matlab.buildtool.Task`](https://www.mathworks.com/help/matlab/ref/matlab.buildtool.task-class.html) as constructor options.
 
-### Properties
+## Properties
 
-You can set these options as properties after construction.
+You can set the constructor options as properties after construction.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
-| `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
-| `Root`:arrow_right: | root folder for shared resources, as an absolute or relative path | string | |
-| `Theme`:arrow_right: | page theme: `light`, `dark`, or `auto`; default is `auto` | string | |
-| `MathMode`:arrow_right: | math recognition and rendering: `off`, `plain`, or `typeset`; default is `off` | string | |
-| `Syntax`:arrow_right: | syntax highlighting: `on` or `off`; default is `on` | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
-| `Stylesheets`:arrow_right: | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
-| `Scripts`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) :test_tube: | string(s) | |
-| `Level`:arrow_right: | batching level, from 0 to 7; default is 0 :test_tube: | double | |
-| `FigureSize`:arrow_right: | default figure size `[width height]` in default figure `Units` | double | |
-| `FigureTheme`:arrow_right: | figure theme passed to `docrun` as `Theme`: `none`, `light`, `dark`, or `auto`; default is `none` | string or [theme](https://www.mathworks.com/help/matlab/ref/theme.html) | |
-| `Description`:arrow_right: | task description | string | |
-| `MarkdownFiles` | Markdown document(s) (read-only) | [`FileCollection`][filecollection] | |
-| `HTMLFiles` | HTML document(s), each beside its Markdown source (read-only) | [`FileCollection`][filecollection] | |
-| `Resources` | shared resources folder `resources` in `Root` (read-only) | [`FileCollection`][filecollection] | |
-| `XMLFiles` | index files `info.xml` and `helptoc.xml` in `Root` (read-only) | [`FileCollection`][filecollection] | |
-| `SearchIndex` | search database folder `Root/helpsearch-v*` (read-only) | [`FileCollection`][filecollection] | |
+| `MarkdownFiles` | Markdown document(s) :lock: | [`FileCollection`][filecollection] | |
+| `Root` | root folder for shared resources, as an absolute or relative path | string | |
+| `Theme` | page theme: `light`, `dark`, or `auto`; default is `auto` | string | |
+| `MathMode` | math recognition and rendering: `off`, `plain`, or `typeset`; default is `off` | string | |
+| `Syntax` | syntax highlighting: `on` or `off`; default is `on` | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
+| `Stylesheets` | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
+| `Scripts` | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) :test_tube: | string(s) | |
+| `Level` | batching level, from 0 to 7; default is 0 :test_tube: | double | |
+| `FigureSize` | default figure size `[width height]` in default figure `Units` | double | |
+| `FigureTheme` | figure theme passed to `docrun` as `Theme`: `none`, `light`, `dark`, or `auto`; default is `none` | string or [theme](https://www.mathworks.com/help/matlab/ref/theme.html) | |
+| `HTMLFiles` | HTML document(s), each beside its Markdown source :lock: | [`FileCollection`][filecollection] | |
+| `Resources` | shared resources folder `resources` in `Root` :lock: | [`FileCollection`][filecollection] | |
+| `XMLFiles` | index files `info.xml` and `helptoc.xml` in `Root` :lock: | [`FileCollection`][filecollection] | |
+| `SearchIndex` | search database folder `Root/helpsearch-v*` :lock: | [`FileCollection`][filecollection] | |
+
+Additional properties `Name`, `Description`, `Dependencies`, `Actions`, `Inputs`, `Outputs`, `DisableIncremental`, and `DisableOutputCache` are inherited from [`matlab.buildtool.Task`](https://www.mathworks.com/help/matlab/ref/matlab.buildtool.task-class.html).
 
 [filecollection]: https://www.mathworks.com/help/matlab/ref/matlab.buildtool.io.filecollection-class.html
 
-## Root selection
+### Root selection
 
 Set `RootMode` after construction to control root selection. With `"auto"` (default), `Root` is the lowest common ancestor of the Markdown source folders. Setting `Root` switches `RootMode` to `"manual"`. You can also set `RootMode` to `"manual"` to keep the current root, or set it to `"auto"` to restore automatic selection.
 
-## Incremental builds
+### Incremental builds
 
 MATLAB Build Tool can skip tasks whose inputs and outputs are unchanged since the last successful run.
 

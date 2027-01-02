@@ -2,13 +2,7 @@
 
 Private workspace for assigning variables and evaluating expressions
 
-## Properties
-
-`docmaker.Workspace` has no public properties.
-
-## Methods
-
-### Creation
+## Creation
 
 `w = docmaker.Workspace()` creates a new, empty workspace `w`.
 
@@ -18,7 +12,8 @@ Private workspace for assigning variables and evaluating expressions
 | :-: | --- | :-: | :-: |
 | `n`:arrow_right: | variable name(s) | string(s) | |
 | `v`:arrow_right: | variable value(s) | any | |
-| :arrow_right:`w` | workspace | `docmaker.Workspace` | |
+
+## Methods
 
 ### Assignment
 
