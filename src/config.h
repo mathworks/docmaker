@@ -4,7 +4,7 @@
  * ext/cmark-gfm/src/config.h.in; these definitions encode the feature
  * assumptions and compiler conditionals used by this project.
  *
- * Copyright 2026 The MathWorks, Inc.
+ * Copyright 2026-2027 The MathWorks, Inc.
  */
 
 #ifndef CMARK_CONFIG_H

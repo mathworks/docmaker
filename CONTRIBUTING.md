@@ -42,13 +42,13 @@ mex -setup C
 Run `buildtool` tasks in MATLAB from the repository root.
 
 * `check` checks code issues and project configuration.
-* `mex` generates cmark-gfm version and emoji sources, then builds the MEX file for the current MATLAB platform.
+* `mex` generates cmark-gfm version and emoji sources, then builds the converter and filesystem MEX files for the current MATLAB platform.
 * `test` runs the toolbox unit tests after `check` and `mex`.
 * `doc` generates DocMaker's own documentation and exercises the toolbox.
 * `package` runs `test` and `doc`, then builds the `.mltbx` package.
 * `clean` removes generated build artifacts.
 
-Run `buildtool mex` to build just the converter. The task generates `build/cmark-gfm/cmark-gfm_version.h` and `build/cmark-gfm/emoji_map.c`, then compiles the bundled cmark-gfm sources into `tbx/docmaker/+docmaker/cmarkmd2html.<mexext>`.
+Run `buildtool mex` to build the native binaries. The task generates `build/cmark-gfm/cmark-gfm_version.h` and `build/cmark-gfm/emoji_map.c`, then builds `cmarkmd2html.<mexext>` and `dirutils.<mexext>` in `tbx/docmaker/+docmaker`.
 
 Run `buildtool test` for the local MATLAB checks and unit tests. For a clean rebuild, run these commands in order.
 
@@ -130,6 +130,7 @@ The `file` column holds full paths for both files and folders. Use `tMd.file(~tM
 The parent repository pins the cmark-gfm and gemoji submodule commits. Use this checklist for bundled dependency updates.
 
 * Select an explicit upstream release and review the submodule commits or bundled asset versions.
+* For GitHub Markdown CSS, start with the responsive `github-markdown.css` from the [pinned upstream release](tbx/docmakerdoc/about.md). Keep its shared rules and palette values. Move the light palette to the default `.markdown-body` rule and add the dark palette to `.markdown-body[data-theme="dark"]`. In the dark media query, apply the same dark palette to `.markdown-body[data-theme="auto"]` and Markdown containers without an explicit theme.
 * Review upstream security advisories, especially the [KaTeX advisories](https://github.com/KaTeX/KaTeX/security/advisories), and record the versions and findings.
 * Verify that the KaTeX adapter retains `trust: false`, `maxExpand: 1000`, and `maxSize: 20`.
 * Keep DocMaker integration changes in `src/` and update `ext/cmark-gfm` and `ext/gemoji` by advancing their submodule commits.

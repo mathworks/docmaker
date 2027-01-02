@@ -2,8 +2,7 @@ function varargout = docdelete( pRoot, options )
 %docdelete  Delete generated artifacts
 %
 %   docdelete(r) deletes generated artifacts in the documentation root
-%   folder r. Specify r as a string containing an absolute or
-%   relative path.
+%   folder r. Relative paths are permitted.
 %
 %   * HTML documents corresponding to Markdown documents
 %   * the resources subfolder, "resources"
@@ -20,7 +19,7 @@ function varargout = docdelete( pRoot, options )
 %
 %   See also: docconvert, docrun, docindex
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments
     pRoot (1,1) string {mustBeFolder}
@@ -28,9 +27,7 @@ arguments
 end
 
 % Resolve the absolute root
-[~, aRoot] = fileattrib( pRoot ); %#ok<*FILEATTRIB>
-pRoot = string( aRoot.Name );
-pRoot = docmaker.fspath( pRoot );
+pRoot = docmaker.abspath( pRoot );
 
 % Find HTML files to delete
 tAll = docmaker.dir( fullfile( pRoot, "**", "*" ) );

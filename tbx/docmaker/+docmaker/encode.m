@@ -1,5 +1,5 @@
 function s = encode( fig )
-%docmaker.encode  Encode image data
+%docmaker.encode  Encode a figure as Base64 PNG
 %
 %   s = docmaker.encode(f) encodes the figure f to the string s using Base
 %   64 encoding.
@@ -13,7 +13,7 @@ function s = encode( fig )
 %
 %   See also: docmaker.capture
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments
     fig (1,1) matlab.ui.Figure

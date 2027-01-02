@@ -1,16 +1,15 @@
 function varargout = docconvert( md, options )
 %docconvert  Convert Markdown documents to HTML
 %
-%   docconvert(md) converts the Markdown document(s) md to HTML. Specify md
-%   as one or more strings containing absolute or relative paths, which may
-%   include wildcards.
+%   docconvert(md) converts the Markdown document(s) md to HTML.
+%   Wildcards and relative paths are permitted. Literal paths must exist.
+%   Files must have the extension .md.
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
-%   docconvert(...,"Root",r) publishes to the root folder r, placing
-%   stylesheets and scripts in the subfolder "resources". The root folder
-%   must be a common ancestor of the Markdown documents. If not specified,
-%   the root folder is the lowest common ancestor.
+%   docconvert(...,"Root",r) sets the root folder for shared resources.
+%   The root must be a common ancestor of the Markdown documents and
+%   defaults to their lowest common ancestor.
 %
 %   docconvert(...,"Theme",t) sets the theme t. Available themes are
 %   "light", "dark", and "auto" (responsive, default).
@@ -26,21 +25,18 @@ function varargout = docconvert( md, options )
 %   (default) highlights fenced code according to its language tag.
 %   "off" displays plain code.
 %
-%   docconvert(...,"Stylesheets",css) includes the stylesheet(s) css.
+%   docconvert(...,"Stylesheets",css) links the stylesheet(s) css in
+%   the HTML head. Files must have the extension .css.
 %
-%   docconvert(...,"Scripts",js) includes the script(s) js. Scripts are
-%   included at the end of the body in the order specified to ensure that
-%   the HTML content is loaded and rendered before the scripts run.
-%
-%   Stylesheet and script paths can include wildcards. Patterns with no
-%   matches contribute no files.
+%   docconvert(...,"Scripts",js) adds the script(s) js at the end of body.
+%   Files must have the extension .js.
 %
 %   [html, res] = docconvert(...) returns the names of the HTML document(s)
 %   html and the resources folder res created.
 %
 %   See also: docindex, docrun, docdelete
 
-%   Copyright 2020-2026 The MathWorks, Inc.
+%   Copyright 2020-2027 The MathWorks, Inc.
 
 arguments ( Repeating )
     md (1,:) string
@@ -59,9 +55,17 @@ end
 
 % Check documents
 tMd = docmaker.dir( md{:} );
-assert( all( lower( tMd.extension ) == ".md" & ~tMd.isdir ), ...
-    "docmaker:InvalidValue", ...
-    "Markdown documents must all be .md files." )
+if any( ~tMd.verified )
+    warning( "docmaker:UnverifiedPath", ...
+        "Cannot verify stored path(s):\n    %s", ...
+        strjoin( tMd.file(~tMd.verified), newline + "    " ) )
+end
+ok = tMd.extension == ".md" & ~tMd.isdir;
+if any( ~ok )
+    error( "docmaker:InvalidValue", ...
+        "Markdown document(s) must have extension .md:\n    %s", ...
+        strjoin( tMd.file(~ok), newline + "    " ) )
+end
 
 % Handle degenerate case
 if height( tMd ) == 0
@@ -73,17 +77,15 @@ end
 
 % Check root
 if isfield( options, "Root" ) % specified
-    [~, aRoot] = fileattrib( options.Root );
-    pRoot = string( aRoot.Name );
-    pRoot = docmaker.fspath( pRoot );
+    pRoot = docmaker.abspath( options.Root );
     assert( docmaker.superfolder( pRoot, tMd.folder ) == pRoot, ...
         "docmaker:InvalidValue", ...
-        "Markdown documents must be under folder %s.", pRoot )
+        "Markdown document(s) must be under folder %s.", pRoot )
 else % inferred
     pRoot = docmaker.superfolder( tMd.folder );
     assert( pRoot ~= "", ... % common
         "docmaker:InvalidValue", ...
-        "Markdown documents must be under a common folder." )
+        "Markdown document(s) must be under a common folder." )
 end
 
 % Check for duplicate HTML destinations
@@ -95,33 +97,45 @@ if any( n > 1 )
         strjoin( ufHtml(n > 1), newline + "    " ) )
 end
 
+% Keep existing destinations, replacing only case aliases
+tf = isfile( fHtml ) & ~contains( fHtml, ["*", "?"] );
+[fExisting, ok] = docmaker.abspath( fHtml(tf) );
+if any( ~ok )
+    error( "docmaker:OperationFailed", ...
+        "Cannot verify existing HTML path(s):\n    %s", ...
+        strjoin( fExisting(~ok), newline + "    " ) )
+end
+xHtml = false( size( fHtml ) );
+xHtml(tf) = fExisting ~= fHtml(tf);
+
 % Folders
 pTem = fullfile( fileparts( mfilename( "fullpath" ) ), "resources" );
 pRez = fullfile( pRoot, "resources" );
 
 % Find stylesheets
+nGmdCss = "github-markdown.css";
 switch options.Theme
     case "light"
-        nGmdCss = "github-markdown-light.css";
         nSynCss = "github.min.css";
         mSynCss = "";
     case "dark"
-        nGmdCss = "github-markdown-dark.css";
         nSynCss = "github-dark.min.css";
         mSynCss = "";
     case "auto"
-        nGmdCss = "github-markdown.css";
         nSynCss = ["github.min.css"; "github-dark.min.css"];
         mSynCss = [""; "(prefers-color-scheme: dark)"];
 end
-fBaseCss = fullfile( pTem, [nGmdCss; "matlaby.css"; "copycode.css"] );
+fBaseCss = fullfile( pTem, [nGmdCss; "docmaker.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
 fSynCss = fullfile( pTem, nSynCss );
 if isfield( options, "Stylesheets" )
     tUserCss = docmaker.dir( options.Stylesheets );
-    assert( all( lower( tUserCss.extension ) == ".css" & ~tUserCss.isdir ), ...
-        "docmaker:InvalidValue", ...
-        "Stylesheets must all be .css files." )
+    ok = lower( tUserCss.extension ) == ".css" & ~tUserCss.isdir;
+    if any( ~ok )
+        error( "docmaker:InvalidValue", ...
+            "Stylesheet(s) must have extension .css:\n    %s", ...
+            strjoin( tUserCss.file(~ok), newline + "    " ) )
+    end
     fUserCss = tUserCss.file;
 else
     fUserCss = strings( 0, 1 ); % empty
@@ -133,9 +147,12 @@ fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
 fSynJs = fullfile( pTem, ["highlight.min.js"; "matlab.min.js"; "highlight-render.js"] );
 if isfield( options, "Scripts" )
     tUserJs = docmaker.dir( options.Scripts );
-    assert( all( lower( tUserJs.extension ) == ".js" & ~tUserJs.isdir ), ...
-        "docmaker:InvalidValue", ...
-        "Scripts must all be .js files." )
+    ok = lower( tUserJs.extension ) == ".js" & ~tUserJs.isdir;
+    if any( ~ok )
+        error( "docmaker:InvalidValue", ...
+            "Script(s) must have extension .js:\n    %s", ...
+            strjoin( tUserJs.file(~ok), newline + "    " ) )
+    end
     fUserJs = tUserJs.file;
 else
     fUserJs = strings( 0, 1 ); % empty
@@ -220,9 +237,9 @@ for ii = 1:height( tMd ) % loop over files
 
     % Write XML to file
     rRez = relpath( tMd.folder(ii), pRez );
-    doc = convert( xml, rRez, fCss, mCss, fJs );
-    if isfile( fHtml(ii) ) && ~contains( fHtml(ii), ["*", "?"] ) % belt and braces
-        delete( fHtml(ii) ) % delete clashing files
+    doc = convert( xml, rRez, fCss, mCss, fJs, options.Theme );
+    if xHtml(ii) && isfile( fHtml(ii) )
+        delete( fHtml(ii) )
         assert( ~isfile( fHtml(ii) ), "docmaker:OperationFailed", ...
             "Cannot delete existing HTML file ""%s"".", fHtml(ii) )
     end
@@ -289,13 +306,14 @@ end
 
 end % containsCode
 
-function doc = convert( xml, rRez, fCss, mCss, fJs )
+function doc = convert( xml, rRez, fCss, mCss, fJs, t )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%   doc = convert(xml,res,css,m,js) assembles an HTML document from xml.
+%   doc = convert(xml,res,css,m,js,t) assembles an HTML document from xml.
 %   css and js are source paths to the resources copied to res, the path to
 %   the resources folder relative to the Markdown document. m contains the
 %   CSS media queries, with empty strings for stylesheets without a query.
+%   t selects the page theme.
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )
@@ -349,11 +367,13 @@ end
 % Add body
 body = createElement( doc, "body" );
 body.setAttribute( "class", "markdown-body" )
+body.setAttribute( "data-theme", t )
 appendChild( root, body );
 
 % Add main
 main = createElement( doc, "main" );
 main.setAttribute( "class", "markdown-body" ) % for embedding in <template>
+main.setAttribute( "data-theme", t )
 appendChild( body, main );
 
 % Add converted Markdown

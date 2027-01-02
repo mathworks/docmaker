@@ -1,7 +1,7 @@
 classdef tMathExtension < matlab.unittest.TestCase
     %tMathExtension - Native math recognition and runtime conversion modes
 
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     properties ( TestParameter )
         % Coverage map for #61 (all expectations are explicit):

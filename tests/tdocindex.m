@@ -1,7 +1,7 @@
 classdef tdocindex < tDocMaker
     %tdocindex Tests for docindex.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     methods ( Test )
 

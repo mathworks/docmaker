@@ -1,7 +1,7 @@
 classdef tAutomationExamples < matlab.unittest.TestCase
     %tAutomationExamples Tests for the build automation guide examples.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     methods ( Test )
         function tAlternativeLayout( testCase )
@@ -115,7 +115,7 @@ classdef tAutomationExamples < matlab.unittest.TestCase
             testCase.assertTrue( isempty( missing ), ...
                 "Missing generated artifacts: " + strjoin( missing, ", " ) )
             testCase.verifySubstring( fileread( files(1) ), "answer: 42" )
-            testCase.verifySubstring( fileread( files(1) ), "highlight-output-matlab" )
+            testCase.verifySubstring( fileread( files(1) ), "docmaker-output" )
             search = dir( fullfile( docout, "helpsearch-v*" ) );
             testCase.assertEqual( numel( search ), 1 )
             testCase.verifyTrue( search.isdir )

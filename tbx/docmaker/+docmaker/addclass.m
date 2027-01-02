@@ -3,7 +3,7 @@ function addclass( e, n )
 %
 %   docmaker.addclass(e,c) adds the class c to the element e.
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments
     e (1,1) matlab.io.xml.dom.Element

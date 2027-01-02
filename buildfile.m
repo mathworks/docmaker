@@ -1,7 +1,7 @@
 function plan = buildfile()
 %buildfile  DocMaker buildfile
 
-%  Copyright 2023-2026 The MathWorks, Inc.
+%  Copyright 2023-2027 The MathWorks, Inc.
 
 % Create a plan from task functions
 plan = buildplan( localfunctions() );
@@ -10,7 +10,7 @@ plan = buildplan( localfunctions() );
 prj = plan.RootFolder;
 tbx = fullfile( prj, "tbx" );
 api = fullfile( tbx, tbxname() );
-doc = fullfile( tbx, tbxname() + "doc" );
+pDoc = fullfile( tbx, tbxname() + "doc" );
 test = fullfile( prj, "tests" );
 
 % Clean task
@@ -28,7 +28,7 @@ cmarkDir = fullfile( extDir, "cmark-gfm" );
 gemojiDir = fullfile( extDir, "gemoji" );
 genDir = fullfile( prj, "build", "cmark-gfm" );
 mexDir = fullfile( api, "+docmaker" );
-mexFile = fullfile( mexDir, "cmarkmd2html." + mexext() );
+mexFiles = fullfile( mexDir, ["cmarkmd2html"; "dirutils"] + "." + mexext() );
 rightsInputs = [ ...
     fullfile( cmarkDir, "COPYING" )
     fullfile( gemojiDir, "LICENSE" ) ];
@@ -38,24 +38,22 @@ rightsFiles = [ ...
 genFiles = [ ...
     fullfile( genDir, "cmark-gfm_version.h" )
     fullfile( genDir, "emoji_map.c" ) ];
-mexSourceFiles = cmarkSourceFiles( cmarkDir, sourceDir, genDir );
-genEmojiMap = fullfile( genDir, "emoji_map.c" );
 mexInputs = [ ...
-    mexSourceFiles(mexSourceFiles ~= genEmojiMap)
-    filesIn( fullfile( cmarkDir, "src" ), "*.h" )
-    filesIn( fullfile( cmarkDir, "extensions" ), "*.h" )
-    filesIn( sourceDir, "*.h" )
-    fullfile( prj, "buildfile.m" )
+    cmarkSourceFiles( cmarkDir, sourceDir )
+    filesIn( fullfile( cmarkDir, "src", "*.h" ) )
+    filesIn( fullfile( cmarkDir, "extensions", "*.h" ) )
     fullfile( cmarkDir, "CMakeLists.txt" )
     fullfile( cmarkDir, "src", "cmark-gfm_version.h.in" )
     rightsInputs
     fullfile( gemojiDir, "db", "emoji.json" )
-    fullfile( sourceDir, "emoji_map.c.in" ) ];
+    fullfile( sourceDir, "emoji_map.c.in" )
+    dirSourceFiles( sourceDir )
+    filesIn( fullfile( sourceDir, "*.h" ) )
+    fullfile( prj, "buildfile.m" ) ];
 mexInputs = mexInputs(isfile(mexInputs));
-plan("mex").Description = ...
-    "Generate and build the cmark-gfm MEX";
+plan("mex").Description = "Build the cmark-gfm and filesystem MEX files";
 plan("mex").Inputs = mexInputs;
-plan("mex").Outputs = [genFiles; mexFile; rightsFiles];
+plan("mex").Outputs = [genFiles; mexFiles; rightsFiles];
 
 % Test task
 plan("test") = matlab.buildtool.tasks.TestTask( test, ...
@@ -65,13 +63,16 @@ plan("test").Inputs = [api test];
 plan("test").Dependencies = ["check", "mex"];
 
 % Documentation task
-plan("doc") = DocMakerTask( fullfile( doc, "**", "*.md" ), ...
-    "Theme", "light", ...
-    "MathMode", "typeset", ...
-    "FigureSize", [600, 400], ...
-    "FigureTheme", "light" );
+mdQuery = fullfile( pDoc, "**", "*.md" );
+[p, n] = fileparts( filesIn( mdQuery ) );
+fHtml = fullfile( p, n + ".html" );
 plan("doc").Description = "Build toolbox documentation";
+plan("doc").Inputs = mdQuery;
+plan("doc").Outputs = [fHtml; fullfile( pDoc, ...
+    ["resources"; "info.xml"; "helptoc.xml"; "helpsearch-v*"] )];
 plan("doc").Dependencies = "mex";
+% Cannot use DocMakerTask here because it needs dirutils before the
+% plan can build it.
 
 % Package task
 plan("package").Description = "Package the toolbox as an MLTBX";
@@ -85,17 +86,13 @@ end % buildfile
 
 function n = tbxname()
 %tbxname  Return the toolbox name
-%
-%   n = tbxname() returns the toolbox name as a string.
-%
-%   See also: packageTask, ver
 
 n = "docmaker";
 
 end % tbxname
 
 function checkTask( c )
-% Identify code and project issues
+%checkTask  Identify code and project issues
 
 p = currentProject();
 
@@ -123,31 +120,38 @@ end
 
 end % checkTask
 
-function mexTask( ~ )
-% Build cmark-gfm and its generated emoji lookup table
+function mexTask( c )
+%mexTask  Build cmark-gfm and the filesystem utilities
 
-root = fileparts( mfilename( "fullpath" ) );
+root = c.Plan.RootFolder;
 sourceDir = fullfile( root, "src" );
 extDir = fullfile( root, "ext" );
 cmarkDir = fullfile( extDir, "cmark-gfm" );
 gemojiDir = fullfile( extDir, "gemoji" );
 genDir = fullfile( root, "build", "cmark-gfm" );
-mexDir = fullfile( root, "tbx", "docmaker", "+docmaker" );
+mexDir = fullfile( root, "tbx", tbxname(), "+docmaker" );
 
 generateSources( root );
 
-sourceFiles = cmarkSourceFiles( cmarkDir, sourceDir, genDir );
-options = [ ...
-    "-R2018a"
-    "-I" + sourceDir
-    "-I" + genDir
-    "-I" + fullfile( cmarkDir, "src" )
-    "-I" + fullfile( cmarkDir, "extensions" ) ];
+sourceFiles = cellstr( cmarkSourceFiles( cmarkDir, sourceDir ) );
+mexArgs = { ...
+    "-R2018a", ...
+    "-I" + sourceDir, ...
+    "-I" + genDir, ...
+    "-I" + fullfile( cmarkDir, "src" ), ...
+    "-I" + fullfile( cmarkDir, "extensions" ), ...
+    sourceFiles{:}, ...
+    fullfile( genDir, "emoji_map.c" ), ...
+    "-outdir", char(mexDir), ...
+    "-output", "cmarkmd2html" }; %#ok<*CCAT>
+mex( mexArgs{:} );
 
-mexArgs = [ ...
-    cellstr(options)
-    cellstr(sourceFiles)
-    { "-outdir"; char(mexDir); "-output"; "cmarkmd2html" } ];
+sourceFiles = cellstr( dirSourceFiles( sourceDir ) );
+mexArgs = { ...
+    "-R2018a", ...
+    sourceFiles{:}, ...
+    "-outdir", char(mexDir), ...
+    "-output", "dirutils" };
 mex( mexArgs{:} );
 
 copyfile( fullfile( cmarkDir, "COPYING" ), ...
@@ -157,8 +161,19 @@ copyfile( fullfile( gemojiDir, "LICENSE" ), ...
 
 end % mexTask
 
+function docTask( c )
+%docTask  Convert documentation, run examples, and build the index
+
+pDoc = fullfile( c.Plan.RootFolder, "tbx", tbxname() + "doc" );
+html = docconvert( fullfile( pDoc, "**", "*.md" ), ...
+    "Root", pDoc, "Theme", "light", "MathMode", "typeset" );
+docrun( html, "Theme", "light", "FigureSize", [600, 400] )
+docindex( pDoc )
+
+end % docTask
+
 function packageTask( c )
-% Package toolbox
+%packageTask  Package toolbox
 
 % Load and tweak metadata
 n = tbxname();
@@ -216,14 +231,11 @@ end
 
 end % packageTask
 
-function files = cmarkSourceFiles( cmarkDir, sourceDir, genDir )
-%cmarkSourceFiles  List cmark-gfm files for MEX compilation
+function files = cmarkSourceFiles( cmarkDir, sourceDir )
+%cmarkSourceFiles  List cmark-gfm MEX source files
 %
-%   files = cmarkSourceFiles(cmarkDir,sourceDir,genDir) returns the C
-%   source files used to compile the cmark-gfm MEX, including the
-%   generated emoji map in genDir.
-%
-%   See also: mexTask, generateSources
+%   files = cmarkSourceFiles(cmarkDir,sourceDir) returns the paths of
+%   the C sources supplied by the cmark-gfm submodule and this toolbox.
 
 srcNames = [ ...
     "cmark.c"; "node.c"; "iterator.c"; "blocks.c"; "inlines.c"; ...
@@ -241,20 +253,35 @@ files = [ ...
     fullfile( cmarkDir, "extensions", extensionNames )
     fullfile( sourceDir, "emoji.c" )
     fullfile( sourceDir, "math.c" )
-    fullfile( sourceDir, "cmark-gfm_mex.c" )
-    fullfile( genDir, "emoji_map.c" ) ];
+    fullfile( sourceDir, "cmark-gfm_mex.c" ) ];
 
 end % cmarkSourceFiles
 
+function files = dirSourceFiles( sourceDir )
+%dirSourceFiles  List dirutils files for MEX compilation
+%
+%   files = dirSourceFiles(sourceDir) returns the C source files used
+%   to compile the dirutils MEX for the current platform.
+
+if ispc
+    platformFile = "dirutils_win_mex.c";
+else
+    platformFile = "dirutils_posix_mex.c";
+end
+
+files = [ ...
+    fullfile( sourceDir, "dirutils_mex.c" )
+    fullfile( sourceDir, platformFile ) ];
+
+end % dirSourceFiles
+
 function generateSources( root )
-%generateSources  Generate cmark-gfm headers and emoji map
+%generateSources  Generate the cmark-gfm version header and emoji map
 %
 %   generateSources(root) creates the cmark-gfm version header and emoji
 %   map under root/build/cmark-gfm.
 %
 %   root must contain initialized cmark-gfm and gemoji submodules.
-%
-%   See also: read_cmark_version, write_cmark_version, write_emoji_map
 
 cmarkDir = fullfile( root, "ext", "cmark-gfm" );
 gemojiDir = fullfile( root, "ext", "gemoji" );
@@ -295,8 +322,6 @@ function version = read_cmark_version( file )
 %
 %   version = read_cmark_version(file) reads the major, minor, patch,
 %   and GFM version values from the specified CMakeLists.txt file.
-%
-%   See also: generateSources, write_cmark_version
 
 text = fileread( file );
 names = ["major", "minor", "patch", "gfm"];
@@ -321,8 +346,6 @@ function write_cmark_version( template, version, output )
 %   template and writes the generated header to output.
 %
 %   version is a struct containing fields major, minor, patch, and gfm.
-%
-%   See also: read_cmark_version, write_text
 
 headerText = fileread( template );
 names = ["major", "minor", "patch", "gfm"];
@@ -335,16 +358,16 @@ write_text( output, headerText );
 
 end % write_cmark_version
 
-function files = filesIn( folder, pattern )
-%filesIn  List folder entries matching a pattern
+function files = filesIn( pattern )
+%filesIn  List files matching a search pattern
 %
-%   files = filesIn(folder,pattern) returns matching paths as a
-%   string array.
-%
-%   See also: dir, fullfile
+%   files = filesIn(pattern) returns the full paths of matching files
+%   as a column string array.
 
-listing = dir( fullfile( folder, pattern ) );
-files = fullfile( string( {listing.folder} ), string( {listing.name} ) )';
+listing = dir( pattern );
+listing = listing(~[listing.isdir]);
+files = fullfile( string( {listing.folder} ), string( {listing.name} ) );
+files = reshape( files, [], 1 );
 
 end % filesIn
 
@@ -353,8 +376,6 @@ function write_text( file, text )
 %
 %   write_text(file,text) writes text to the specified file without
 %   adding a newline.
-%
-%   See also: fopen, fclose
 
 fileId = fopen( file, "w" );
 if fileId < 0
@@ -371,8 +392,6 @@ function write_emoji_map( template, jsonFile, output )
 %   write_emoji_map(template,jsonFile,output) reads emoji aliases from
 %   jsonFile, inserts C-escaped entries into template, and writes the
 %   generated source to output.
-%
-%   See also: read_utf8_text, c_string, c_utf8_string, write_text
 
 entries = jsondecode( read_utf8_text( jsonFile ) );
 aliases = strings( 0, 1 );
@@ -415,8 +434,6 @@ function text = read_utf8_text( file )
 %
 %   text = read_utf8_text(file) reads file as bytes and decodes them as
 %   UTF-8.
-%
-%   See also: fread, native2unicode
 
 fileId = fopen( file, "r", "n", "ISO-8859-1" );
 if fileId == -1
@@ -437,8 +454,6 @@ function text = c_string( value )
 %c_string  Escape text for a C string literal
 %
 %   text = c_string(value) escapes backslashes and double quotes.
-%
-%   See also: c_utf8_string, write_emoji_map
 
 text = char( value );
 text = strrep( text, '\', '\\' );
@@ -450,8 +465,6 @@ function text = c_utf8_string( value )
 %c_utf8_string  Encode text as C UTF-8 escape sequences
 %
 %   text = c_utf8_string(value) returns UTF-8 bytes as \xNN escapes.
-%
-%   See also: c_string, write_emoji_map
 
 bytes = unicode2native( char( value ), "UTF-8" );
 text = char( strjoin( compose( "\\x%02X", bytes ), "" ) );

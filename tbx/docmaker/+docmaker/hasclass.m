@@ -4,7 +4,7 @@ function tf = hasclass( e, n )
 %   docmaker.hasclass(e,c) returns true if the element e has the class c,
 %   and false otherwise.
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments
     e (1,1) matlab.io.xml.dom.Element
