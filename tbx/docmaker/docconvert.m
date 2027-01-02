@@ -113,6 +113,7 @@ pTem = fullfile( fileparts( mfilename( "fullpath" ) ), "resources" );
 pRez = fullfile( pRoot, "resources" );
 
 % Find stylesheets
+nGmdCss = "github-markdown.css";
 switch options.Theme
     case "light"
         nSynCss = "github.min.css";
@@ -124,7 +125,7 @@ switch options.Theme
         nSynCss = ["github.min.css"; "github-dark.min.css"];
         mSynCss = [""; "(prefers-color-scheme: dark)"];
 end
-fBaseCss = fullfile( pTem, ["github-markdown.css"; "docmaker.css"; "copycode.css"] );
+fBaseCss = fullfile( pTem, [nGmdCss; "docmaker.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
 fSynCss = fullfile( pTem, nSynCss );
 if isfield( options, "Stylesheets" )
@@ -305,7 +306,7 @@ end
 
 end % containsCode
 
-function doc = convert( xml, rRez, fCss, mCss, fJs, theme )
+function doc = convert( xml, rRez, fCss, mCss, fJs, t )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
 %   doc = convert(xml,res,css,m,js,t) assembles an HTML document from xml.
@@ -366,13 +367,13 @@ end
 % Add body
 body = createElement( doc, "body" );
 body.setAttribute( "class", "markdown-body" )
-body.setAttribute( "data-theme", theme )
+body.setAttribute( "data-theme", t )
 appendChild( root, body );
 
 % Add main
 main = createElement( doc, "main" );
 main.setAttribute( "class", "markdown-body" ) % for embedding in <template>
-main.setAttribute( "data-theme", theme )
+main.setAttribute( "data-theme", t )
 appendChild( body, main );
 
 % Add converted Markdown
