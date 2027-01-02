@@ -141,7 +141,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         end % tNestedRootMatchesGeneratedOutputs
 
-        function tCaseAliasesShareTaskOutputs( testCase )
+        function tCaseAliasesRetainSpellingInDeclaredOutputs( testCase )
             [root, md] = createNestedDocs( testCase );
 
             % Require a filesystem that resolves the alternate spelling
@@ -158,16 +158,18 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             [html, resources] = docconvert( task.MarkdownFiles.absolutePaths(), ...
                 "Root", rootAlias );
 
-            % Check that the output paths use the stored spelling
+            % The declaration uses the input spelling, and conversion uses stored case.
+            storedHtml = fullfile( folder, "guide.html" );
+            declaredHtml = [fullfile( root, "NESTED", "GUIDE.html" ), storedHtml];
             testCase.verifyEqual( auto.Root, folder )
             testCase.verifyEqual( auto.HTMLFiles.paths(), ...
-                fullfile( folder, "guide.html" ) )
+                declaredHtml )
             testCase.verifyEqual( task.Root, root )
             testCase.verifyEqual( task.HTMLFiles.paths(), auto.HTMLFiles.paths() )
-            testCase.verifyEqual( html, task.HTMLFiles.paths() )
+            testCase.verifyEqual( html, storedHtml )
             testCase.verifyEqual( resources, task.Resources.paths() )
             testCase.verifyTrue( isfile( html ) )
-        end % tCaseAliasesShareTaskOutputs
+        end % tCaseAliasesRetainSpellingInDeclaredOutputs
 
         function tDefaultRootUsesNestedSourceFolder( testCase )
 
@@ -326,10 +328,11 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             verifyOutputs( testCase, task, root, extra )
             testCase.verifyFalse( isfile( task.HTMLFiles.paths() ) )
 
-            % The explicit file and matching glob share one HTML output
+            % The explicit file and matching glob each declare the output
             overlapping = DocMakerTask( extra, pattern, "Root", root );
+            html = task.HTMLFiles.paths();
             testCase.verifyEqual( overlapping.HTMLFiles.paths(), ...
-                task.HTMLFiles.paths() )
+                [html, html] )
 
         end % tWildcardOutputsFollowNewSources
 
@@ -352,10 +355,11 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             extra = fullfile( fileparts( md ), "Notes.MD" );
             writeText( extra, "# Notes" + newline );
 
+            html = fullfile( fileparts( md ), ["guide.html", "Notes.html"] );
             testCase.verifyError( @() DocMakerTask( extra ), "docmaker:InvalidValue" )
-            testCase.verifyError( @() task.HTMLFiles, "docmaker:InvalidValue" )
+            testCase.verifyEqual( task.HTMLFiles.paths(), html )
             testCase.verifyError( @() task.buildDoc(), "docmaker:InvalidValue" )
-            testCase.verifyFalse( isfile( fullfile( fileparts( md ), "Guide.html" ) ) )
+            testCase.verifyFalse( any( isfile( html ) ) )
         end % tRejectsStoredMixedCaseMarkdown
 
         function tWarnsOnUnverifiableMarkdownAndAcceptsTask( testCase )
@@ -370,8 +374,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
             task = testCase.verifyWarning( @() DocMakerTask( md ), ...
                 "docmaker:UnverifiedPath" );
-            files = testCase.verifyWarning( @() task.HTMLFiles, ...
-                "docmaker:UnverifiedPath" );
+            files = testCase.verifyWarningFree( @() task.HTMLFiles );
 
             testCase.verifyEqual( task.MarkdownFiles.absolutePaths(), md )
             testCase.verifyEqual( files.absolutePaths(), ...

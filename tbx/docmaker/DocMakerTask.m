@@ -135,7 +135,17 @@ classdef DocMakerTask < matlab.buildtool.Task
 
             % Check inputs
             tMd = docmaker.dir( md );
-            obj.checkMarkdown( tMd.file, tMd.extension, tMd.ok );
+            if any( ~tMd.ok )
+                warning( "docmaker:UnverifiedPath", ...
+                    "Cannot verify stored path(s):\n    %s", ...
+                    strjoin( tMd.file(~tMd.ok), newline + "    " ) )
+            end
+            ok = tMd.extension == ".md" & isfile( tMd.file );
+            if any( ~ok )
+                throwAsCaller( MException( "docmaker:InvalidValue", ...
+                    "Markdown document(s) must have extension .md:\n    %s", ...
+                    strjoin( tMd.file(~ok), newline + "    " ) ) )
+            end
 
             % Check for a common ancestor
             if height( tMd ) > 0 && docmaker.superfolder( tMd.folder ) == ""
@@ -229,15 +239,9 @@ classdef DocMakerTask < matlab.buildtool.Task
 
         function files = get.HTMLFiles( obj )
 
-            % Find Markdown files
             md = obj.MarkdownFiles.absolutePaths();
-            [md, ok] = docmaker.abspath( md(:) );
-            [p, n, e] = fileparts( md );
-            obj.checkMarkdown( md, e, ok );
-
-            % Return corresponding HTML files
+            [p, n] = fileparts( md );
             html = fullfile( p, n + ".html" );
-            html = unique( html, "stable" );
             files = matlab.buildtool.io.FileCollection.fromPaths( html );
 
         end % get.HTMLFiles
@@ -289,25 +293,6 @@ classdef DocMakerTask < matlab.buildtool.Task
             end
 
         end % get.TocFile
-
-    end % methods
-
-    methods ( Access = private, Static )
-
-        function checkMarkdown( md, extension, ok )
-            % Validate the complete collection before declaring outputs.
-            if any( ~ok )
-                warning( "docmaker:UnverifiedPath", ...
-                    "Cannot verify stored path(s):\n    %s", ...
-                    strjoin( md(~ok), newline + "    " ) )
-            end
-            valid = extension == ".md" & isfile( md );
-            if any( ~valid )
-                throwAsCaller( MException( "docmaker:InvalidValue", ...
-                    "Markdown document(s) must have extension .md:\n    %s", ...
-                    strjoin( md(~valid), newline + "    " ) ) )
-            end
-        end % checkMarkdown
 
     end % methods
 
