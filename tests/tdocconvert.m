@@ -300,6 +300,27 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
         end % tRejectsMixedCaseMarkdownBeforeWriting
 
+        function tWarnsOnUnverifiableFolderAndConverts( testCase )
+            testCase.assumeTrue( isunix(), "The test uses POSIX folder permissions." )
+            parent = fullfile( testCase.Folder, "Restricted" );
+            child = fullfile( parent, "Child" );
+            mkdir( child )
+            md = fullfile( child, "Guide.md" );
+            testCase.writeLines( "Guide page", md )
+            parentArg = "'" + replace( parent, "'", "'\''" ) + "'";
+            testCase.addTeardown( @() testCase.verifyEqual( ...
+                system( "chmod u+r " + parentArg ), 0 ) );
+            testCase.assertEqual( system( "chmod a-r " + parentArg ), 0 )
+            testCase.assumeNotEqual( system( "ls " + parentArg + " 2>/dev/null" ), ...
+                0, "The test requires an unlistable parent." )
+
+            html = testCase.verifyWarning( ...
+                @() docconvert( md, Root=testCase.Folder ), "docmaker:UnverifiedPath" );
+
+            testCase.verifyEqual( html, fullfile( child, "Guide.html" ) )
+            testCase.verifySubstring( fileread( html ), "Guide page" )
+        end % tWarnsOnUnverifiableFolderAndConverts
+
         function tChecksStoredMarkdownExtensionForAliases( testCase )
             md = fullfile( testCase.Folder, ["Guide.md", "Wrong.MD"] );
             testCase.writeLines( "Guide page", md(1) )

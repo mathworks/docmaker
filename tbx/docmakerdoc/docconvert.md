@@ -98,6 +98,8 @@ Use `Scripts` to postprocess the generated HTML in the browser. Custom scripts r
 
 ## Warnings and errors
 
+If a Markdown path's stored spelling cannot be verified, `docconvert` issues `docmaker:UnverifiedPath` and continues using the available spelling. An existing HTML destination must have verified spelling before `docconvert` can decide whether to replace it.
+
 An unclosed [fenced code block](https://spec.commonmark.org/0.31.2/#fenced-code-blocks) tagged `matlab` can cause [`docrun`](docrun.md) to execute text not intended as code.
 
 By default, DocMaker *warns* on unclosed code fences, with identifier `docmaker:UnclosedCodeFence`. This warning applies to all fences, whether tagged or not. To *suppress* the warning, use `warning("off","docmaker:UnclosedCodeFence")`. To turn it into an *error*, use `warning("error","docmaker:UnclosedCodeFence")`.

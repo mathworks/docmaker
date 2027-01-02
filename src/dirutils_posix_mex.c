@@ -7,8 +7,8 @@
  * paths = docmaker.dirutils("path", paths) resolves a string array of
  * existing file and folder paths to absolute paths in the same shape.
  * Relative paths start at MATLAB's current folder.
- * An optional second output has one logical row per entry. Its columns
- * indicate verified basename and parent spelling, respectively.
+ * The optional second output, verified, has one logical row per entry.
+ * Its columns indicate verified basename and parent spelling, respectively.
  *
  * Both commands preserve paths through links and keep the supplied
  * spelling where lookup cannot recover it. Listings preserve metadata,

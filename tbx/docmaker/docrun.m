@@ -8,6 +8,9 @@ function varargout = docrun( html, options )
 %
 %   Multiple documents can also be specified as docrun(html1,html2,...).
 %
+%   If the stored spelling of an HTML path cannot be verified, docrun
+%   issues the warning docmaker:UnverifiedPath and continues.
+%
 %   Textual output is text written to the command window. Graphical output
 %   is new figures or changes to existing figures.
 %
@@ -53,11 +56,10 @@ end
 
 % Check documents
 tHtml = docmaker.dir( html{:} );
-verified = tHtml.verified;
-if any( ~verified )
-    error( "docmaker:OperationFailed", ...
+if any( ~tHtml.ok )
+    warning( "docmaker:UnverifiedPath", ...
         "Cannot verify stored path(s):\n    %s", ...
-        strjoin( tHtml.file(~verified), newline + "    " ) )
+        strjoin( tHtml.file(~tHtml.ok), newline + "    " ) )
 end
 ok = tHtml.extension == ".html" & ~tHtml.isdir;
 if any( ~ok )

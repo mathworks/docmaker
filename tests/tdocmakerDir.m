@@ -14,6 +14,9 @@ classdef tdocmakerDir < matlab.unittest.TestCase
                 "docmaker:NotFound" )
             testCase.verifyError( @() docmaker.dir( existing, absent ), ...
                 "docmaker:NotFound" )
+            testCase.verifyError( ...
+                @() docmaker.dir( existing, absent, OutputType="struct" ), ...
+                "docmaker:NotFound" )
         end % tMissingLiteralWithValidPath
 
         function tRejectsMissingStringBeforeLookup( testCase )
@@ -60,10 +63,13 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             t = docmaker.dir( alias, md, fullfile( folder, "*.MD" ) );
 
             testCase.verifyEqual( t.file, md )
-            testCase.verifyEqual( t.verified, true )
+            testCase.verifyEqual( t.ok, true )
             testCase.verifyEqual( t.folder, folder )
             testCase.verifyEqual( t.name, "Guide" )
             testCase.verifyEqual( t.extension, ".MD" )
+
+            s = docmaker.dir( alias, md, OutputType="struct" );
+            testCase.verifyEqual( s, dir( md ) )
         end % tDeduplicatesAliasesUsingStoredCase
 
         function tParentWildcardResolvesLiteralName( testCase )
@@ -117,7 +123,7 @@ classdef tdocmakerDir < matlab.unittest.TestCase
 
             t = docmaker.dir( fullfile( link, "*.md" ) );
             testCase.verifyEqual( t.file, fullfile( link, "Guide.md" ) )
-            testCase.verifyEqual( t.verified, true )
+            testCase.verifyEqual( t.ok, true )
             testCase.verifyEqual( docmaker.superfolder( links, t.folder ), links )
             testCase.verifyEqual( docmaker.dirutils( "path", link ), link )
         end % tLinkedFolderKeepsHierarchy
@@ -149,9 +155,9 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             copyfile( which( "docmaker.dir" ), file )
             entries = [root, folder; file, root];
 
-            [paths, verified] = docmaker.abspath( entries );
+            [paths, ok] = docmaker.abspath( entries );
             testCase.verifyEqual( paths, entries )
-            testCase.verifyEqual( verified, true(4,1) )
+            testCase.verifyEqual( ok, true(4,1) )
             testCase.verifyEqual( docmaker.abspath( entries ), entries )
         end % tAbspathPreservesShape
 
@@ -174,11 +180,15 @@ classdef tdocmakerDir < matlab.unittest.TestCase
                 ["z.archive"; "a"; "README"], [".md"; ".md"; ""], ...
                 string( {s.date}.' ), [s.bytes].', [false; true; false], ...
                 true(3,1), 'VariableNames', ["file", "folder", "name", ...
-                "extension", "date", "bytes", "isdir", "verified"] );
+                "extension", "date", "bytes", "isdir", "ok"] );
 
             tActual = docmaker.dir( [first, query], third );
 
             testCase.verifyEqual( tActual, tExpected )
+            testCase.verifyEqual( ...
+                docmaker.dir( [first, query], third, OutputType="table" ), tActual )
+            testCase.verifyEqual( ...
+                docmaker.dir( [first, query], third, OutputType="struct" ), s )
         end % tTableColumnsFollowListing
 
         function tEmptyResults( testCase )
@@ -189,12 +199,37 @@ classdef tdocmakerDir < matlab.unittest.TestCase
                 ["string", "string", "string", "string", ...
                 "string", "double", "logical", "logical"], 'VariableNames', ...
                 ["file", "folder", "name", "extension", "date", "bytes", ...
-                "isdir", "verified"] );
+                "isdir", "ok"] );
 
             testCase.verifyEqual( docmaker.dir(), tExpected )
             testCase.verifyEqual( docmaker.dir( strings( 1, 0 ) ), tExpected )
             testCase.verifyEqual( docmaker.dir( query ), tExpected )
+            testCase.verifyEqual( docmaker.dir( OutputType="struct" ), dir( query ) )
+            testCase.verifyEqual( ...
+                docmaker.dir( query, OutputType="struct" ), dir( query ) )
         end % tEmptyResults
+
+        function tRejectsInvalidOutputType( testCase )
+            testCase.verifyError( @() docmaker.dir( OutputType="cell" ), ...
+                "MATLAB:validators:mustBeMember" )
+        end % tRejectsInvalidOutputType
+
+        function tOptionNameAsQuery( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            testCase.applyFixture( ...
+                matlab.unittest.fixtures.CurrentFolderFixture( fixture.Folder ) );
+            copyfile( which( "docmaker.dir" ), "OutputType" )
+            copyfile( which( "docmaker.dir" ), "struct" )
+
+            t = docmaker.dir( "OutputType" );
+            both = docmaker.dir( ["OutputType", "struct"] );
+            s = docmaker.dir( "./OutputType", OutputType="struct" );
+
+            testCase.verifyEqual( t.name, "OutputType" )
+            testCase.verifyEqual( both.name, ["OutputType"; "struct"] )
+            testCase.verifyEqual( s, dir( "OutputType" ) )
+        end % tOptionNameAsQuery
     end % methods
 
 end % classdef

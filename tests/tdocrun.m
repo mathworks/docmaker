@@ -139,31 +139,31 @@ classdef tdocrun < tDocMaker
             testCase.verifySubstring( fileread( html ), 'class="docmaker-output"' )
         end % tChecksStoredHtmlExtensionForAliases
 
-        function tRejectsUnverifiableFolderBeforeExecuting( testCase )
+        function tWarnsOnUnverifiableFolderAndExecutes( testCase )
             testCase.assumeTrue( isunix(), "The test uses POSIX folder permissions." )
             parent = fullfile( testCase.Folder, "Restricted" );
             child = fullfile( parent, "Child" );
             mkdir( child )
-            wrong = testCase.writeHtml( fullfile( "Restricted", "Child", "Hidden.html" ), ...
+            html = testCase.writeHtml( fullfile( "Restricted", "Child", "Hidden.html" ), ...
                 testCase.Source );
-            [html, marker] = writeHtmlWithMarker( testCase );
             parentArg = "'" + replace( parent, "'", "'\''" ) + "'";
             testCase.addTeardown( @() testCase.verifyEqual( ...
                 system( "chmod u+r " + parentArg ), 0 ) );
             testCase.assertEqual( system( "chmod a-r " + parentArg ), 0 )
             testCase.assumeNotEqual( system( "ls " + parentArg + " 2>/dev/null" ), ...
                 0, "The test requires an unlistable parent." )
-            testCase.assertTrue( isfile( wrong ) )
+            testCase.assertTrue( isfile( html ) )
             pattern = fullfile( child, "*.html" );
             matched = docmaker.dir( pattern );
-            testCase.verifyEqual( matched.file, wrong )
-            testCase.verifyEqual( matched.verified, false )
-            original = fileread( html );
+            testCase.verifyEqual( matched.file, html )
+            testCase.verifyFalse( matched.ok )
 
-            testCase.verifyError( @() docrun( html, pattern ), "docmaker:OperationFailed" )
-            testCase.verifyEqual( fileread( html ), original )
-            testCase.verifyFalse( isfile( marker ) )
-        end % tRejectsUnverifiableFolderBeforeExecuting
+            output = testCase.verifyWarning( @() docrun( pattern ), ...
+                "docmaker:UnverifiedPath" );
+
+            testCase.verifyEqual( output, html )
+            testCase.verifySubstring( fileread( html ), 'class="docmaker-output"' )
+        end % tWarnsOnUnverifiableFolderAndExecutes
 
         function tGroupsTextAndFiguresOnRerun( testCase )
             source = join( ["a = 42;", "disp(a)", ...

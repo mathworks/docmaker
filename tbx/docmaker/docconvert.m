@@ -7,6 +7,9 @@ function varargout = docconvert( md, options )
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
 %
+%   If the stored spelling of a Markdown path cannot be verified,
+%   docconvert issues the warning docmaker:UnverifiedPath and continues.
+%
 %   docconvert(...,"Root",r) publishes to the root folder r, placing
 %   stylesheets and scripts in the subfolder "resources". The root folder
 %   must be a common ancestor of the Markdown documents. If not specified,
@@ -59,11 +62,10 @@ end
 
 % Check documents
 tMd = docmaker.dir( md{:} );
-verified = tMd.verified;
-if any( ~verified )
-    error( "docmaker:OperationFailed", ...
+if any( ~tMd.ok )
+    warning( "docmaker:UnverifiedPath", ...
         "Cannot verify stored path(s):\n    %s", ...
-        strjoin( tMd.file(~verified), newline + "    " ) )
+        strjoin( tMd.file(~tMd.ok), newline + "    " ) )
 end
 ok = tMd.extension == ".md" & ~tMd.isdir;
 if any( ~ok )
@@ -107,11 +109,11 @@ existing = isfile( fHtml ) & ~contains( fHtml, ["*", "?"] );
 clashes = false( size( fHtml ) );
 if any( existing )
     destinations = fHtml(existing);
-    [stored, verified] = docmaker.abspath( destinations );
-    if any( ~verified )
+    [stored, ok] = docmaker.abspath( destinations );
+    if any( ~ok )
         error( "docmaker:OperationFailed", ...
             "Cannot verify existing HTML path(s):\n    %s", ...
-            strjoin( destinations(~verified), newline + "    " ) )
+            strjoin( destinations(~ok), newline + "    " ) )
     end
     clashes(existing) = stored ~= destinations;
 end

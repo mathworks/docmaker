@@ -358,6 +358,26 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyFalse( isfile( fullfile( fileparts( md ), "Guide.html" ) ) )
         end % tRejectsStoredMixedCaseMarkdown
 
+        function tWarnsOnUnverifiableMarkdownAndAcceptsTask( testCase )
+            testCase.assumeTrue( isunix(), "The test uses POSIX folder permissions." )
+            [root, md] = createNestedDocs( testCase );
+            rootArg = "'" + replace( root, "'", "'\''" ) + "'";
+            testCase.addTeardown( @() testCase.verifyEqual( ...
+                system( "chmod u+r " + rootArg ), 0 ) );
+            testCase.assertEqual( system( "chmod a-r " + rootArg ), 0 )
+            testCase.assumeNotEqual( system( "ls " + rootArg + " 2>/dev/null" ), ...
+                0, "The test requires an unlistable parent." )
+
+            task = testCase.verifyWarning( @() DocMakerTask( md ), ...
+                "docmaker:UnverifiedPath" );
+            files = testCase.verifyWarning( @() task.HTMLFiles, ...
+                "docmaker:UnverifiedPath" );
+
+            testCase.verifyEqual( task.MarkdownFiles.absolutePaths(), md )
+            testCase.verifyEqual( files.absolutePaths(), ...
+                fullfile( fileparts( md ), "guide.html" ) )
+        end % tWarnsOnUnverifiableMarkdownAndAcceptsTask
+
         function tConfiguredInputsAndMetadataArePreserved( testCase )
 
             [root, md] = createNestedDocs( testCase );

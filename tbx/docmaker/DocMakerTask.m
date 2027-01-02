@@ -9,6 +9,9 @@ classdef DocMakerTask < matlab.buildtool.Task
     %   Multiple documents can also be specified as
     %   t = DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
     %
+    %   If the stored spelling of a Markdown path cannot be verified,
+    %   DocMakerTask issues the warning docmaker:UnverifiedPath and continues.
+    %
     %   t = DocMakerTask(...,"Root",r) sets the publishing root r.
     %
     %   t = DocMakerTask(...,"Theme",theme) sets the documentation theme.
@@ -123,7 +126,7 @@ classdef DocMakerTask < matlab.buildtool.Task
 
             % Check inputs
             tMd = docmaker.dir( md );
-            obj.checkMarkdown( tMd.file, tMd.extension, tMd.verified );
+            obj.checkMarkdown( tMd.file, tMd.extension, tMd.ok );
 
             % Check for a common ancestor
             if height( tMd ) > 0 && docmaker.superfolder( tMd.folder ) == ""
@@ -219,9 +222,9 @@ classdef DocMakerTask < matlab.buildtool.Task
 
             % Find Markdown files
             md = obj.MarkdownFiles.absolutePaths();
-            [md, verified] = docmaker.abspath( md(:) );
+            [md, ok] = docmaker.abspath( md(:) );
             [p, n, e] = fileparts( md );
-            obj.checkMarkdown( md, e, verified );
+            obj.checkMarkdown( md, e, ok );
 
             % Return corresponding HTML files
             html = fullfile( p, n + ".html" );
@@ -282,18 +285,18 @@ classdef DocMakerTask < matlab.buildtool.Task
 
     methods ( Access = private, Static )
 
-        function checkMarkdown( md, extension, verified )
+        function checkMarkdown( md, extension, ok )
             % Validate the complete collection before declaring outputs.
-            if any( ~verified )
-                throwAsCaller( MException( "docmaker:OperationFailed", ...
-                    "Cannot verify stored path(s):\n    %s", ...
-                    strjoin( md(~verified), newline + "    " ) ) )
-            end
-            ok = extension == ".md" & isfile( md );
             if any( ~ok )
+                warning( "docmaker:UnverifiedPath", ...
+                    "Cannot verify stored path(s):\n    %s", ...
+                    strjoin( md(~ok), newline + "    " ) )
+            end
+            valid = extension == ".md" & isfile( md );
+            if any( ~valid )
                 throwAsCaller( MException( "docmaker:InvalidValue", ...
                     "Markdown documents must have a stored .md extension:\n    %s", ...
-                    strjoin( md(~ok), newline + "    " ) ) )
+                    strjoin( md(~valid), newline + "    " ) ) )
             end
         end % checkMarkdown
 

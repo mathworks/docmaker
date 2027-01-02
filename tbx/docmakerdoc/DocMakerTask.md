@@ -8,6 +8,8 @@ Custom build task for generating documentation
 
 Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 
+If a Markdown path's stored spelling cannot be verified, `DocMakerTask` issues `docmaker:UnverifiedPath` and continues using the available spelling.
+
 `DocMakerTask(...,"Root",r)` sets the root folder for shared resources and indexes.
 
 `DocMakerTask(...,"Theme",t)` sets the page theme.
