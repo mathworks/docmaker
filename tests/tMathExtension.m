@@ -962,6 +962,26 @@ classdef tMathExtension < matlab.unittest.TestCase
             testCase.verifyEqual( actual, ordinary )
         end
 
+        function tFallbackResolvesFootnotesAcrossTheBlock( testCase )
+            markdown = strjoin( [ ...
+                "Outside[^inside], with an [ordinary link][url]."; ""
+                "[^outside]: Outside note."; ""
+                "$$"; "# Heading"; ""
+                "Inside[^outside]."; ""
+                "[^inside]: Inside note."; ""
+                "[url]: https://example.com/" ], newline() );
+
+            ordinary = docmaker.cmarkmd2html( markdown, 0 );
+            plain = docmaker.cmarkmd2html( markdown, 1 );
+            typeset = docmaker.cmarkmd2html( markdown, 3 );
+
+            testCase.verifySubstring( ordinary, 'id="fnref-1"' )
+            testCase.verifySubstring( ordinary, 'id="fnref-2"' )
+            testCase.verifySubstring( ordinary, 'href="https://example.com/"' )
+            testCase.verifyEqual( plain, ordinary )
+            testCase.verifyEqual( typeset, ordinary )
+        end
+
         function tFallbackKeepsFirstReferenceDefinition( testCase )
             markdown = strjoin( ["$$"; "# Heading"; ...
                 "[ref]: https://example.com/first"; ""; ...

@@ -141,6 +141,39 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         end % tNestedRootMatchesGeneratedOutputs
 
+        function tPublishesFootnotesWithExecutionAndSearchIndex( testCase )
+            [root, md] = createNestedDocs( testCase );
+            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( root ) );
+            testCase.applyFixture( matlab.unittest.fixtures.CurrentFolderFixture( ...
+                fileparts( root ) ) );
+            writeText( md, join( [ ...
+                "# Nested guide"
+                ""
+                "The calculation is exact.[^note]"
+                ""
+                "```matlab"
+                "disp(6 * 7)"
+                "```"
+                ""
+                "[^note]: See the [guide](guide.md)." ], newline() ) );
+            plan = buildplan;
+            plan("doc") = DocMakerTask( md, "Root", root );
+
+            result = run( plan, "doc" );
+
+            testCase.assertFalse( result.Failed )
+            task = plan("doc");
+            verifyGeneratedOutputs( testCase, task )
+            html = fileread( task.HTMLFiles.paths() );
+            testCase.verifySubstring( html, 'href="#fn-1"' )
+            testCase.verifySubstring( html, 'id="fn-1"' )
+            testCase.verifySubstring( html, 'href="#fnref-1"' )
+            testCase.verifySubstring( html, 'id="fnref-1"' )
+            testCase.verifySubstring( html, 'href="guide.html"' )
+            testCase.verifySubstring( html, 'class="docmaker-output"' )
+            testCase.verifySubstring( html, "42" )
+        end
+
         function tCaseAliasesRetainSpellingInDeclaredOutputs( testCase )
             [root, md] = createNestedDocs( testCase );
 

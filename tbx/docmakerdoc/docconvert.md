@@ -70,6 +70,22 @@ See
 
 Support for hosted GitHub and GitLab Markdown converters was removed in version 0.9.0.
 
+### Footnotes
+
+Use GitHub-style footnotes for citations, assumptions, and other notes. Put a reference such as `[^temperature]` in the text and define it elsewhere in the same Markdown file.
+
+```markdown
+This calculation assumes constant temperature.[^temperature]
+
+[^temperature]: Valid over the measured range of 20–25 °C.
+```
+
+This calculation assumes constant temperature.[^temperature]
+
+[^temperature]: Valid over the measured range of 20–25 °C.
+
+DocMaker numbers notes in order of first reference. Each reference links to the note at the bottom of the page, and each note links back to its references. Reuse the same label to refer to a note more than once.
+
 ## Generated HTML
 
 The first level-1 heading sets the HTML page `<title>`.

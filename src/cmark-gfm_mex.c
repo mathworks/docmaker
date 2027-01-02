@@ -227,7 +227,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 
     cmark_gfm_core_extensions_ensure_registered();
     cmark_gfm_emoji_extension_ensure_registered();
-    parser = cmark_parser_new(CMARK_OPT_DEFAULT);
+    parser = cmark_parser_new(CMARK_OPT_FOOTNOTES);
     if (parser == NULL) {
         mxFree(markdown);
         mexErrMsgIdAndTxt("docmaker:OperationFailed",

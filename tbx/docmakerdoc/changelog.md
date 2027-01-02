@@ -7,6 +7,7 @@
 * Bundled [highlight.js](https://github.com/highlightjs/highlight.js) for offline syntax highlighting of code blocks
 * Added `Syntax` to `docconvert` and `DocMakerTask` to control syntax highlighting
   * :warning: Set `Syntax="off"` to disable syntax highlighting
+* Added GitHub-style [footnotes](docconvert.md) to Markdown conversion
 * Updated `docrun` to recognize code blocks and group output
   * :warning: Regenerate older HTML from the original Markdown with `docconvert` before running `docrun`
   * :warning: Update custom CSS or scripts to use `pre > code.language-matlab` for source and `.docmaker-output` for output

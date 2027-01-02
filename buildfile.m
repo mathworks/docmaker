@@ -37,6 +37,7 @@ rightsFiles = [ ...
     fullfile( mexDir, "gemoji.rights" ) ];
 genFiles = [ ...
     fullfile( genDir, "cmark-gfm_version.h" )
+    fullfile( genDir, ["blocks.c"; "html.c"] )
     fullfile( genDir, "emoji_map.c" ) ];
 mexInputs = [ ...
     cmarkSourceFiles( cmarkDir, sourceDir )
@@ -133,7 +134,11 @@ mexDir = fullfile( root, "tbx", tbxname(), "+docmaker" );
 
 generateSources( root );
 
-sourceFiles = cellstr( cmarkSourceFiles( cmarkDir, sourceDir ) );
+sourceFiles = cmarkSourceFiles( cmarkDir, sourceDir );
+adapted = ["blocks.c"; "html.c"];
+[~, positions] = ismember( fullfile( cmarkDir, "src", adapted ), sourceFiles );
+sourceFiles(positions) = fullfile( genDir, adapted );
+sourceFiles = cellstr( sourceFiles );
 mexArgs = { ...
     "-R2018a", ...
     "-I" + sourceDir, ...
@@ -276,10 +281,10 @@ files = [ ...
 end % dirSourceFiles
 
 function generateSources( root )
-%generateSources  Generate the cmark-gfm version header and emoji map
+%generateSources  Generate cmark-gfm sources, version header, and emoji map
 %
-%   generateSources(root) creates the cmark-gfm version header and emoji
-%   map under root/build/cmark-gfm.
+%   generateSources(root) creates the build-time sources under
+%   root/build/cmark-gfm.
 %
 %   root must contain initialized cmark-gfm and gemoji submodules.
 
@@ -311,11 +316,81 @@ version = read_cmark_version( cmarkCMakeFile );
 write_cmark_version( ...
     cmarkVersionTemplate, version, ...
     fullfile( genDir, "cmark-gfm_version.h" ) );
+writeFootnoteSources( fullfile( cmarkDir, "src" ), genDir )
 write_emoji_map( ...
     fullfile( root, "src", "emoji_map.c.in" ), emojiJsonFile, ...
     fullfile( genDir, "emoji_map.c" ) );
 
 end % generateSources
+
+function writeFootnoteSources( sourceDir, genDir )
+%writeFootnoteSources  Adapt the pinned parser and renderer for DocMaker
+
+% Resolve once after the math extension has restored any fallback Markdown.
+% Its temporary parser returns unresolved definitions and references.
+blocks = readCmarkSource( fullfile( sourceDir, "blocks.c" ) );
+blocks = replaceCmarkSource( blocks, '#include "footnotes.h"', ...
+    ['#include "footnotes.h"' newline '#include "footnote_options.h"'] );
+early = ['  if (parser->options & CMARK_OPT_FOOTNOTES)' newline ...
+    '    process_footnotes(parser);' newline];
+blocks = replaceCmarkSource( blocks, early, '' );
+late = ['  if ((parser->options & CMARK_OPT_FOOTNOTES) &&' newline ...
+    '      !(parser->options & DOCMAKER_OPT_DEFER_FOOTNOTES))' newline ...
+    '    process_footnotes(parser);' newline newline ...
+    '  res = parser->root;'];
+blocks = replaceCmarkSource( blocks, '  res = parser->root;', late );
+
+% XML requires attribute values. Numbered IDs also avoid collisions between
+% a label such as "note-2" and the second reference to "note".
+html = readCmarkSource( fullfile( sourceDir, "html.c" ) );
+html = replaceCmarkSource( html, ' data-footnote-backref data-', ...
+    ' data-footnote-backref=\"\" data-', 2 );
+html = replaceCmarkSource( html, ' data-footnotes>', ' data-footnotes=\"\">' );
+html = replaceCmarkSource( html, ' data-footnote-ref>', ' data-footnote-ref=\"\">' );
+
+label = 'houdini_escape_href(html, node->as.literal.data, node->as.literal.len);';
+definition = 'houdini_escape_href(html, node->parent_footnote_def->as.literal.data, node->parent_footnote_def->as.literal.len);';
+html = replaceCmarkSource( html, definition, label, 2 );
+html = replaceCmarkSource( html, [label newline '  cmark_strbuf_puts(html,'], ...
+    ['cmark_strbuf_puts(html, m);' newline '  cmark_strbuf_puts(html,'] );
+html = replaceCmarkSource( html, [label newline '      cmark_strbuf_puts(html, "-");'], ...
+    ['cmark_strbuf_puts(html, m);' newline '      cmark_strbuf_puts(html, "-");'] );
+html = replaceCmarkSource( html, ['"<li id=\"fn-");' newline '      ' label], ...
+    ['"<li id=\"fn-");' newline ...
+    '      char number[32];' newline ...
+    '      snprintf(number, sizeof(number), "%d", renderer->footnote_ix);' newline ...
+    '      cmark_strbuf_puts(html, number);'] );
+
+writelines( blocks, fullfile( genDir, "blocks.c" ), ...
+    "Encoding", "UTF-8", "TrailingLineEndingRule", "never" )
+writelines( html, fullfile( genDir, "html.c" ), ...
+    "Encoding", "UTF-8", "TrailingLineEndingRule", "never" )
+
+end % writeFootnoteSources
+
+function code = readCmarkSource( file )
+
+code = fileread( file, "Encoding", "UTF-8" );
+code = strrep( code, [char(13) newline], newline );
+
+end % readCmarkSource
+
+function code = replaceCmarkSource( code, anchor, replacement, expected )
+
+arguments
+    code
+    anchor
+    replacement
+    expected = 1
+end
+
+if count( code, anchor ) ~= expected
+    error( "docmaker:OperationFailed", ...
+        "The cmark-gfm source changed. Review the footnote adaptation at: %s", anchor )
+end
+code = strrep( code, anchor, replacement );
+
+end % replaceCmarkSource
 
 function version = read_cmark_version( file )
 %read_cmark_version  Read cmark-gfm version metadata

@@ -21,6 +21,7 @@
 #include <utf8.h>
 
 #include "math.h"
+#include "footnote_options.h"
 
 typedef enum { MATH_SOURCE, ESCAPED_DOLLAR, DOLLAR_BLOCK, PARAGRAPH_SOURCE } math_kind;
 
@@ -646,7 +647,8 @@ static int reparse_block(cmark_syntax_extension *extension,
 {
     math_data *data = (math_data *)cmark_node_get_user_data(node);
     cmark_syntax_extension *inline_math = create_extension(0);
-    cmark_parser *fallback = cmark_parser_new_with_mem(parser->options, parser->mem);
+    cmark_parser *fallback = cmark_parser_new_with_mem(
+        parser->options | DOCMAKER_OPT_DEFER_FOOTNOTES, parser->mem);
     cmark_node *root, *child;
     cmark_iter *iter;
     cmark_llist *item;

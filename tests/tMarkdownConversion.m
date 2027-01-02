@@ -378,6 +378,76 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
 
         end % tConvertsGitHubFlavoredMarkdown
 
+        function tFootnotesNumberAndLinkByFirstUse( testCase )
+            markdown = join( [ ...
+                "First[^note], then[^note-2], then the first again[^note]."
+                ""
+                "[^note-2]: Second note."
+                ""
+                "[^note]: First paragraph."
+                ""
+                "    Second paragraph." ], newline() );
+            doc = docmaker.md2xml( markdown );
+
+            notes = doc.getElementsByTagName( "li" );
+            testCase.assertEqual( notes.Length, 2 )
+            testCase.verifySubstring( string( notes.item( 0 ).TextContent ), ...
+                "Second paragraph." )
+            testCase.verifySubstring( string( notes.item( 1 ).TextContent ), ...
+                "Second note." )
+            testCase.verifyEqual( string( notes.item( 0 ).getAttribute( "id" ) ), "fn-1" )
+            testCase.verifyEqual( string( notes.item( 1 ).getAttribute( "id" ) ), "fn-2" )
+
+            anchors = docmaker.list2array( doc.getElementsByTagName( "a" ) );
+            getID = @(anchor) string( anchor.getAttribute( "id" ) );
+            getLink = @(anchor) string( anchor.getAttribute( "href" ) );
+            testCase.assertNumElements( anchors, 6 )
+            testCase.verifyEqual( arrayfun( getID, anchors(1:3) ), ...
+                ["fnref-1"; "fnref-2"; "fnref-1-2"] )
+            testCase.verifyEqual( arrayfun( @(anchor) string( anchor.TextContent ), ...
+                anchors(1:3) ), ["1"; "2"; "1"] )
+            testCase.verifyEqual( arrayfun( getLink, anchors ), ...
+                ["#fn-1"; "#fn-2"; "#fn-1"; "#fnref-1"; "#fnref-1-2"; "#fnref-2"] )
+        end
+
+        function tFootnotesPreserveUndefinedReferencesAndCode( testCase )
+            markdown = join( [ ...
+                "Missing[^missing] and `[^literal]`."
+                ""
+                "```text"
+                "[^literal]: fenced definition"
+                "```"
+                ""
+                "[^literal]: Unused definition." ], newline() );
+            doc = docmaker.md2xml( markdown );
+
+            testCase.verifyEqual( doc.getElementsByTagName( "section" ).Length, 0 )
+            element = doc.getDocumentElement();
+            text = string( element.TextContent );
+            testCase.verifySubstring( text, "Missing[^missing]" )
+            testCase.verifySubstring( text, "[^literal]: fenced definition" )
+            testCase.verifyFalse( contains( text, "Unused definition." ) )
+            inlineCode = doc.getElementsByTagName( "code" ).item( 0 );
+            testCase.verifyEqual( string( inlineCode.TextContent ), "[^literal]" )
+        end
+
+        function tFootnoteContentAcrossMathModes( testCase, mathMode )
+            markdown = join( [ ...
+                "See the note[^measurement]."
+                ""
+                "[^measurement]: $x$ :smile: [details](guide.md#details)." ], newline() );
+            doc = docmaker.md2xml( markdown, "MathMode", mathMode );
+
+            section = doc.getElementsByTagName( "section" ).item( 0 );
+            testCase.assertNotEmpty( section )
+            testCase.verifyTrue( section.hasAttribute( "data-footnotes" ) )
+            testCase.verifySubstring( string( section.TextContent ), "😄 details." )
+            details = section.getElementsByTagName( "a" ).item( 0 );
+            testCase.verifyEqual( string( details.getAttribute( "href" ) ), "guide.md#details" )
+            testCase.verifyEqual( section.getElementsByTagName( "span" ).Length, ...
+                double( mathMode == "typeset" ) )
+        end
+
         function tHtml2xmlClosesVoidTagsWithoutNormalizingCode( testCase )
 
             html = ...
