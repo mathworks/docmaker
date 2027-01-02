@@ -491,7 +491,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
-                "github-markdown-dark.css" )
+                "github-markdown.css" )
 
             % Disable highlighting with the same theme and source files
             plan = matlab.buildtool.Plan.load( buildFile );
