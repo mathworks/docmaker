@@ -5,6 +5,11 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
     %   and evaluating expressions.
     %
     %   w = docmaker.Workspace() creates a private workspace.
+    %
+    %   Requesting any output from evalin or more than one output from
+    %   evalinc requires MATLAB R2022a or later. Capturing Command Window
+    %   output with a single output from evalinc works on earlier
+    %   supported releases.
 
     %   Copyright 2007-2027 The MathWorks, Inc.
 
@@ -95,6 +100,10 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
 
             % Evaluate
             try
+                if nargout > 0 && isMATLABReleaseOlderThan( "R2022a" )
+                    error( "docmaker:OperationFailed", ...
+                        "Requesting an output from evalin requires MATLAB R2022a or later." )
+                end
                 [varargout{1:nargout}] = obj.Data.evaluateIn( block );
             catch e
                 throwAsCaller( e ) % trim stack
@@ -120,6 +129,10 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
             try
                 % Check input if outputs are requested
                 if nargout > 1
+                    if isMATLABReleaseOlderThan( "R2022a" )
+                        error( "docmaker:OperationFailed", ...
+                            "Requesting more than one output from evalinc requires MATLAB R2022a or later." )
+                    end
                     t = mtree( block ); % parse
                     lines = strsplit( string( tree2str( t ) ), newline() );
                     lines(strlength( lines )==0) = []; % remove empty
@@ -227,8 +240,9 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
                 args (1,1) string
             end
 
-            % Form expression
-            expr = "save" + sprintf( " %s", args{:} );
+            % Quote arguments and keep command form
+            args = "'" + replace( string( [args{:}] ), "'", "''" ) + "'";
+            expr = "save " + strjoin( args, " " );
 
             % Evaluate
             try
@@ -259,8 +273,9 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
                 args (1,1) string
             end
 
-            % Form expression
-            expr = "load" + sprintf( " %s", args{:} );
+            % Quote arguments and keep command form
+            args = "'" + replace( string( [args{:}] ), "'", "''" ) + "'";
+            expr = "load " + strjoin( args, " " );
 
             % Evaluate
             try
