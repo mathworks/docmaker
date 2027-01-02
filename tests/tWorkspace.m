@@ -25,6 +25,31 @@ classdef tWorkspace < matlab.unittest.TestCase
                 struct( "save", 0, "load", 0, "second", 17 ) )
         end % tSavesAndLoadsQuotedPath
 
+        function tEvaluationRejectsValueOutputsBeforeR2022a( testCase )
+            testCase.assumeTrue( isMATLABReleaseOlderThan( "R2022a" ) )
+            import matlab.unittest.constraints.Throws
+
+            workspace = docmaker.Workspace();
+            workspace.evalin( "second = 17;" )
+
+            testCase.verifyEqual( strtrim( workspace.evalinc( "disp(second)" ) ), "17" )
+            testCase.verifyThat( @() workspace.evalin( "second" ), ...
+                Throws( "docmaker:OperationFailed", "WhenNargoutIs", 1 ) )
+            testCase.verifyThat( @() workspace.evalinc( "second" ), ...
+                Throws( "docmaker:OperationFailed", "WhenNargoutIs", 2 ) )
+        end % tEvaluationRejectsValueOutputsBeforeR2022a
+
+        function tEvaluationReturnsValuesOnSupportedReleases( testCase )
+            testCase.assumeFalse( isMATLABReleaseOlderThan( "R2022a" ) )
+
+            workspace = docmaker.Workspace();
+            workspace.evalin( "second = 17;" )
+
+            [~, value] = workspace.evalinc( "second" );
+            testCase.verifyEqual( workspace.evalin( "second" ), 17 )
+            testCase.verifyEqual( value, 17 )
+        end % tEvaluationReturnsValuesOnSupportedReleases
+
     end % methods ( Test )
 
 end % classdef
