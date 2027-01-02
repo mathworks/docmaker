@@ -30,7 +30,7 @@ Multiple documents may also be specified using `docconvert(md1,md2,...)`.
 | `m`:arrow_right: | math handling: `off`, `plain`, or `typeset`; default is `off` | string | |
 | `sh`:arrow_right: | syntax highlighting: `on` or `off`; default is `on` | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
 | `css`:arrow_right: | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
-| `js`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
+| `js`:arrow_right: :test_tube: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
 | :arrow_right:`html` | HTML document(s) created, as absolute path(s) | string(s) | |
 | :arrow_right:`res` | resources folder created, as an absolute path | string | |
 

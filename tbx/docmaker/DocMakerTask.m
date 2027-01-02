@@ -9,7 +9,8 @@ classdef DocMakerTask < matlab.buildtool.Task
     %   t = DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
     %
     %   t = DocMakerTask(...,"Root",r) sets the root folder for shared
-    %   resources.
+    %   resources. It must be a common ancestor of the Markdown source
+    %   folders.
     %
     %   t = DocMakerTask(...,"Theme",theme) sets the documentation theme.
     %
@@ -34,6 +35,31 @@ classdef DocMakerTask < matlab.buildtool.Task
     %   to docrun.
     %
     %   See docrun for more details on Level, FigureSize, and Theme.
+    %
+    %   t = DocMakerTask(...,"Description",d) sets the task description.
+    %
+    %   You can also set these options as properties after construction.
+    %   See matlab.buildtool.Task for other inherited properties.
+    %
+    %   Set RootMode after construction to control root selection.
+    %   With "auto" (default), Root is the lowest common ancestor of the
+    %   Markdown source folders. Setting Root switches RootMode to
+    %   "manual". You can also set RootMode to "manual" to keep the current
+    %   root, or set it to "auto" to restore automatic selection.
+    %
+    %   Read-only properties
+    %
+    %   These properties are FileCollection objects for the task's
+    %   Markdown input and expected build outputs.
+    %
+    %   MarkdownFiles - Markdown source files
+    %   HTMLFiles     - HTML files written beside the Markdown sources
+    %   Resources     - Shared resources folder resources in Root
+    %   XMLFiles      - Index files info.xml and helptoc.xml in Root
+    %   SearchIndex   - Search database folder Root/helpsearch-v*
+    %
+    %   For incremental builds, the hidden TocFile property tracks the
+    %   table of contents file helptoc.md in Root.
     %
     %   See also: docconvert, docrun, docindex
 

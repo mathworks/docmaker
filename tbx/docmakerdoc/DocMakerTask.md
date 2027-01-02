@@ -6,9 +6,9 @@ Custom build task for generating documentation
 
 `plan("doc") = DocMakerTask(md)` adds a documentation generation task named `doc` to the build plan `plan` for the Markdown document(s) `md`. Wildcards and relative paths are permitted. Files must have the extension `.md`.
 
-Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
+Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`. `DocMakerTask()` starts with no documents.
 
-`DocMakerTask(...,"Root",r)` sets the root folder for shared resources.
+`DocMakerTask(...,"Root",r)` sets the root folder for shared resources. It must be a common ancestor of the Markdown source folders.
 
 `DocMakerTask(...,"Theme",t)` sets the page theme.
 
@@ -22,7 +22,7 @@ Multiple documents may also be specified using `DocMakerTask(md1,md2,...)`.
 
 See [`docconvert`](docconvert.md) for more details of conversion options.
 
-`DocMakerTask(...,"Level",n)` sets the batching level for running examples.
+`DocMakerTask(...,"Level",n)` sets the batching level for running examples. :test_tube:
 
 `DocMakerTask(...,"FigureSize",s)` sets the default figure size.
 
@@ -30,36 +30,40 @@ See [`docconvert`](docconvert.md) for more details of conversion options.
 
 See [`docrun`](docrun.md) for more details of execution options.
 
+`DocMakerTask(...,"Description",d)` sets the task description. This is one of several properties inherited from [`matlab.buildtool.Task`](https://www.mathworks.com/help/matlab/ref/matlab.buildtool.task-class.html).
+
+You can set these options as properties after construction.
+
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
-| `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
+| `md`:arrow_right: | Markdown document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
 | `Root`:arrow_right: | root folder for shared resources, as an absolute or relative path | string | |
-| `RootMode` | root selection mode: `auto` or `manual`; default is `auto` | string | |
 | `Theme`:arrow_right: | page theme: `light`, `dark`, or `auto`; default is `auto` | string | |
 | `MathMode`:arrow_right: | math recognition and rendering: `off`, `plain`, or `typeset`; default is `off` | string | |
 | `Syntax`:arrow_right: | syntax highlighting: `on` or `off`; default is `on` | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
 | `Stylesheets`:arrow_right: | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
-| `Scripts`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | :test_tube: |
-| `Level`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
+| `Scripts`:arrow_right: :test_tube: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
+| `Level`:arrow_right: :test_tube: | batching level, from 0 to 7; default is 0 | double | |
 | `FigureSize`:arrow_right: | default figure size `[width height]` in default figure `Units` | double | |
 | `FigureTheme`:arrow_right: | figure theme passed to `docrun` as `Theme`: `none`, `light`, `dark`, or `auto`; default is `none` | string or [theme](https://www.mathworks.com/help/matlab/ref/theme.html) | |
+| `Description`:arrow_right: | task description | string | |
+| `MarkdownFiles` | Markdown document(s) (read-only) | [`FileCollection`][filecollection] | |
+| `HTMLFiles` | HTML document(s), each beside its Markdown source (read-only) | [`FileCollection`][filecollection] | |
+| `Resources` | shared resources folder `resources` in `Root` (read-only) | [`FileCollection`][filecollection] | |
+| `XMLFiles` | index files `info.xml` and `helptoc.xml` in `Root` (read-only) | [`FileCollection`][filecollection] | |
+| `SearchIndex` | search database folder `Root/helpsearch-v*` (read-only) | [`FileCollection`][filecollection] | |
+
+[filecollection]: https://www.mathworks.com/help/matlab/ref/matlab.buildtool.io.filecollection-class.html
+
+## Root selection
+
+Set `RootMode` after construction to control root selection. With `"auto"` (default), `Root` is the lowest common ancestor of the Markdown source folders. Setting `Root` switches `RootMode` to `"manual"`. You can also set `RootMode` to `"manual"` to keep the current root, or set it to `"auto"` to restore automatic selection.
 
 ## Incremental builds
 
 MATLAB Build Tool can skip tasks whose inputs and outputs are unchanged since the last successful run.
 
-`DocMakerTask` tracks the Markdown files, `helptoc.md`, and options as inputs, and monitors the following outputs:
-
-* An HTML file beside each Markdown file
-* Index files `info.xml` and `helptoc.xml` in `Root`
-* Resources folder `resources` in `Root`
-* Search database folder `helpsearch-v4` (or similar) in `Root`
-
-## Root selection
-
-If `Root` is not set explicitly, then it defaults to the lowest common ancestor of the Markdown source folders, and `RootMode` is `auto`.
-
-If `Root` is set explicitly -- and it must be an ancestor of the Markdown source folders -- then `RootMode` flips to `manual`. Flip `RootMode` back to `auto` to restore the default.
+The task tracks the Markdown source files and build options as inputs. The hidden `TocFile` property tracks `helptoc.md` in `Root` as an additional input. The build tool monitors the expected outputs listed above.
 
 ## Examples
 To generate documentation for all Markdown files in a folder and its subfolders, using the light theme and a figure size of 600-by-400 pixels, add the following task to the build plan.

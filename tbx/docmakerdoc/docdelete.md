@@ -6,14 +6,14 @@ Delete generated artifacts
 
 `docdelete(r)` deletes generated artifacts in the documentation root folder `r`. Relative paths are permitted.
 
-`docdelete(...,"Force",f)` controls which HTML files to delete. With `Force="on"`, all HTML files in `r` and its subfolders are deleted, including orphaned and separately authored files. With `Force="off"`, only HTML files with matching Markdown files are deleted.
+`docdelete(...,"Force",f)` controls which HTML files to delete. With `Force="on"`, all HTML files in `r` and its subfolders are deleted, including orphaned and separately authored files. With `Force="off"`, only HTML files with matching Markdown files are deleted. :test_tube:
 
 `[files,folders] = docdelete(...)` returns the names of the files and folders deleted.
 
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `r`:arrow_right: | documentation root folder, as an absolute or relative path | string | yes |
-| `f`:arrow_right: | delete all HTML files (`on`), or only those with matching Markdown files (`off`, default) | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
+| `f`:arrow_right: :test_tube: | delete all HTML files (`on`), or only those with matching Markdown files (`off`, default) | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
 | :arrow_right:`files` | file(s) deleted, as absolute path(s) | string(s) | |
 | :arrow_right:`folders` | folder(s) deleted, as absolute path(s) | string(s) | |
 
