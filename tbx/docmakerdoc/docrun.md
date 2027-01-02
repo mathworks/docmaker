@@ -4,11 +4,11 @@ Run MATLAB code in HTML documents and insert output
 
 ## Syntax
 
-`docrun(html)` runs MATLAB code blocks in the HTML document(s) `html` and inserts the textual and graphical output. Files must have the extension `.html`.
+`docrun(html)` runs MATLAB code blocks in the HTML document(s) `html` and inserts the textual and graphical output. Wildcards and relative paths are permitted. Literal paths must exist. Files must have the extension `.html`.
 
 Multiple documents may also be specified using `docrun(html1,html2,...)`.
 
-`docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all MATLAB code blocks in a document share one batch, with workspace data and figures carried over from one block to the next. For `Level` values 1 through 6, each heading at the corresponding level starts a fresh batch with its own workspace. With `Level=7`, each executable MATLAB code block runs as a separate batch.
+`docrun(...,"Level",n)` sets the batching level `n`. With `Level=0` (default), all MATLAB code blocks in a document share one batch, with workspace data and figures carried over from one block to the next. For `Level` values 1 through 6, each heading at the corresponding level starts a fresh batch with its own workspace. With `Level=7`, each executable MATLAB code block runs as a separate batch. :test_tube:
 
 `docrun(...,"FigureSize",s)` sets the default figure size `s`. Size is `[width height]` in default figure `Units`.
 
@@ -19,7 +19,7 @@ Multiple documents may also be specified using `docrun(html1,html2,...)`.
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `html`:arrow_right: | HTML document(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | yes |
-| `n`:arrow_right: | batching level, from 0 to 7; default is 0 | double | :test_tube: |
+| `n`:arrow_right: | batching level, from 0 to 7; default is 0 :test_tube: | double | |
 | `s`:arrow_right: | default figure size, in default figure `Units` | double | |
 | `t`:arrow_right: | figure theme: `none`, `light`, `dark`, or `auto`; default is `none` | string or [theme](https://www.mathworks.com/help/matlab/ref/theme.html) | |
 | :arrow_right:`html` | HTML document(s) modified, as absolute path(s) | string(s) | |

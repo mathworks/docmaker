@@ -8,14 +8,14 @@
 % DocMakerTask       - automate documentation generation
 % docmaker.Workspace - assign variables and evaluate expressions
 
+% docmaker.abspath              - resolve existing paths in stored case
 % docmaker.addclass             - add a class to an XML element
 % docmaker.capture              - capture a figure
-% docmaker.closetags            - close a self-closing tag
+% docmaker.closetags            - close self-closing tags
 % docmaker.cmarkmd2html         - convert Markdown to HTML with cmark-gfm
-% docmaker.dir                  - list files and folders
-% docmaker.encode               - encode image data
+% docmaker.dir                  - list files and folders in stored case
+% docmaker.encode               - encode a figure as Base64 PNG
 % docmaker.figures              - find all figures
-% docmaker.fspath               - absolute paths, in file system case
 % docmaker.getDefaultFigureSize - get the default figure size
 % docmaker.hasclass             - test whether an XML element has a class
 % docmaker.html2xml             - convert HTML to an XML DOM document

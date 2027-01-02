@@ -1,38 +1,51 @@
 classdef DocMakerTask < matlab.buildtool.Task
     %DocMakerTask  Custom build task for generating documentation
     %
-    %   t = DocMakerTask(md) creates a build task for the Markdown
-    %   documents md. Specify md as one or more strings containing absolute
-    %   or relative paths, which may include wildcards.
+    %   DocMakerTask(md) creates a build task for the Markdown documents
+    %   specified by md. Wildcards and relative paths are permitted. Files
+    %   must have the extension .md.
     %
-    %   Multiple documents can also be specified as
-    %   t = DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
+    %   DocMakerTask(md1,md2,...) accepts multiple Markdown inputs.
     %
-    %   t = DocMakerTask(...,"Root",r) sets the publishing root r.
+    %   plan("doc") = DocMakerTask(md) adds the documentation task to the
+    %   build plan under the name "doc".
     %
-    %   t = DocMakerTask(...,"Theme",theme) sets the documentation theme.
+    %   DocMakerTask(...,"Root",r) sets the root folder for shared resources.
     %
-    %   t = DocMakerTask(...,"MathMode",m) sets how Markdown math is handled.
+    %   DocMakerTask(...,"Theme",theme) sets the documentation theme.
     %
-    %   t = DocMakerTask(...,"Syntax",sh) controls syntax highlighting.
+    %   DocMakerTask(...,"MathMode",m) sets how Markdown math is handled.
     %
-    %   t = DocMakerTask(...,"Stylesheets",css) includes the stylesheet(s) css.
+    %   DocMakerTask(...,"Syntax",sh) controls syntax highlighting.
     %
-    %   t = DocMakerTask(...,"Scripts",js) includes the script(s) js.
+    %   DocMakerTask(...,"Stylesheets",css) includes the stylesheet(s) css.
     %
-    %   See docconvert for more details on Root, Theme, MathMode, Syntax,
-    %   Stylesheets, and Scripts.
+    %   DocMakerTask(...,"Scripts",js) includes the script(s) js.
     %
-    %   t = DocMakerTask(...,"Level",n) sets the batching level n.
+    %   See docconvert for details on these conversion options.
     %
-    %   t = DocMakerTask(...,"FigureSize",s) sets the default figure size s.
+    %   DocMakerTask(...,"Level",n) sets the batching level for running
+    %   examples.
     %
-    %   t = DocMakerTask(...,"FigureTheme",f) passes f as the Theme option
-    %   to docrun.
+    %   DocMakerTask(...,"FigureSize",s) sets the default figure size s.
     %
-    %   See docrun for more details on Level, FigureSize, and Theme.
+    %   DocMakerTask(...,"FigureTheme",f) sets the figure theme. The task
+    %   passes f to docrun as its Theme option.
     %
-    %   See also: docconvert, docrun, docindex
+    %   See docrun for details on these execution options.
+    %
+    %   You can also set writable properties inherited from
+    %   matlab.buildtool.Task as constructor options.
+    %
+    %   These options are also available as properties after construction.
+    %   In addition, there are several read-only FileCollection properties:
+    %       MarkdownFiles - Markdown source files
+    %       HTMLFiles     - HTML documents beside their Markdown sources
+    %       Resources     - Shared resources folder resources in Root
+    %       XMLFiles      - Index files info.xml and helptoc.xml in Root
+    %       SearchIndex   - Search database folder Root/helpsearch-v*
+    %
+    %   See also docconvert, docrun, docindex, matlab.buildtool.Task
 
     %   Copyright 2026 The MathWorks, Inc.
 
@@ -122,9 +135,16 @@ classdef DocMakerTask < matlab.buildtool.Task
 
             % Check inputs
             tMd = docmaker.dir( md );
-            if ~all( isfile( tMd.file ) & lower( tMd.extension ) == ".md" )
+            if any( ~tMd.verified )
+                warning( "docmaker:UnverifiedPath", ...
+                    "Cannot verify stored path(s):\n    %s", ...
+                    strjoin( tMd.file(~tMd.verified), newline + "    " ) )
+            end
+            ok = tMd.extension == ".md" & isfile( tMd.file );
+            if any( ~ok )
                 throwAsCaller( MException( "docmaker:InvalidValue", ...
-                    "Markdown documents must all be .md files." ) )
+                    "Markdown document(s) must have extension .md:\n    %s", ...
+                    strjoin( tMd.file(~ok), newline + "    " ) ) )
             end
 
             % Check for a common ancestor
@@ -176,9 +196,7 @@ classdef DocMakerTask < matlab.buildtool.Task
         function obj = set.Root( obj, root )
 
             % Resolve the absolute root
-            [~, a] = fileattrib( root ); %#ok<FILEATTRIB>
-            root = string( a.Name );
-            root = docmaker.fspath( root );
+            root = docmaker.abspath( root );
 
             % Check
             folders = fileparts( obj.MarkdownFiles.absolutePaths() );
@@ -221,15 +239,9 @@ classdef DocMakerTask < matlab.buildtool.Task
 
         function files = get.HTMLFiles( obj )
 
-            % Find Markdown files
             md = obj.MarkdownFiles.absolutePaths();
-            md = docmaker.fspath( md );
-            [p, n, e] = fileparts( md );
-            tf = isfile( md ) & lower( e ) == ".md";
-
-            % Return corresponding HTML files
-            html = fullfile( p(tf), n(tf) + ".html" );
-            html = unique( html, "stable" );
+            [p, n] = fileparts( md );
+            html = fullfile( p, n + ".html" );
             files = matlab.buildtool.io.FileCollection.fromPaths( html );
 
         end % get.HTMLFiles

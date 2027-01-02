@@ -25,14 +25,23 @@ classdef tsuperfolder < matlab.unittest.TestCase
 
     methods ( Test )
         function tExplicitRootAndDescendant( testCase )
-            [ok, attributes] = fileattrib( testCase.Root );
-            testCase.assertTrue( ok )
-            root = string( attributes.Name );
+            root = testCase.Root;
 
             ancestor = docmaker.superfolder( root, testCase.Branches(1) );
 
             testCase.verifyEqual( ancestor, root )
         end % tExplicitRootAndDescendant
+
+        function tRelativeRootWithDotComponents( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            testCase.applyFixture( ...
+                matlab.unittest.fixtures.CurrentFolderFixture( fixture.Folder ) );
+            mkdir( "child" )
+
+            ancestor = docmaker.superfolder( ".", fullfile( "child", "..", "child" ) );
+            testCase.verifyEqual( ancestor, string( fixture.Folder ) )
+        end % tRelativeRootWithDotComponents
 
         function tOnlyCommonAncestorIsRoot( testCase )
             ancestor = docmaker.superfolder( ...
@@ -40,6 +49,29 @@ classdef tsuperfolder < matlab.unittest.TestCase
 
             testCase.verifyEqual( ancestor, testCase.Root )
         end % tOnlyCommonAncestorIsRoot
+
+        function tFolderAliasesKeepDeepestAncestor( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            parents = fullfile( string( fixture.Folder ), ["Folder", "folder"] );
+            mkdir( fullfile( parents(1), "Child" ) )
+            testCase.assumeTrue( isfolder( parents(2) ), ...
+                "The file system must accept alternate case." )
+            testCase.verifyEqual( docmaker.superfolder( parents(2), ...
+                fullfile( parents(1), "Child" ) ), parents(1) )
+        end % tFolderAliasesKeepDeepestAncestor
+
+        function tDistinctCaseSensitiveFoldersShareParent( testCase )
+            fixture = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture() );
+            parent = string( fixture.Folder );
+            folders = fullfile( parent, ["Folder", "folder"] );
+            mkdir( folders(1) )
+            testCase.assumeFalse( isfolder( folders(2) ), ...
+                "The file system must distinguish alternate case." )
+            mkdir( folders(2) )
+            testCase.verifyEqual( docmaker.superfolder( folders ), parent )
+        end % tDistinctCaseSensitiveFoldersShareParent
     end
 
 end % classdef

@@ -113,14 +113,57 @@ classdef tdocrun < tDocMaker
             testCase.verifyEqual( string( existing.Name ), "Updated" )
         end % tClosesOnlyBatchFigures
 
-        function tRunsHtmlWithMixedCaseExtension( testCase )
-            html = testCase.writeHtml( "Example.HTML", testCase.Source );
+        function tRejectsStoredMixedCaseHtmlBeforeExecuting( testCase )
+            [html, marker] = writeHtmlWithMarker( testCase );
+            wrong = testCase.writeHtml( "Wrong.HTML", testCase.Source );
+            original = fileread( html );
 
-            files = docrun( html );
+            testCase.verifyError( @() docrun( html, wrong ), "docmaker:InvalidValue" )
+            testCase.verifyError( @() docrun( html, ...
+                fullfile( testCase.Folder, "Wrong.*" ) ), "docmaker:InvalidValue" )
+            testCase.verifyEqual( fileread( html ), original )
+            testCase.verifyFalse( isfile( marker ) )
+        end % tRejectsStoredMixedCaseHtmlBeforeExecuting
 
+        function tChecksStoredHtmlExtensionForAliases( testCase )
+            html = testCase.writeHtml( "Example.html", testCase.Source );
+            testCase.writeHtml( "Wrong.HTML", testCase.Source );
+            aliases = fullfile( testCase.Folder, ["example.HTML", "wrong.html"] );
+            testCase.assumeTrue( all( isfile( aliases ) ), ...
+                "The file system must accept alternate case." )
+
+            testCase.verifyError( @() docrun( aliases(2) ), "docmaker:InvalidValue" )
+            [log, files] = evalc( 'docrun( aliases(1), html )' );
             testCase.verifyEqual( files, html )
+            testCase.verifyEqual( count( log, html ), 1 )
             testCase.verifySubstring( fileread( html ), 'class="docmaker-output"' )
-        end % tRunsHtmlWithMixedCaseExtension
+        end % tChecksStoredHtmlExtensionForAliases
+
+        function tWarnsOnUnverifiableFolderAndExecutes( testCase )
+            testCase.assumeTrue( isunix(), "The test uses POSIX folder permissions." )
+            parent = fullfile( testCase.Folder, "Restricted" );
+            child = fullfile( parent, "Child" );
+            mkdir( child )
+            html = testCase.writeHtml( fullfile( "Restricted", "Child", "Hidden.html" ), ...
+                testCase.Source );
+            parentArg = "'" + replace( parent, "'", "'\''" ) + "'";
+            testCase.addTeardown( @() testCase.verifyEqual( ...
+                system( "chmod u+r " + parentArg ), 0 ) );
+            testCase.assertEqual( system( "chmod a-r " + parentArg ), 0 )
+            testCase.assumeNotEqual( system( "ls " + parentArg + " 2>/dev/null" ), ...
+                0, "The test requires an unlistable parent." )
+            testCase.assertTrue( isfile( html ) )
+            pattern = fullfile( child, "*.html" );
+            matched = docmaker.dir( pattern );
+            testCase.verifyEqual( matched.file, html )
+            testCase.verifyFalse( matched.verified )
+
+            output = testCase.verifyWarning( @() docrun( pattern ), ...
+                "docmaker:UnverifiedPath" );
+
+            testCase.verifyEqual( output, html )
+            testCase.verifySubstring( fileread( html ), 'class="docmaker-output"' )
+        end % tWarnsOnUnverifiableFolderAndExecutes
 
         function tGroupsTextAndFiguresOnRerun( testCase )
             source = join( ["a = 42;", "disp(a)", ...
@@ -224,6 +267,13 @@ classdef tdocrun < tDocMaker
     end % methods ( Test )
 
     methods ( Access = private )
+
+        function [html, marker] = writeHtmlWithMarker( testCase )
+            marker = fullfile( testCase.Folder, "Executed.txt" );
+            code = "fclose(fopen('" + replace( marker, "'", "''" ) + "','w'))";
+            html = testCase.writeHtml( "Valid.html", ...
+                replace( testCase.Source, "disp(17)", code ) );
+        end % writeHtmlWithMarker
 
         function html = writeHtml( testCase, name, body )
             html = fullfile( testCase.Folder, name );

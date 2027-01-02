@@ -263,8 +263,8 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifySubstring( html, "resources/highlight-render.js" )
         end % tHighlightingPreservesDocrunSuppression
 
-        function tMixedCaseExtensions( testCase )
-            md = fullfile( testCase.Folder, "Example.MD" );
+        function tMixedCaseAssetExtensions( testCase )
+            md = fullfile( testCase.Folder, "Example.md" );
             assetNames = ["custom.CSS", "custom.Js"];
             assets = fullfile( testCase.Folder, assetNames );
             testCase.writeLines( "Some text.", md )
@@ -280,27 +280,60 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyTrue( contains( contents, "resources/custom.Js" ) )
             listing = dir( resources );
             testCase.verifyTrue( all( ismember( assetNames, string( {listing.name} ) ) ) )
-        end % tMixedCaseExtensions
+        end % tMixedCaseAssetExtensions
 
-        function tRejectsHtmlOutputCollision( testCase )
-            names = ["first.md", "guide.md", "guide.MD"];
+        function tRejectsMixedCaseMarkdownBeforeWriting( testCase )
+            names = ["first.md", "guide.MD"];
             md = fullfile( testCase.Folder, names );
             testCase.writeLines( "First page", md(1) )
-            testCase.writeLines( "Lowercase extension", md(2) )
-            testCase.writeLines( "Uppercase extension", md(3) )
-            listing = dir( testCase.Folder );
-            testCase.assumeTrue( all( ismember( names, string( {listing.name} ) ) ), ...
-                "The file system must support both guide.md and guide.MD." )
+            testCase.writeLines( "Uppercase extension", md(2) )
             html = fullfile( testCase.Folder, "guide.html" );
             testCase.writeLines( "Existing HTML", html )
             previous = fileread( html );
 
             testCase.verifyError( @() docconvert( md ), "docmaker:InvalidValue" )
+            testCase.verifyError( @() docconvert( md(1), ...
+                fullfile( testCase.Folder, "*.MD" ) ), "docmaker:InvalidValue" )
 
             testCase.verifyEqual( fileread( html ), previous )
             testCase.verifyFalse( isfile( fullfile( testCase.Folder, "first.html" ) ) )
             testCase.verifyFalse( isfolder( fullfile( testCase.Folder, "resources" ) ) )
-        end % tRejectsHtmlOutputCollision
+        end % tRejectsMixedCaseMarkdownBeforeWriting
+
+        function tWarnsOnUnverifiableFolderAndConverts( testCase )
+            testCase.assumeTrue( isunix(), "The test uses POSIX folder permissions." )
+            parent = fullfile( testCase.Folder, "Restricted" );
+            child = fullfile( parent, "Child" );
+            mkdir( child )
+            md = fullfile( child, "Guide.md" );
+            testCase.writeLines( "Guide page", md )
+            parentArg = "'" + replace( parent, "'", "'\''" ) + "'";
+            testCase.addTeardown( @() testCase.verifyEqual( ...
+                system( "chmod u+r " + parentArg ), 0 ) );
+            testCase.assertEqual( system( "chmod a-r " + parentArg ), 0 )
+            testCase.assumeNotEqual( system( "ls " + parentArg + " 2>/dev/null" ), ...
+                0, "The test requires an unlistable parent." )
+
+            html = testCase.verifyWarning( ...
+                @() docconvert( md, Root=testCase.Folder ), "docmaker:UnverifiedPath" );
+
+            testCase.verifyEqual( html, fullfile( child, "Guide.html" ) )
+            testCase.verifySubstring( fileread( html ), "Guide page" )
+        end % tWarnsOnUnverifiableFolderAndConverts
+
+        function tChecksStoredMarkdownExtensionForAliases( testCase )
+            md = fullfile( testCase.Folder, ["Guide.md", "Wrong.MD"] );
+            testCase.writeLines( "Guide page", md(1) )
+            testCase.writeLines( "Wrong extension", md(2) )
+            alias = fullfile( testCase.Folder, ["guide.MD", "wrong.md"] );
+            testCase.assumeTrue( all( isfile( alias ) ), ...
+                "The file system must accept alternate case." )
+
+            testCase.verifyError( @() docconvert( alias ), "docmaker:InvalidValue" )
+            testCase.verifyFalse( isfile( fullfile( testCase.Folder, "Guide.html" ) ) )
+            testCase.verifyEqual( docconvert( alias(1) ), ...
+                fullfile( testCase.Folder, "Guide.html" ) )
+        end % tChecksStoredMarkdownExtensionForAliases
 
         function tReplacesExistingHtmlAlias( testCase, htmlAlias )
             md = fullfile( testCase.Folder, "Guide.md" );
@@ -348,6 +381,26 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyEqual( html, fHtml )
             testCase.verifyTrue( contains( fileread( fHtml ), "Guide page" ) )
         end % tOverwritesExactHtmlDestination
+
+        function tExactHtmlOverwriteKeepsFileEntry( testCase )
+            md = fullfile( testCase.Folder, "Guide.md" );
+            fHtml = fullfile( testCase.Folder, "Guide.html" );
+            link = fullfile( testCase.Folder, "HardLink.html" );
+            testCase.writeLines( "Guide page", md )
+            testCase.writeLines( "Existing HTML", fHtml )
+            if ispc
+                command = sprintf( 'cmd.exe /d /c mklink /H "%s" "%s"', link, fHtml );
+            else
+                quote = @(p) "'" + replace( p, "'", "'\''" ) + "'";
+                command = "ln " + quote( fHtml ) + " " + quote( link );
+            end
+            [status, message] = system( command );
+            testCase.assumeEqual( status, 0, message )
+
+            testCase.verifyEqual( docconvert( md ), fHtml )
+            testCase.verifyEqual( fileread( link ), fileread( fHtml ) )
+            testCase.verifySubstring( fileread( fHtml ), "Guide page" )
+        end % tExactHtmlOverwriteKeepsFileEntry
 
         function tDeduplicatesOverlappingMarkdownSelections( testCase )
             md = testCase.writeBatch( "Some text." );
