@@ -1,7 +1,7 @@
 classdef tMarkdownConversion < matlab.unittest.TestCase
     %tMarkdownConversion Tests for local Markdown conversion.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     properties ( Constant )
         % Shared inputs for content and publication tests.

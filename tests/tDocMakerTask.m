@@ -1,7 +1,7 @@
 classdef tDocMakerTask < matlab.unittest.TestCase
     %tDocMakerTask Tests for DocMakerTask.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     properties ( Access = private )
         % Custom build task.

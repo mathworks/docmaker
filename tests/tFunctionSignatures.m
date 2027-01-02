@@ -1,7 +1,7 @@
 classdef tFunctionSignatures < matlab.unittest.TestCase
     %tFunctionSignatures Tests for MATLAB code completion metadata.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     methods ( Test )
         function tValidatesFunctionSignatures( testCase )

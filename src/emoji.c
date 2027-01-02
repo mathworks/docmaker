@@ -3,7 +3,7 @@
  * This file handles shortcode parsing; emoji_map.c supplies the generated
  * alias-to-Unicode lookup table. The upstream cmark-gfm submodule is unmodified.
  *
- * Copyright 2026 The MathWorks, Inc.
+ * Copyright 2026-2027 The MathWorks, Inc.
  */
 
 #include <ctype.h>

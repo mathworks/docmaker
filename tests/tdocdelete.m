@@ -1,7 +1,7 @@
 classdef tdocdelete < tDocMaker
     %tdocdelete Tests for docdelete.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     methods ( Test )
 

@@ -36,7 +36,7 @@ function varargout = docconvert( md, options )
 %
 %   See also: docindex, docrun, docdelete
 
-%   Copyright 2020-2026 The MathWorks, Inc.
+%   Copyright 2020-2027 The MathWorks, Inc.
 
 arguments ( Repeating )
     md (1,:) string

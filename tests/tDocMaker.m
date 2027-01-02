@@ -1,7 +1,7 @@
 classdef tDocMaker < matlab.unittest.TestCase
     %tDocMaker Infrastructure for DocMaker tests.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     properties ( Access = protected )
         % Temporary folder.

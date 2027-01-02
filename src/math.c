@@ -3,7 +3,7 @@
  * The upstream submodule remains unmodified. Code nodes provide literal,
  * leaf storage; extension renderers emit math as escaped text, not code.
  *
- * Copyright 2026 The MathWorks, Inc.
+ * Copyright 2026-2027 The MathWorks, Inc.
  */
 #include <string.h>
 

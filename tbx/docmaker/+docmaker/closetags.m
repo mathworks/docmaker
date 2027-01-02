@@ -8,7 +8,7 @@ function s = closetags( s, t )
 %   "img", "hr", "br". Unclosed self-closing tags -- e.g., <br> rather than
 %   <br/> -- are valid HTML but invalid XML.
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 lt = sort( [strfind( s, "<" + t + " " ), ...
     strfind( s, "<" + t + ">" )], "descend" ); % all *matching* tag opens

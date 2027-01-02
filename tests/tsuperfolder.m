@@ -1,7 +1,7 @@
 classdef tsuperfolder < matlab.unittest.TestCase
     %tsuperfolder Tests for docmaker.superfolder.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     properties ( Access = private )
         Root (1,1) string

@@ -1,7 +1,7 @@
 classdef tdocconvert < matlab.unittest.TestCase
     %tdocconvert Tests for docconvert.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     properties ( Access = private )
         Folder (1,1) string

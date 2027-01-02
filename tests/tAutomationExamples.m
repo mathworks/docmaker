@@ -1,7 +1,7 @@
 classdef tAutomationExamples < matlab.unittest.TestCase
     %tAutomationExamples Tests for the build automation guide examples.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     methods ( Test )
         function tAlternativeLayout( testCase )

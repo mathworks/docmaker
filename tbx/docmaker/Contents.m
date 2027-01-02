@@ -26,4 +26,4 @@
 % docmaker.replacelinks         - replace links in an XML document
 % docmaker.superfolder          - find a common ancestor folder
 
-%   Copyright 2020-2026 The MathWorks, Inc.
+%   Copyright 2020-2027 The MathWorks, Inc.
