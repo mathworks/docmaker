@@ -1,7 +1,7 @@
 /* Copyright 2024-2027 The MathWorks, Inc. */
 
 function docmakerCopyIcon(paths) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" class="copy-button-icon" aria-hidden="true">${paths}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">${paths}</svg>`;
 }
 
 const docmakerCopyIcons = {
@@ -115,49 +115,33 @@ function docmakerCopyCode(source, body) {
     return docmakerCopyToClipboard(code, body);
 }
 
-function docmakerCopyToClipboard(text, body) {
-    return new Promise((resolve, reject) => {
-        // Try using the modern Clipboard API
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text)
-                .then(() => {
-                    console.log('Text copied to clipboard using Clipboard API');
-                    resolve(); // Resolve the promise on success
-                })
-                .catch(err => {
-                    oldCopyToClipboard(text, body, resolve, reject);
-                });
-        } else {
-            // Fallback to execCommand if Clipboard API is not supported
-            oldCopyToClipboard(text, body, resolve, reject);
-        }
-    });
-
-    // Fallback method using execCommand
-    function oldCopyToClipboard(text, body, resolve, reject) {
-        const textArea = document.createElement('textarea');
-        textArea.value = text;
-        textArea.style.position = 'fixed';
-        textArea.style.opacity = '0';
-        const previousFocus = document.activeElement;
-        body.appendChild(textArea);
-        textArea.select();
+async function docmakerCopyToClipboard(text, body) {
+    if (navigator.clipboard?.writeText) {
         try {
-            const successful = document.execCommand('copy');
-            if (successful) {
-                console.log('Text copied to clipboard using execCommand');
-                resolve(); // Resolve the promise on success
-            } else {
-                reject(new Error('Failed to copy text using execCommand'));
-            }
-        } catch (err) {
-            console.error('Oops, unable to copy using execCommand', err);
-            reject(err); // Reject the promise on error
-        } finally {
-            body.removeChild(textArea);
-            if (previousFocus && previousFocus !== body) {
-                previousFocus.focus();
-            }
+            await navigator.clipboard.writeText(text);
+            console.log('Text copied to clipboard using Clipboard API');
+            return;
+        } catch {
+            // Local viewers may deny access to the Clipboard API.
+        }
+    }
+
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.opacity = '0';
+    const previousFocus = document.activeElement;
+    body.appendChild(textArea);
+    try {
+        textArea.select();
+        if (!document.execCommand('copy')) {
+            throw new Error('Failed to copy text using execCommand');
+        }
+        console.log('Text copied to clipboard using execCommand');
+    } finally {
+        body.removeChild(textArea);
+        if (previousFocus && previousFocus !== body) {
+            previousFocus.focus();
         }
     }
 }

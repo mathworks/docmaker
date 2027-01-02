@@ -97,7 +97,7 @@ test('code stays readable when highlighting scripts are unavailable', () => {
     assert.equal(code.innerHTML, 'if x &gt; 1');
 });
 
-function copyFixture(clipboard, fallback) {
+function copyFixture(clipboard, fallback, selectText = () => {}) {
     function element(tagName) {
         const classes = new Set();
         return {
@@ -131,7 +131,15 @@ function copyFixture(clipboard, fallback) {
         },
         querySelectorAll() { return [pre]; },
         addEventListener() {},
-        createElement(tag) { return {...element(tag), select() { assert.equal(this, selected); }}; },
+        createElement(tag) {
+            return {
+                ...element(tag),
+                select() {
+                    assert.equal(this, selected);
+                    selectText();
+                },
+            };
+        },
         execCommand(command) {
             assert.equal(command, 'copy');
             return fallback(selected.value);
@@ -159,6 +167,7 @@ function copyFixture(clipboard, fallback) {
             callback();
         },
         focusRestored() { return focused; },
+        hasTemporaryTextarea() { return selected !== undefined; },
     };
 }
 
@@ -259,3 +268,30 @@ for (const copied of [true, false]) {
         assert.ok(fixture.focusRestored());
     });
 }
+
+test('a denied clipboard write can succeed using the fallback', async () => {
+    const fixture = copyFixture({async writeText() {
+        throw new Error('Clipboard write denied');
+    }}, text => {
+        assert.equal(text, 'x = 1\n    disp(x)');
+        return true;
+    });
+
+    await fixture.button.onclick();
+    assert.equal(fixture.status.textContent, 'Copied!');
+    assert.ok(fixture.focusRestored());
+    assert.equal(fixture.hasTemporaryTextarea(), false);
+});
+
+test('a fallback selection error reports failure and cleans up', async () => {
+    const fixture = copyFixture({async writeText() {
+        throw new Error('Clipboard write denied');
+    }}, undefined, () => {
+        throw new Error('Unable to select the textarea');
+    });
+
+    await fixture.button.onclick();
+    assert.equal(fixture.status.textContent, 'Copy failed');
+    assert.ok(fixture.focusRestored());
+    assert.equal(fixture.hasTemporaryTextarea(), false);
+});

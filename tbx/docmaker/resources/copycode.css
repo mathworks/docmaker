@@ -28,7 +28,9 @@
 }
 
 .copy-code.is-scrolling > .copy-button:not(:focus),
-.copy-code.has-source-selection > .copy-button:not(:focus) {
+.copy-code.has-source-selection > .copy-button:not(:focus),
+.copy-code.is-scrolling > .copy-button:not(:focus) + .copy-tooltip,
+.copy-code.has-source-selection > .copy-button:not(:focus) + .copy-tooltip {
     opacity: 0;
     pointer-events: none;
 }
@@ -48,11 +50,6 @@
 
 .copy-button:hover:not(.is-copied) {
     background-color: var(--bgColor-neutral-muted, rgba(127, 127, 127, 0.18));
-}
-
-.copy-button-icon {
-    width: 16px;
-    height: 16px;
 }
 
 .copy-status {
@@ -81,7 +78,9 @@
 }
 
 .copy-button:hover + .copy-tooltip:not([hidden]),
-.copy-button:focus + .copy-tooltip:not([hidden]) {
+.copy-button:focus + .copy-tooltip:not([hidden]),
+.copy-button.is-copied + .copy-tooltip:not([hidden]),
+.copy-button.copy-failed + .copy-tooltip:not([hidden]) {
     display: block;
 }
 
