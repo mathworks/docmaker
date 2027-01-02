@@ -1,16 +1,14 @@
 classdef DocMakerTask < matlab.buildtool.Task
     %DocMakerTask  Custom build task for generating documentation
     %
-    %   t = DocMakerTask(md) creates a build task for the Markdown
-    %   documents md. Wildcards and relative paths are permitted.
-    %   Files must have the extension .md.
+    %   t = DocMakerTask(md) creates a build task for the Markdown documents
+    %   specified by md. Wildcards and relative paths are permitted. Files
+    %   must have the extension .md.
     %
-    %   Multiple documents can also be specified as
-    %   t = DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
+    %   t = DocMakerTask(md1,md2,...) accepts multiple Markdown inputs.
     %
     %   t = DocMakerTask(...,"Root",r) sets the root folder for shared
-    %   resources. It must be a common ancestor of the Markdown source
-    %   folders.
+    %   resources.
     %
     %   t = DocMakerTask(...,"Theme",theme) sets the documentation theme.
     %
@@ -19,49 +17,34 @@ classdef DocMakerTask < matlab.buildtool.Task
     %   t = DocMakerTask(...,"Syntax",sh) controls syntax highlighting.
     %
     %   t = DocMakerTask(...,"Stylesheets",css) includes the stylesheet(s) css.
-    %   Files must have the extension .css.
     %
     %   t = DocMakerTask(...,"Scripts",js) includes the script(s) js.
-    %   Files must have the extension .js.
     %
-    %   See docconvert for more details on Root, Theme, MathMode, Syntax,
-    %   Stylesheets, and Scripts.
+    %   See docconvert for details on these conversion options.
     %
-    %   t = DocMakerTask(...,"Level",n) sets the batching level n.
+    %   t = DocMakerTask(...,"Level",n) sets the batching level for running
+    %   examples.
     %
     %   t = DocMakerTask(...,"FigureSize",s) sets the default figure size s.
     %
-    %   t = DocMakerTask(...,"FigureTheme",f) passes f as the Theme option
-    %   to docrun.
+    %   t = DocMakerTask(...,"FigureTheme",f) sets the figure theme. The task
+    %   passes f to docrun as its Theme option.
     %
-    %   See docrun for more details on Level, FigureSize, and Theme.
+    %   See docrun for details on these execution options.
     %
     %   t = DocMakerTask(...,"Description",d) sets the task description.
     %
     %   You can also set these options as properties after construction.
-    %   See matlab.buildtool.Task for other inherited properties.
     %
-    %   Set RootMode after construction to control root selection.
-    %   With "auto" (default), Root is the lowest common ancestor of the
-    %   Markdown source folders. Setting Root switches RootMode to
-    %   "manual". You can also set RootMode to "manual" to keep the current
-    %   root, or set it to "auto" to restore automatic selection.
+    %   In addition, there are several read-only properties.
+    %       MarkdownFiles - Markdown source files
+    %       HTMLFiles     - HTML documents beside their Markdown sources
+    %       Resources     - Shared resources folder resources in Root
+    %       XMLFiles      - Index files info.xml and helptoc.xml in Root
+    %       SearchIndex   - Search database folder Root/helpsearch-v*
+    %   Each property listed above is a FileCollection.
     %
-    %   Read-only properties
-    %
-    %   These properties are FileCollection objects for the task's
-    %   Markdown input and expected build outputs.
-    %
-    %   MarkdownFiles - Markdown source files
-    %   HTMLFiles     - HTML files written beside the Markdown sources
-    %   Resources     - Shared resources folder resources in Root
-    %   XMLFiles      - Index files info.xml and helptoc.xml in Root
-    %   SearchIndex   - Search database folder Root/helpsearch-v*
-    %
-    %   For incremental builds, the hidden TocFile property tracks the
-    %   table of contents file helptoc.md in Root.
-    %
-    %   See also: docconvert, docrun, docindex
+    %   See also docconvert, docrun, docindex, matlab.buildtool.Task
 
     %   Copyright 2026 The MathWorks, Inc.
 
@@ -156,7 +139,7 @@ classdef DocMakerTask < matlab.buildtool.Task
             % Check for a common ancestor
             if height( tMd ) > 0 && docmaker.superfolder( tMd.folder ) == ""
                 throwAsCaller( MException( "docmaker:InvalidValue", ...
-                    "Markdown document(s) must be under a common folder." ) )
+                    "Markdown documents must be under a common folder." ) )
             end
 
             % Assign MarkdownFiles
@@ -208,7 +191,7 @@ classdef DocMakerTask < matlab.buildtool.Task
             folders = fileparts( obj.MarkdownFiles.absolutePaths() );
             if docmaker.superfolder( root, folders ) ~= root
                 throwAsCaller( MException( "docmaker:InvalidValue", ...
-                    "Markdown document(s) must be under folder %s.", root ) )
+                    "Markdown documents must be under folder %s.", root ) )
             end
 
             % Set
