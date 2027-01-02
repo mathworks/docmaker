@@ -4,12 +4,9 @@ function varargout = docrun( html, options )
 %   docrun(html) runs MATLAB code blocks in the HTML document(s) html and
 %   inserts the textual and graphical output. Specify html as one or more
 %   strings containing absolute or relative paths, which may include
-%   wildcards. Each file's stored extension must be .html.
+%   wildcards. Each file's extension must be .html.
 %
 %   Multiple documents can also be specified as docrun(html1,html2,...).
-%
-%   If the stored spelling of an HTML path cannot be verified, docrun
-%   issues the warning docmaker:UnverifiedPath and continues.
 %
 %   Textual output is text written to the command window. Graphical output
 %   is new figures or changes to existing figures.
@@ -64,7 +61,7 @@ end
 ok = tHtml.extension == ".html" & ~tHtml.isdir;
 if any( ~ok )
     error( "docmaker:InvalidValue", ...
-        "HTML documents must have a stored .html extension:\n    %s", ...
+        "HTML document(s) must have extension .html:\n    %s", ...
         strjoin( tHtml.file(~ok), newline + "    " ) )
 end
 fHtml = tHtml.file;

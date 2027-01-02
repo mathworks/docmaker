@@ -3,14 +3,11 @@ classdef DocMakerTask < matlab.buildtool.Task
     %
     %   t = DocMakerTask(md) creates a build task for the Markdown
     %   documents md. Specify md as one or more strings containing absolute
-    %   or relative paths, which may include wildcards. Each file's stored
-    %   extension must be .md.
+    %   or relative paths, which may include wildcards.
+    %   Each file's extension must be .md.
     %
     %   Multiple documents can also be specified as
     %   t = DocMakerTask(md1,md2,...). DocMakerTask() starts with no documents.
-    %
-    %   If the stored spelling of a Markdown path cannot be verified,
-    %   DocMakerTask issues the warning docmaker:UnverifiedPath and continues.
     %
     %   t = DocMakerTask(...,"Root",r) sets the publishing root r.
     %
@@ -131,7 +128,7 @@ classdef DocMakerTask < matlab.buildtool.Task
             % Check for a common ancestor
             if height( tMd ) > 0 && docmaker.superfolder( tMd.folder ) == ""
                 throwAsCaller( MException( "docmaker:InvalidValue", ...
-                    "Markdown documents must be under a common folder." ) )
+                    "Markdown document(s) must be under a common folder." ) )
             end
 
             % Assign MarkdownFiles
@@ -183,7 +180,7 @@ classdef DocMakerTask < matlab.buildtool.Task
             folders = fileparts( obj.MarkdownFiles.absolutePaths() );
             if docmaker.superfolder( root, folders ) ~= root
                 throwAsCaller( MException( "docmaker:InvalidValue", ...
-                    "Markdown documents must be under folder %s.", root ) )
+                    "Markdown document(s) must be under folder %s.", root ) )
             end
 
             % Set
@@ -295,7 +292,7 @@ classdef DocMakerTask < matlab.buildtool.Task
             valid = extension == ".md" & isfile( md );
             if any( ~valid )
                 throwAsCaller( MException( "docmaker:InvalidValue", ...
-                    "Markdown documents must have a stored .md extension:\n    %s", ...
+                    "Markdown document(s) must have extension .md:\n    %s", ...
                     strjoin( md(~valid), newline + "    " ) ) )
             end
         end % checkMarkdown

@@ -3,12 +3,9 @@ function varargout = docconvert( md, options )
 %
 %   docconvert(md) converts the Markdown document(s) md to HTML. Specify md
 %   as one or more strings containing absolute or relative paths, which may
-%   include wildcards. Each file's stored extension must be .md.
+%   include wildcards. Each file's extension must be .md.
 %
 %   Multiple documents can also be specified as docconvert(md1,md2,...).
-%
-%   If the stored spelling of a Markdown path cannot be verified,
-%   docconvert issues the warning docmaker:UnverifiedPath and continues.
 %
 %   docconvert(...,"Root",r) publishes to the root folder r, placing
 %   stylesheets and scripts in the subfolder "resources". The root folder
@@ -70,7 +67,7 @@ end
 ok = tMd.extension == ".md" & ~tMd.isdir;
 if any( ~ok )
     error( "docmaker:InvalidValue", ...
-        "Markdown documents must have a stored .md extension:\n    %s", ...
+        "Markdown document(s) must have extension .md:\n    %s", ...
         strjoin( tMd.file(~ok), newline + "    " ) )
 end
 
@@ -87,12 +84,12 @@ if isfield( options, "Root" ) % specified
     pRoot = docmaker.abspath( options.Root );
     assert( docmaker.superfolder( pRoot, tMd.folder ) == pRoot, ...
         "docmaker:InvalidValue", ...
-        "Markdown documents must be under folder %s.", pRoot )
+        "Markdown document(s) must be under folder %s.", pRoot )
 else % inferred
     pRoot = docmaker.superfolder( tMd.folder );
     assert( pRoot ~= "", ... % common
         "docmaker:InvalidValue", ...
-        "Markdown documents must be under a common folder." )
+        "Markdown document(s) must be under a common folder." )
 end
 
 % Check for duplicate HTML destinations
@@ -104,19 +101,16 @@ if any( n > 1 )
         strjoin( ufHtml(n > 1), newline + "    " ) )
 end
 
-% Keep exact destinations in place and replace only case aliases.
-existing = isfile( fHtml ) & ~contains( fHtml, ["*", "?"] );
-clashes = false( size( fHtml ) );
-if any( existing )
-    destinations = fHtml(existing);
-    [stored, ok] = docmaker.abspath( destinations );
-    if any( ~ok )
-        error( "docmaker:OperationFailed", ...
-            "Cannot verify existing HTML path(s):\n    %s", ...
-            strjoin( destinations(~ok), newline + "    " ) )
-    end
-    clashes(existing) = stored ~= destinations;
+% Keep existing destinations, replacing only case aliases
+tf = isfile( fHtml ) & ~contains( fHtml, ["*", "?"] );
+[fExisting, ok] = docmaker.abspath( fHtml(tf) );
+if any( ~ok )
+    error( "docmaker:OperationFailed", ...
+        "Cannot verify existing HTML path(s):\n    %s", ...
+        strjoin( fExisting(~ok), newline + "    " ) )
 end
+xHtml = false( size( fHtml ) );
+xHtml(tf) = fExisting ~= fHtml(tf);
 
 % Folders
 pTem = fullfile( fileparts( mfilename( "fullpath" ) ), "resources" );
@@ -142,9 +136,12 @@ fMathCss = fullfile( pTem, "katex.min.css" );
 fSynCss = fullfile( pTem, nSynCss );
 if isfield( options, "Stylesheets" )
     tUserCss = docmaker.dir( options.Stylesheets );
-    assert( all( lower( tUserCss.extension ) == ".css" & ~tUserCss.isdir ), ...
-        "docmaker:InvalidValue", ...
-        "Stylesheets must all be .css files." )
+    ok = lower( tUserCss.extension ) == ".css" & ~tUserCss.isdir;
+    if any( ~ok )
+        error( "docmaker:InvalidValue", ...
+            "Stylesheet(s) must have extension .css:\n    %s", ...
+            strjoin( tUserCss.file(~ok), newline + "    " ) )
+    end
     fUserCss = tUserCss.file;
 else
     fUserCss = strings( 0, 1 ); % empty
@@ -156,9 +153,12 @@ fMathJs = fullfile( pTem, ["katex.min.js"; "katex-render.js"] );
 fSynJs = fullfile( pTem, ["highlight.min.js"; "matlab.min.js"; "highlight-render.js"] );
 if isfield( options, "Scripts" )
     tUserJs = docmaker.dir( options.Scripts );
-    assert( all( lower( tUserJs.extension ) == ".js" & ~tUserJs.isdir ), ...
-        "docmaker:InvalidValue", ...
-        "Scripts must all be .js files." )
+    ok = lower( tUserJs.extension ) == ".js" & ~tUserJs.isdir;
+    if any( ~ok )
+        error( "docmaker:InvalidValue", ...
+            "Script(s) must have extension .js:\n    %s", ...
+            strjoin( tUserJs.file(~ok), newline + "    " ) )
+    end
     fUserJs = tUserJs.file;
 else
     fUserJs = strings( 0, 1 ); % empty
@@ -244,7 +244,7 @@ for ii = 1:height( tMd ) % loop over files
     % Write XML to file
     rRez = relpath( tMd.folder(ii), pRez );
     doc = convert( xml, rRez, fCss, mCss, fJs );
-    if clashes(ii) && isfile( fHtml(ii) )
+    if xHtml(ii) && isfile( fHtml(ii) )
         delete( fHtml(ii) )
         assert( ~isfile( fHtml(ii) ), "docmaker:OperationFailed", ...
             "Cannot delete existing HTML file ""%s"".", fHtml(ii) )
