@@ -501,8 +501,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             html = fileread( task.HTMLFiles.paths() );
-            highlightFiles = ["github.min.css", "github-dark.min.css", ...
-                "highlight.min.js", "matlab.min.js", "highlight-render.js"];
+            highlightFiles = ["highlight.min.js", "matlab.min.js", "highlight-render.js"];
             testCase.verifyFalse( contains( html, highlightFiles ), ...
                 'Syntax="off" must omit all highlighting links.' )
             testCase.verifyNotEmpty( regexp( html, ...

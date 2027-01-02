@@ -9,7 +9,6 @@ classdef tdocconvert < matlab.unittest.TestCase
 
     properties ( Constant, Access = private )
         BaseCss = ["github-markdown.css", "docmaker.css", "copycode.css"]
-        HighlightCss = ["github.min.css", "github-dark.min.css"]
         HighlightJs = ["highlight.min.js", "matlab.min.js", "highlight-render.js"]
     end
 
@@ -52,11 +51,7 @@ classdef tdocconvert < matlab.unittest.TestCase
         batchOrder = struct( 'mathLast', [1 2 3], 'mathFirst', [3 2 1] )
         mathMode = struct( 'off', "off", 'plain', "plain", 'typeset', "typeset" )
         unrenderedMode = struct( 'off', "off", 'plain', "plain" )
-        highlightTheme = struct( ...
-            'light', {{"light", "github.min.css", ""}}, ...
-            'dark', {{"dark", "github-dark.min.css", ""}}, ...
-            'automatic', {{"auto", ["github.min.css", "github-dark.min.css"], ...
-                ["", "(prefers-color-scheme: dark)"]}} )
+        theme = struct( 'light', "light", 'dark', "dark", 'automatic', "auto" )
         taggedFence = struct( ...
             'markdown', {{"markdown", "# Heading"}}, ...
             'css', {{"css", ".callout { color: red; }"}}, ...
@@ -134,28 +129,9 @@ classdef tdocconvert < matlab.unittest.TestCase
                 'src="../resources/copycode.js"' ) )
         end % tResourceLinksFromSameAndSiblingFolders
 
-        function tHighlightingSelectsTheme( testCase, highlightTheme )
-            [theme, css, media] = deal( highlightTheme{:} );
-            md = testCase.writeBatch( join( ["```matlab", "x = 1", "```"], newline ) );
-
-            [page, resources] = docconvert( md, "Theme", theme );
-
-            doc = testCase.parseHtml( fileread( page ) );
-            links = docmaker.list2array( doc.getElementsByTagName( "link" ) );
-            href = arrayfun( @(link) string( link.getAttribute( "href" ) ), links );
-            themes = ["github.min.css", "github-dark.min.css"];
-            selected = ismember( href, "resources/" + themes );
-            actualMedia = arrayfun( @(link) string( link.getAttribute( "media" ) ), ...
-                links(selected) );
-            testCase.verifyEqual( href(selected).', "resources/" + css )
-            testCase.verifyEqual( actualMedia.', media )
-            copied = isfile( fullfile( resources, themes ) );
-            testCase.verifyEqual( themes(copied), css )
-        end % tHighlightingSelectsTheme
-
-        function tMarkdownThemesUseSharedStylesheet( testCase, highlightTheme )
-            theme = highlightTheme{1};
-            rootPage = testCase.writeBatch( "# Theme" );
+        function tMarkdownThemesUseSharedStylesheet( testCase, theme )
+            rootPage = testCase.writeBatch( join( ["# Theme", "", ...
+                "```matlab", "x = 1", "```"], newline ) );
             nested = fullfile( testCase.Folder, "Nested" );
             mkdir( nested )
             nestedPage = fullfile( nested, "Page.md" );
@@ -164,6 +140,9 @@ classdef tdocconvert < matlab.unittest.TestCase
             [pages, resources] = docconvert( [rootPage; nestedPage], ...
                 "Root", testCase.Folder, "Theme", theme );
 
+            testCase.verifyPageAssets( fileread( pages(1) ), ...
+                "resources/" + testCase.BaseCss, ...
+                "resources/" + ["copycode.js", testCase.HighlightJs] )
             paths = ["resources/github-markdown.css"; "../resources/github-markdown.css"];
             for ii = 1:numel( pages )
                 html = fileread( pages(ii) );
@@ -187,13 +166,9 @@ classdef tdocconvert < matlab.unittest.TestCase
 
             html = fileread( page );
             testCase.verifySubstring( html, 'class="language-' + tag + '"' )
-            testCase.verifySubstring( html, 'href="resources/github.min.css"' )
-            doc = testCase.parseHtml( html );
-            scripts = docmaker.list2array( doc.getElementsByTagName( "script" ) );
-            src = arrayfun( @(script) string( script.getAttribute( "src" ) ), scripts );
-            expected = ["highlight.min.js", "matlab.min.js", "highlight-render.js"];
-            testCase.verifyEqual( src.', "resources/" + ["copycode.js", expected] )
-            testCase.verifyTrue( all( isfile( fullfile( resources, expected ) ) ) )
+            testCase.verifyPageAssets( html, "resources/" + testCase.BaseCss, ...
+                "resources/" + ["copycode.js", testCase.HighlightJs] )
+            testCase.verifyTrue( all( isfile( fullfile( resources, testCase.HighlightJs ) ) ) )
         end % tTaggedFencesLoadHighlightRuntime
 
         function tHighlightingLinksAssetsByPage( testCase )
@@ -216,9 +191,8 @@ classdef tdocconvert < matlab.unittest.TestCase
             upper = fileread( pages(3) );
             nested = fileread( pages(4) );
             baseCss = testCase.BaseCss;
-            highlightCss = testCase.HighlightCss;
             highlightJs = testCase.HighlightJs;
-            rootCss = "resources/" + [baseCss, highlightCss, "custom.css"];
+            rootCss = "resources/" + [baseCss, "custom.css"];
             rootJs = "resources/" + ["copycode.js", highlightJs];
 
             testCase.verifySubstring( top, 'class="language-md"' )
@@ -228,11 +202,17 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifyPageAssets( top, rootCss, rootJs )
             testCase.verifyPageAssets( upper, rootCss, rootJs )
             testCase.verifyPageAssets( nested, ...
-                "../resources/" + [baseCss, "katex.min.css", highlightCss, "custom.css"], ...
+                "../resources/" + [baseCss, "katex.min.css", "custom.css"], ...
                 "../resources/" + ["copycode.js", "katex.min.js", "katex-render.js", highlightJs] )
 
-            highlightFiles = [highlightCss, highlightJs, "highlightjs.rights"];
+            highlightFiles = [highlightJs, "highlightjs.rights"];
             testCase.verifyTrue( all( isfile( fullfile( resources, highlightFiles ) ) ) )
+            testCase.verifyFalse( any( isfile( fullfile( resources, ...
+                ["highlight-token-map.json", "highlight-render.js.in"] ) ) ) )
+            adapter = fullfile( resources, "highlight-render.js" );
+            bundled = fullfile( fileparts( which( "docconvert" ) ), ...
+                "resources", "highlight-render.js" );
+            testCase.verifyEqual( fileread( adapter ), fileread( bundled ) )
             testCase.verifyFalse( isfolder( fullfile( resources, "highlightjs" ) ) )
             testCase.verifyEqual( count( log, fullfile( resources, "highlight.min.js" ) ), 1 )
             testCase.verifyEqual( count( log, fullfile( resources, "matlab.min.js" ) ), 1 )
@@ -864,7 +844,7 @@ classdef tdocconvert < matlab.unittest.TestCase
         end
 
         function verifyNoHighlightFiles( testCase, resources )
-            files = [testCase.HighlightCss, testCase.HighlightJs, "highlightjs.rights"];
+            files = [testCase.HighlightJs, "highlightjs.rights"];
             testCase.verifyEmpty( files(isfile( fullfile( resources, files ) )) )
         end % verifyNoHighlightFiles
 
