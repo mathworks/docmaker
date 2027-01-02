@@ -127,7 +127,7 @@ switch options.Theme
         nSynCss = ["github.min.css"; "github-dark.min.css"];
         mSynCss = [""; "(prefers-color-scheme: dark)"];
 end
-fBaseCss = fullfile( pTem, [nGmdCss; "matlaby.css"; "copycode.css"] );
+fBaseCss = fullfile( pTem, [nGmdCss; "docmaker.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
 fSynCss = fullfile( pTem, nSynCss );
 if isfield( options, "Stylesheets" )

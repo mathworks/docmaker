@@ -8,7 +8,7 @@ classdef tdocconvert < matlab.unittest.TestCase
     end
 
     properties ( Constant, Access = private )
-        BaseCss = ["github-markdown.css", "matlaby.css", "copycode.css"]
+        BaseCss = ["github-markdown.css", "docmaker.css", "copycode.css"]
         HighlightCss = ["github.min.css", "github-dark.min.css"]
         HighlightJs = ["highlight.min.js", "matlab.min.js", "highlight-render.js"]
     end
