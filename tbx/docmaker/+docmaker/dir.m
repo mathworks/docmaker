@@ -1,5 +1,5 @@
 function out = dir( q, options )
-%docmaker.dir  List files and folders in stored case
+%docmaker.dir  List files and folders, in stored case
 %
 %   t = docmaker.dir(q) lists files and folders matching the absolute or
 %   relative path(s) q. The output t is a table with variables file,
@@ -41,48 +41,46 @@ end
 q = reshape( [strings(1,0), q{:}], [], 1 );
 
 % Look up each path and report missing literals in input order
-asStruct = options.OutputType == "struct";
-if asStruct
+if options.OutputType == "struct"
     dd = arrayfun( @(x) docmaker.dirutils( "dir", x ), q, ...
         "UniformOutput", false );
 else
     [dd, verified] = arrayfun( @(x) docmaker.dirutils( "dir", x ), q, ...
         "UniformOutput", false );
 end
-found = contains( q, "*" ) | ~cellfun( @isempty, dd );
-if any( ~found )
+ok = contains( q, "*" ) | ~cellfun( @isempty, dd );
+if any( ~ok )
     error( "docmaker:NotFound", ...
         "Path(s) not found:\n    %s", ...
-        strjoin( q(~found), newline + "    " ) )
+        strjoin( q(~ok), newline + "    " ) )
 end
 
 % Combine and deduplicate
 s = vertcat( dir( "" ), dd{:} ); % combine
 f = fullfile( {s.folder}, {s.name} ); % recompose
 f = string( reshape( f, [], 1 ) ); % normalize
-[~, i, group] = unique( f, "stable" );
+[~, i, j] = unique( f, "stable" );
 s = s(i); % select
-if asStruct
-    out = s;
-    return
-end
-f = f(i);
 
-% Merge verification flags for duplicate paths
-rows = vertcat( false(0,2), verified{:} );
-ok = false( numel(i), 1 );
-if ~isempty( i )
-    ok = accumarray( group, rows(:,1), [], @any ) & ...
-        accumarray( group, rows(:,2), [], @any );
-end
-% Prepare table columns
-[p, n, e] = fileparts( f );
-m = string( reshape( {s.date}, [], 1 ) );
-b = reshape( [s.bytes], [], 1 );
-d = reshape( logical( [s.isdir] ), [], 1 ); % folder
+switch options.OutputType
+    case "struct"
+        out = s;
 
-% Build table
-out = table( f, p, n, e, m, b, d, ok, 'VariableNames', ...
-    ["file", "folder", "name", "extension", "date", "bytes", "isdir", "ok"] );
+    case "table"
+        % Merge verification flags for duplicate paths
+        verified = vertcat( false(0,2), verified{:} );
+        verified = [accumarray( j, verified(:,1), [], @any ), ...
+            accumarray( j, verified(:,2), [], @any )];
+        v = all( verified, 2 );
+        % Prepare table columns
+        f = f(i);
+        [p, n, e] = fileparts( f );
+        m = string( reshape( {s.date}, [], 1 ) );
+        b = reshape( [s.bytes], [], 1 );
+        d = reshape( logical( [s.isdir] ), [], 1 ); % folder
+        % Create table
+        out = table( f, p, n, e, m, b, d, v, 'VariableNames', ...
+            ["file", "folder", "name", "extension", "date", "bytes", "isdir", "ok"] );
+end
 
 end % dir

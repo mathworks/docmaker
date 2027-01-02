@@ -1,5 +1,5 @@
 function [p, ok] = abspath( p )
-%docmaker.abspath  Resolve existing paths to absolute paths in stored case
+%docmaker.abspath  Resolve existing paths to absolute paths, in stored case
 %
 %   p = docmaker.abspath(p) resolves a string array of existing files and
 %   folders. Relative paths start at the current MATLAB folder. The
