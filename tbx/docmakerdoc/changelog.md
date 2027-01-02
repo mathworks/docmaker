@@ -10,7 +10,7 @@
 * Updated `docrun` to recognize code blocks and group output
   * :warning: Regenerate older HTML from the original Markdown with `docconvert` before running `docrun`
   * :warning: Update custom CSS or scripts to use `pre > code.language-matlab` for source and `.docmaker-output` for output
-* Fixed `docrun` batching at `Level=7` so each MATLAB code block runs in a separate workspace :bug:
+* Fixed `docrun` batching at `Level=7` so each MATLAB code block runs in a separate workspace :test_tube: :bug:
 * Added a [complete example](example.md) :page_with_curl:
 
 ## Version 0.9.0
