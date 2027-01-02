@@ -38,7 +38,7 @@ function varargout = docrun( html, options )
 %
 %   See also: docconvert, docindex, docdelete
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments ( Repeating )
     html (1,:) string

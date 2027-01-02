@@ -26,7 +26,7 @@ function out = dir( q, options )
 %
 %   See also: dir, fileparts, fullfile, docmaker.abspath
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments ( Repeating )
     q (1,:) string {mustBeNonmissing}

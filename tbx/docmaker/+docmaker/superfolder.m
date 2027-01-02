@@ -13,7 +13,7 @@ function s = superfolder( p )
 %
 %   See also: fileparts
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments ( Repeating )
     p (1,:) string {mustBeFolder}

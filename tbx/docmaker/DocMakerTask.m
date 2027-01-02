@@ -47,7 +47,7 @@ classdef DocMakerTask < matlab.buildtool.Task
     %
     %   See also docconvert, docrun, docindex, matlab.buildtool.Task
 
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     properties ( SetAccess = private, TaskInput )
         % Documentation files in Markdown format

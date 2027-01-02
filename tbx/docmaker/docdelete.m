@@ -19,7 +19,7 @@ function varargout = docdelete( pRoot, options )
 %
 %   See also: docconvert, docrun, docindex
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments
     pRoot (1,1) string {mustBeFolder}

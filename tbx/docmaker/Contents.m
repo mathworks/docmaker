@@ -1,5 +1,5 @@
 % MATLAB DocMaker
-% Version 0.10.0 (R2026b) 29-Dec-2026
+% Version 0.10.0 (R2026b) 02-Jan-2027
 %
 % docconvert         - convert Markdown documents to HTML
 % docrun             - run MATLAB code in HTML documents and insert output
@@ -26,4 +26,4 @@
 % docmaker.replacelinks         - replace links in an XML document
 % docmaker.superfolder          - find a common ancestor folder
 
-%   Copyright 2020-2026 The MathWorks, Inc.
+%   Copyright 2020-2027 The MathWorks, Inc.

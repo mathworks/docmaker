@@ -1,7 +1,7 @@
 function mustBeTheme( theme )
 %docmaker.mustBeTheme  Validation function for named argument Theme
 
-%   Copyright 2026 The MathWorks, Inc.
+%   Copyright 2026-2027 The MathWorks, Inc.
 
 themes = ["none","light","dark","auto"];
 assert( ( ischar( theme ) && ismember( theme, themes ) ) || ...

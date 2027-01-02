@@ -1,7 +1,7 @@
 classdef tUnclosedFences < matlab.unittest.TestCase
     %tUnclosedFences Tests for conversion-time code fence warnings.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     properties ( Constant, Access = private )
         UnclosedCases = struct( ...

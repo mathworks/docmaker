@@ -12,7 +12,7 @@ function doc = md2xml( md, options )
 %
 %   See also: docconvert, docmaker.html2xml
 
-%   Copyright 2026 The MathWorks, Inc.
+%   Copyright 2026-2027 The MathWorks, Inc.
 
 arguments
     md (1,1) string

@@ -1,7 +1,7 @@
 classdef tdocmakerDir < matlab.unittest.TestCase
     %tdocmakerDir Tests for docmaker.dir.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     methods ( Test )
         function tMissingLiteralWithValidPath( testCase )

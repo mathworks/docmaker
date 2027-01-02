@@ -3,7 +3,7 @@
 This software is licensed under the **Modified BSD License**:
 
 ```
-Copyright 2024-2026 The MathWorks, Inc.
+Copyright 2024-2027 The MathWorks, Inc.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -350,4 +350,4 @@ SOFTWARE.
 
 ___
 
-[home](index.md) :house: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2027

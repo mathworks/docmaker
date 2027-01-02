@@ -1,7 +1,7 @@
 function plan = buildfile()
 %buildfile  DocMaker buildfile
 
-%  Copyright 2023-2026 The MathWorks, Inc.
+%  Copyright 2023-2027 The MathWorks, Inc.
 
 % Create a plan from task functions
 plan = buildplan( localfunctions() );
