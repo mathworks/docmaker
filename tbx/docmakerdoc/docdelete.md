@@ -13,7 +13,7 @@ Delete generated artifacts
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `r`:arrow_right: | documentation root folder, as an absolute or relative path | string | yes |
-| `f`:arrow_right: :test_tube: | delete all HTML files (`on`), or only those with matching Markdown files (`off`, default) | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
+| `f`:arrow_right: | delete all HTML files (`on`), or only those with matching Markdown files (`off`, default) :test_tube: | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
 | :arrow_right:`files` | file(s) deleted, as absolute path(s) | string(s) | |
 | :arrow_right:`folders` | folder(s) deleted, as absolute path(s) | string(s) | |
 

@@ -42,8 +42,8 @@ You can set these options as properties after construction.
 | `MathMode`:arrow_right: | math recognition and rendering: `off`, `plain`, or `typeset`; default is `off` | string | |
 | `Syntax`:arrow_right: | syntax highlighting: `on` or `off`; default is `on` | [on/off](https://www.mathworks.com/help/matlab/ref/matlab.lang.onoffswitchstate-class.html) | |
 | `Stylesheets`:arrow_right: | CSS stylesheet(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
-| `Scripts`:arrow_right: :test_tube: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) | string(s) | |
-| `Level`:arrow_right: :test_tube: | batching level, from 0 to 7; default is 0 | double | |
+| `Scripts`:arrow_right: | JavaScript script(s), as absolute or relative path(s); wildcards are [supported](https://www.mathworks.com/help/matlab/ref/dir.html#bsnswnx-1-name) :test_tube: | string(s) | |
+| `Level`:arrow_right: | batching level, from 0 to 7; default is 0 :test_tube: | double | |
 | `FigureSize`:arrow_right: | default figure size `[width height]` in default figure `Units` | double | |
 | `FigureTheme`:arrow_right: | figure theme passed to `docrun` as `Theme`: `none`, `light`, `dark`, or `auto`; default is `none` | string or [theme](https://www.mathworks.com/help/matlab/ref/theme.html) | |
 | `Description`:arrow_right: | task description | string | |
