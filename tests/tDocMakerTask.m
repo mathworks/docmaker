@@ -1,7 +1,7 @@
 classdef tDocMakerTask < matlab.unittest.TestCase
     %tDocMakerTask Tests for DocMakerTask.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
 
     properties ( Access = private )
         % Custom build task.
@@ -141,7 +141,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
 
         end % tNestedRootMatchesGeneratedOutputs
 
-        function tCaseAliasesShareTaskOutputs( testCase )
+        function tCaseAliasesRetainSpellingInDeclaredOutputs( testCase )
             [root, md] = createNestedDocs( testCase );
 
             % Require a filesystem that resolves the alternate spelling
@@ -158,16 +158,18 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             [html, resources] = docconvert( task.MarkdownFiles.absolutePaths(), ...
                 "Root", rootAlias );
 
-            % Check that the output paths use the stored spelling
+            % The declaration uses the input spelling, and conversion uses stored case.
+            storedHtml = fullfile( folder, "guide.html" );
+            declaredHtml = [fullfile( root, "NESTED", "GUIDE.html" ), storedHtml];
             testCase.verifyEqual( auto.Root, folder )
             testCase.verifyEqual( auto.HTMLFiles.paths(), ...
-                fullfile( folder, "guide.html" ) )
+                declaredHtml )
             testCase.verifyEqual( task.Root, root )
             testCase.verifyEqual( task.HTMLFiles.paths(), auto.HTMLFiles.paths() )
-            testCase.verifyEqual( html, task.HTMLFiles.paths() )
+            testCase.verifyEqual( html, storedHtml )
             testCase.verifyEqual( resources, task.Resources.paths() )
             testCase.verifyTrue( isfile( html ) )
-        end % tCaseAliasesShareTaskOutputs
+        end % tCaseAliasesRetainSpellingInDeclaredOutputs
 
         function tDefaultRootUsesNestedSourceFolder( testCase )
 
@@ -326,25 +328,58 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             verifyOutputs( testCase, task, root, extra )
             testCase.verifyFalse( isfile( task.HTMLFiles.paths() ) )
 
-            % The explicit file and matching glob share one HTML output
+            % The explicit file and matching glob each declare the output
             overlapping = DocMakerTask( extra, pattern, "Root", root );
+            html = task.HTMLFiles.paths();
             testCase.verifyEqual( overlapping.HTMLFiles.paths(), ...
-                task.HTMLFiles.paths() )
+                [html, html] )
 
         end % tWildcardOutputsFollowNewSources
 
-        function tHtmlOutputsMatchMixedCaseMarkdown( testCase )
+        function tHtmlOutputsMatchStoredMarkdownBasename( testCase )
             [root, md] = createNestedDocs( testCase );
 
-            % Include a multi-dot filename with a mixed-case extension
-            extra = fullfile( fileparts( md ), "notes.v1.Md" );
+            extra = fullfile( fileparts( md ), "Notes.v1.md" );
             writeText( extra, "# Notes" + newline );
 
             task = DocMakerTask( [md, extra], "Root", root );
 
             verifyOutputs( testCase, task, root, [md, extra] )
             verifyConvertedOutputs( testCase, task )
-        end % tHtmlOutputsMatchMixedCaseMarkdown
+        end % tHtmlOutputsMatchStoredMarkdownBasename
+
+        function tRejectsStoredMixedCaseMarkdown( testCase )
+            [root, md] = createNestedDocs( testCase );
+            pattern = fullfile( fileparts( md ), "Notes.*" );
+            task = DocMakerTask( md, pattern, "Root", root );
+            extra = fullfile( fileparts( md ), "Notes.MD" );
+            writeText( extra, "# Notes" + newline );
+
+            html = fullfile( fileparts( md ), ["guide.html", "Notes.html"] );
+            testCase.verifyError( @() DocMakerTask( extra ), "docmaker:InvalidValue" )
+            testCase.verifyEqual( task.HTMLFiles.paths(), html )
+            testCase.verifyError( @() task.buildDoc(), "docmaker:InvalidValue" )
+            testCase.verifyFalse( any( isfile( html ) ) )
+        end % tRejectsStoredMixedCaseMarkdown
+
+        function tWarnsOnUnverifiableMarkdownAndAcceptsTask( testCase )
+            testCase.assumeTrue( isunix(), "The test uses POSIX folder permissions." )
+            [root, md] = createNestedDocs( testCase );
+            rootArg = "'" + replace( root, "'", "'\''" ) + "'";
+            testCase.addTeardown( @() testCase.verifyEqual( ...
+                system( "chmod u+r " + rootArg ), 0 ) );
+            testCase.assertEqual( system( "chmod a-r " + rootArg ), 0 )
+            testCase.assumeNotEqual( system( "ls " + rootArg + " 2>/dev/null" ), ...
+                0, "The test requires an unlistable parent." )
+
+            task = testCase.verifyWarning( @() DocMakerTask( md ), ...
+                "docmaker:UnverifiedPath" );
+            files = testCase.verifyWarningFree( @() task.HTMLFiles );
+
+            testCase.verifyEqual( task.MarkdownFiles.absolutePaths(), md )
+            testCase.verifyEqual( files.absolutePaths(), ...
+                fullfile( fileparts( md ), "guide.html" ) )
+        end % tWarnsOnUnverifiableMarkdownAndAcceptsTask
 
         function tConfiguredInputsAndMetadataArePreserved( testCase )
 
@@ -456,7 +491,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.assertFalse( result.Failed )
             testCase.verifyFalse( result.TaskResults.UpToDate )
             testCase.verifySubstring( fileread( task.HTMLFiles.paths() ), ...
-                "github-markdown-dark.css" )
+                "github-markdown.css" )
 
             % Disable highlighting with the same theme and source files
             plan = matlab.buildtool.Plan.load( buildFile );
@@ -471,7 +506,7 @@ classdef tDocMakerTask < matlab.unittest.TestCase
             testCase.verifyFalse( contains( html, highlightFiles ), ...
                 'Syntax="off" must omit all highlighting links.' )
             testCase.verifyNotEmpty( regexp( html, ...
-                'highlight-output-matlab"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
+                'docmaker-output"[^>]*><pre[^>]*>\s*91725\s*</pre>', 'once' ) )
 
             % Edit the heading and preserve the fence for the clean rebuild
             writeText( md, join( ["# Updated guide", "", fence], newline ) );

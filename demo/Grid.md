@@ -73,4 +73,4 @@ set(g,'Widths',[-1 100 -2],'Heights',[-1 100])
 
 :point_right: [TabPanel](TabPanel.md)
 
-:copyright: 2009-2024 [The MathWorks, Inc.](https://www.mathworks.com/services/consulting.html)
+:copyright: 2009-2027 [The MathWorks, Inc.](https://www.mathworks.com/services/consulting.html)

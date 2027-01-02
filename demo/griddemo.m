@@ -1,4 +1,4 @@
-% Copyright 2024-2026 The MathWorks, Inc.
+% Copyright 2024-2027 The MathWorks, Inc.
 
 f = figure();
 g = uix.Grid('Parent',f,'Padding',5,'Spacing',5);

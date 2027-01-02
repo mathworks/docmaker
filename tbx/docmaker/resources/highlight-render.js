@@ -1,5 +1,5 @@
 // Highlight supported code blocks emitted by the converter.
-// Copyright 2026 The MathWorks, Inc.
+// Copyright 2026-2027 The MathWorks, Inc.
 
 if (typeof hljs !== 'undefined') {
     document.querySelectorAll('main pre > code[class]').forEach(code => {

@@ -1,4 +1,4 @@
-/* Copyright 2026 The MathWorks, Inc. */
+/* Copyright 2026-2027 The MathWorks, Inc. */
 #ifndef DOCMAKER_MATH_H
 #define DOCMAKER_MATH_H
 

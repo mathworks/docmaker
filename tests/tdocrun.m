@@ -1,7 +1,11 @@
 classdef tdocrun < tDocMaker
     %tdocrun Tests for docrun.
     %
-    %   Copyright 2026 The MathWorks, Inc.
+    %   Copyright 2026-2027 The MathWorks, Inc.
+
+    properties ( Constant, Access = private )
+        Source = "<pre><code class=""language-matlab"">disp(17)&#10;</code></pre>"
+    end
 
     properties ( TestParameter )
         emptySelection = struct( ...
@@ -22,6 +26,22 @@ classdef tdocrun < tDocMaker
             'levelTwo', struct( 'level', 2, 'heading', "## Next batch" ), ...
             'levelSeven', struct( 'level', 7, 'heading', "" ) )
     end
+
+    methods ( TestMethodSetup )
+
+        function stubFigureCapture( testCase )
+            stub = fullfile( testCase.Folder, "stub" );
+            packageFolder = fullfile( stub, "+docmaker" );
+            mkdir( packageFolder )
+            % The stub always returns the same pixels. Testing changes to
+            % an existing figure requires the stub to reflect those
+            % changes.
+            testCase.writeLines( fullfile( packageFolder, "capture.m" ), ...
+                ["function x = capture(~)", "x = zeros(2, 2, 3, 'uint8');", "end"] )
+            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( stub ) );
+        end % stubFigureCapture
+
+    end % methods ( TestMethodSetup )
 
     methods ( Test )
 
@@ -73,13 +93,6 @@ classdef tdocrun < tDocMaker
         end % tLevelSevenIsolatesConsecutiveBlocks
 
         function tClosesOnlyBatchFigures( testCase, figureBatch )
-            stub = fullfile( testCase.Folder, "stub" );
-            packageFolder = fullfile( stub, "+docmaker" );
-            mkdir( packageFolder )
-            testCase.writeLines( fullfile( packageFolder, "capture.m" ), ...
-                ["function x = capture(~)", "x = zeros(2, 2, 3, 'uint8');", "end"] )
-            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( stub ) );
-
             existing = figure( "Tag", "docrun-existing" );
             testCase.addTeardown( @delete, existing );
             testCase.addTeardown( @() delete( findall( groot, "Tag", "docrun-batch" ) ) );
@@ -100,14 +113,100 @@ classdef tdocrun < tDocMaker
             testCase.verifyEqual( string( existing.Name ), "Updated" )
         end % tClosesOnlyBatchFigures
 
-        function tRunsHtmlWithMixedCaseExtension( testCase )
-            html = testCase.writeHtml( "Example.HTML" );
+        function tRejectsStoredMixedCaseHtmlBeforeExecuting( testCase )
+            [html, marker] = writeHtmlWithMarker( testCase );
+            wrong = testCase.writeHtml( "Wrong.HTML", testCase.Source );
+            original = fileread( html );
 
-            files = docrun( html );
+            testCase.verifyError( @() docrun( html, wrong ), "docmaker:InvalidValue" )
+            testCase.verifyError( @() docrun( html, ...
+                fullfile( testCase.Folder, "Wrong.*" ) ), "docmaker:InvalidValue" )
+            testCase.verifyEqual( fileread( html ), original )
+            testCase.verifyFalse( isfile( marker ) )
+        end % tRejectsStoredMixedCaseHtmlBeforeExecuting
 
+        function tChecksStoredHtmlExtensionForAliases( testCase )
+            html = testCase.writeHtml( "Example.html", testCase.Source );
+            testCase.writeHtml( "Wrong.HTML", testCase.Source );
+            aliases = fullfile( testCase.Folder, ["example.HTML", "wrong.html"] );
+            testCase.assumeTrue( all( isfile( aliases ) ), ...
+                "The file system must accept alternate case." )
+
+            testCase.verifyError( @() docrun( aliases(2) ), "docmaker:InvalidValue" )
+            [log, files] = evalc( 'docrun( aliases(1), html )' );
             testCase.verifyEqual( files, html )
-            testCase.verifyTrue( contains( fileread( html ), "highlight-output-matlab" ) )
-        end % tRunsHtmlWithMixedCaseExtension
+            testCase.verifyEqual( count( log, html ), 1 )
+            testCase.verifySubstring( fileread( html ), 'class="docmaker-output"' )
+        end % tChecksStoredHtmlExtensionForAliases
+
+        function tWarnsOnUnverifiableFolderAndExecutes( testCase )
+            testCase.assumeTrue( isunix(), "The test uses POSIX folder permissions." )
+            parent = fullfile( testCase.Folder, "Restricted" );
+            child = fullfile( parent, "Child" );
+            mkdir( child )
+            html = testCase.writeHtml( fullfile( "Restricted", "Child", "Hidden.html" ), ...
+                testCase.Source );
+            parentArg = "'" + replace( parent, "'", "'\''" ) + "'";
+            testCase.addTeardown( @() testCase.verifyEqual( ...
+                system( "chmod u+r " + parentArg ), 0 ) );
+            testCase.assertEqual( system( "chmod a-r " + parentArg ), 0 )
+            testCase.assumeNotEqual( system( "ls " + parentArg + " 2>/dev/null" ), ...
+                0, "The test requires an unlistable parent." )
+            testCase.assertTrue( isfile( html ) )
+            pattern = fullfile( child, "*.html" );
+            matched = docmaker.dir( pattern );
+            testCase.verifyEqual( matched.file, html )
+            testCase.verifyFalse( matched.verified )
+
+            output = testCase.verifyWarning( @() docrun( pattern ), ...
+                "docmaker:UnverifiedPath" );
+
+            testCase.verifyEqual( output, html )
+            testCase.verifySubstring( fileread( html ), 'class="docmaker-output"' )
+        end % tWarnsOnUnverifiableFolderAndExecutes
+
+        function tGroupsTextAndFiguresOnRerun( testCase )
+            source = join( ["a = 42;", "disp(a)", ...
+                "figure('Position',[100 100 250 180]); plot(1:5);", ...
+                "figure('Position',[100 100 300 180]); bar(1:5);"], newline );
+            html = testCase.writeHtml( "Figures.html", ...
+                "<pre><code class=""sample language-matlab"">" + ...
+                source + newline + "</code></pre>" );
+
+            docrun( html )
+            docrun( html )
+
+            doc = matlab.io.xml.dom.Parser().parseFile( html );
+            pre = doc.getElementsByTagName( "pre" ).item( 0 );
+            out = pre.getNextSibling();
+            testCase.verifyEqual( string( out.getTagName() ), "div" )
+            testCase.verifyEqual( string( out.getAttribute( "class" ) ), "docmaker-output" )
+            testCase.verifyEmpty( out.getNextSibling() )
+            children = out.getChildNodes();
+            testCase.assertEqual( children.Length, 3 )
+            text = children.node( 1 );
+            testCase.verifyEqual( string( text.getTagName() ), "pre" )
+            testCase.verifyEqual( strtrim( string( text.TextContent ) ), "42" )
+            firstImage = children.node( 2 );
+            secondImage = children.node( 3 );
+            testCase.verifyEqual( string( firstImage.getTagName() ), "img" )
+            testCase.verifyEqual( string( secondImage.getTagName() ), "img" )
+            firstWidth = str2double( extractBetween( ...
+                firstImage.getAttribute( "style" ), "width: ", "px" ) );
+            secondWidth = str2double( extractBetween( ...
+                secondImage.getAttribute( "style" ), "width: ", "px" ) );
+            testCase.verifyLessThan( firstWidth, secondWidth )
+        end % tGroupsTextAndFiguresOnRerun
+
+        function tRemovesOutputWhenBlockBecomesSilent( testCase )
+            html = testCase.writeHtml( "Silent.html", ...
+                "<pre><code class=""language-matlab"">a = 17;&#10;</code></pre>" + ...
+                "<div class=""docmaker-output""><pre>Old output</pre></div>" );
+
+            docrun( html )
+
+            testCase.verifyFalse( contains( fileread( html ), "docmaker-output" ) )
+        end % tRemovesOutputWhenBlockBecomesSilent
 
         function tEmptySelection( testCase, emptySelection )
             args = emptySelection( testCase.Folder );
@@ -123,7 +222,7 @@ classdef tdocrun < tDocMaker
         end % tEmptySelection
 
         function tRejectsInvalidSelection( testCase, invalidSelection )
-            html = testCase.writeHtml( "Example.html" );
+            html = testCase.writeHtml( "Example.html", testCase.Source );
             originalContents = fileread( html );
             mkdir( fullfile( testCase.Folder, "Folder.html" ) )
             invalidPath = fullfile( testCase.Folder, invalidSelection(1) );
@@ -139,7 +238,7 @@ classdef tdocrun < tDocMaker
         end % tRejectsInvalidSelection
 
         function tRejectsNonfiniteFigureSize( testCase )
-            html = testCase.writeHtml( "Example.html" );
+            html = testCase.writeHtml( "Example.html", testCase.Source );
             windowStyle = get( 0, "DefaultFigureWindowStyle" );
             position = get( 0, "DefaultFigurePosition" );
             testCase.addTeardown( @() set( 0, ...
@@ -154,8 +253,8 @@ classdef tdocrun < tDocMaker
         end % tRejectsNonfiniteFigureSize
 
         function tRunsUniqueMatchesInInputOrder( testCase )
-            first = testCase.writeHtml( "run-z.html" );
-            second = testCase.writeHtml( "run-a.html" );
+            first = testCase.writeHtml( "run-z.html", testCase.Source );
+            second = testCase.writeHtml( "run-a.html", testCase.Source );
 
             [log, files] = evalc( ...
                 'docrun( first, fullfile( testCase.Folder, "run-*.html" ), first )' );
@@ -169,11 +268,16 @@ classdef tdocrun < tDocMaker
 
     methods ( Access = private )
 
-        function html = writeHtml( testCase, name )
+        function [html, marker] = writeHtmlWithMarker( testCase )
+            marker = fullfile( testCase.Folder, "Executed.txt" );
+            code = "fclose(fopen('" + replace( marker, "'", "''" ) + "','w'))";
+            html = testCase.writeHtml( "Valid.html", ...
+                replace( testCase.Source, "disp(17)", code ) );
+        end % writeHtmlWithMarker
+
+        function html = writeHtml( testCase, name, body )
             html = fullfile( testCase.Folder, name );
-            testCase.writeLines( html, ["<html><body>", ...
-                '<div class="highlight-source-matlab"><pre>disp(17)</pre></div>', ...
-                "</body></html>"] )
+            testCase.writeLines( html, "<html><body>" + body + "</body></html>" )
         end % writeHtml
 
         function writeLines( testCase, file, lines )

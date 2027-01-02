@@ -2,9 +2,9 @@ function varargout = docrun( html, options )
 %docrun  Run MATLAB code in HTML documents and insert output
 %
 %   docrun(html) runs MATLAB code blocks in the HTML document(s) html and
-%   inserts the textual and graphical output. Specify html as one or more
-%   strings containing absolute or relative paths, which may include
-%   wildcards.
+%   inserts the textual and graphical output.
+%   Wildcards and relative paths are permitted. Literal paths must exist.
+%   Files must have the extension .html.
 %
 %   Multiple documents can also be specified as docrun(html1,html2,...).
 %
@@ -38,7 +38,7 @@ function varargout = docrun( html, options )
 %
 %   See also: docconvert, docindex, docdelete
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments ( Repeating )
     html (1,:) string
@@ -53,9 +53,17 @@ end
 
 % Check documents
 tHtml = docmaker.dir( html{:} );
-assert( all( lower( tHtml.extension ) == ".html" & ~tHtml.isdir ), ...
-    "docmaker:InvalidValue", ...
-    "HTML documents must all be .html files." )
+if any( ~tHtml.verified )
+    warning( "docmaker:UnverifiedPath", ...
+        "Cannot verify stored path(s):\n    %s", ...
+        strjoin( tHtml.file(~tHtml.verified), newline + "    " ) )
+end
+ok = tHtml.extension == ".html" & ~tHtml.isdir;
+if any( ~ok )
+    error( "docmaker:InvalidValue", ...
+        "HTML document(s) must have extension .html:\n    %s", ...
+        strjoin( tHtml.file(~ok), newline + "    " ) )
+end
 fHtml = tHtml.file;
 
 % Handle degenerate case
@@ -105,13 +113,22 @@ parser = matlab.io.xml.dom.Parser();
 parser.Configuration.AllowDoctype = true;
 doc = parser.parseFile( html );
 
-% Find all headings and divs
+% Clear all previous output
+divs = docmaker.list2array( doc.getElementsByTagName( "div" ) );
+for ii = 1:numel( divs )
+    div = divs(ii);
+    if docmaker.hasclass( div, "docmaker-output" )
+        div.getParentNode().removeChild( div );
+    end
+end
+
+% Find all headings and code elements
 nHeadings = 6; % # HTML heading levels
 allHeadings = cell( nHeadings, 1 ); % preallocate
 for ii = 1:nHeadings
     allHeadings{ii} = docmaker.list2array( doc.getElementsByTagName( "h"+ii ) );
 end
-allDivs = docmaker.list2array( doc.getElementsByTagName( "div" ) );
+allCodes = docmaker.list2array( doc.getElementsByTagName( "code" ) );
 
 % Initialize
 from = doc.getDocumentElement();
@@ -121,26 +138,23 @@ oldFigures = docmaker.figures();
 
 while true
 
-    % Find divs before next heading
+    % Find code elements before next heading
     to = getNextHeading( from, allHeadings );
     if isempty( to )
         toLevel = 0;
-        divs = allDivs(isAfter( allDivs, from ));
+        codes = allCodes(isAfter( allCodes, from ));
     else
         toLevel = sscanf( to.TagName, "h%d" );
-        divs = allDivs(isAfter( allDivs, from ) & isAfter( to, allDivs ));
+        codes = allCodes(isAfter( allCodes, from ) & isAfter( to, allCodes ));
     end
 
-    % Run source divs, remove old output divs
-    for ii = 1:numel( divs )
-        div = divs( ii );
-        if div.hasAttribute( "class" ) && contains( ... % MATLAB input
-                div.getAttribute( "class" ), "highlight-source-matlab" )
-            runDiv( div, theme, w ) % zap
+    % Run MATLAB code blocks
+    for ii = 1:numel( codes )
+        code = codes(ii);
+        if code.getParentNode().getNodeName() == "pre" && ...
+                docmaker.hasclass( code, "language-matlab" )
+            runCode( code, theme, w ) % zap
             if batchLevel == 7, reset(), end
-        elseif div.hasAttribute( "class" ) && contains( ... % MATLAB output
-                div.getAttribute( "class" ), "highlight-output-matlab" )
-            div.getParentNode().removeChild( div ); % remove
         end
     end
 
@@ -179,28 +193,20 @@ writer.writeToFile( doc, html, "utf-8" );
 
 end % run
 
-function runDiv( div, theme, w )
-%runDiv  Run MATLAB code from a div and insert output
+function runCode( code, theme, w )
+%runCode  Run a MATLAB code block and insert output
 %
-%   runDiv(d,tf,w) runs the MATLAB code from the div d with the theme tf
-%   in the workspace w, and inserts the output between d and its next
-%   sibling.
+%   runCode(c,th,w) runs the MATLAB code from the code element c with the
+%   theme th in the workspace w, and inserts the output after its pre element.
 
-% Get related helper elements
-doc = div.getOwnerDocument(); % for node creation
-next = div.getNextSibling(); % for result insertion
+% Extract text
+inText = string( code.TextContent );
 
-% Extract code
-inDiv = div;
-pres = div.getElementsByTagName( "pre" );
-inString = strings( pres.Length, 1 );
-for ii = 1:pres.Length
-    inString(ii) = pres.node( ii ).TextContent;
-end
-inString = strjoin( inString, newline() );
+% Remove trailing newlines
+if endsWith( inText, newline() ), inText = extractBefore( inText, strlength( inText ) ); end
 
-% Ignore code blocks ending with whitespace
-if endsWith( inString, whitespacePattern() ), return, end
+% Ignore code blocks with trailing whitespace
+if endsWith( inText, whitespacePattern() ), return, end
 
 % Capture initial figures and their 'prints
 oldFigures = docmaker.figures();
@@ -208,11 +214,11 @@ oldPrints = arrayfun( @docmaker.capture, oldFigures, "UniformOutput", false );
 
 % Evaluate expression and capture output
 try
-    outString = string( evalinc( w, inString ) );
+    outText = string( evalinc( w, inText ) );
     ok = true; % ok
 catch e
     warning( "docmaker:OperationFailed", "%s", e.message ) % rethrow as warning
-    outString = e.message;
+    outText = e.message;
     ok = false; % error
 end
 
@@ -227,20 +233,27 @@ wasPrints(loc(tf)) = oldPrints(tf); % corresponding
 outFigures = newFigures(~cellfun( @isequal, newPrints, wasPrints )); % select
 outFigures = outFigures(:); % return column vector
 
+% Create output node
+if strlength( outText ) > 0 || ~isempty( outFigures )
+    doc = code.getOwnerDocument();
+    outDiv = doc.createElement( "div" );
+    outDiv.setAttribute( "class", "docmaker-output" );
+else
+    return % no output
+end
+
 % Add text output
-if strlength( outString ) > 0
+if strlength( outText ) > 0
 
     % Strip out markup commonly found in MATLAB output
-    outString = erase( outString, ...
+    outText = erase( outText, ...
         wildcardPattern(1) + characterListPattern(char(8)) ); % backspaces
-    outString = removePattern( outString, ...
+    outText = removePattern( outText, ...
         "<a href=""" + wildcardPattern + """>", "</a>" ); % links
-    outString = removePattern( outString, ...
+    outText = removePattern( outText, ...
         "<strong>", "</strong>" ); % strongs
 
-    % Create HTML elements div, pre, text
-    outDiv = doc.createElement( "div" );
-    outDiv.setAttribute( "class", "highlight highlight-output-matlab" );
+    % Create preformatted text
     outPre = doc.createElement( "pre" );
     outPre.setAttribute( "style", "background-color:var(--bgColor-default);" );
     if ~ok % error, style text color
@@ -248,15 +261,8 @@ if strlength( outString ) > 0
             " color:var(--fgColor-danger);" );
     end
     outDiv.appendChild( outPre );
-    outText = doc.createTextNode( outString );
-    outPre.appendChild( outText );
-
-    % Add output to document
-    if isempty( next )
-        inDiv.getParentNode().appendChild( outDiv ); % end
-    else
-        inDiv.getParentNode().insertBefore( outDiv, next );
-    end
+    outNode = doc.createTextNode( outText );
+    outPre.appendChild( outNode );
 
 end
 
@@ -265,9 +271,6 @@ for jj = 1:numel( outFigures )
 
     outFigure = outFigures(jj);
 
-    % Create HTML elements div, img
-    outDiv = doc.createElement( "div" );
-    outDiv.setAttribute( "class", "highlight highlight-output-matlab" );
     if ~isprop( outFigure, "Theme" ) || isequal( theme, "none" )
         outImg = createSimpleImage( doc, outFigure );
     elseif isequal( theme, "auto" )
@@ -277,16 +280,18 @@ for jj = 1:numel( outFigures )
     end
     outDiv.appendChild( outImg );
 
-    % Add output to document
-    if isempty( next )
-        inDiv.getParentNode().appendChild( outDiv ); % end
-    else
-        inDiv.getParentNode().insertBefore( outDiv, next );
-    end
-
 end
 
-end % runDiv
+% Add output to document
+pre = code.getParentNode();
+next = pre.getNextSibling();
+if isempty( next )
+    pre.getParentNode().appendChild( outDiv ); % end
+else
+    pre.getParentNode().insertBefore( outDiv, next );
+end
+
+end % runCode
 
 function nextHeading = getNextHeading( e, allHeadings )
 %getNextHeading  Get next heading
