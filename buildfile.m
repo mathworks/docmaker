@@ -40,16 +40,16 @@ genFiles = [ ...
     fullfile( genDir, "emoji_map.c" ) ];
 mexInputs = [ ...
     cmarkSourceFiles( cmarkDir, sourceDir )
-    dirSourceFiles( sourceDir )
     filesIn( fullfile( cmarkDir, "src", "*.h" ) )
     filesIn( fullfile( cmarkDir, "extensions", "*.h" ) )
-    filesIn( fullfile( sourceDir, "*.h" ) )
-    fullfile( prj, "buildfile.m" )
     fullfile( cmarkDir, "CMakeLists.txt" )
     fullfile( cmarkDir, "src", "cmark-gfm_version.h.in" )
     rightsInputs
     fullfile( gemojiDir, "db", "emoji.json" )
-    fullfile( sourceDir, "emoji_map.c.in" ) ];
+    fullfile( sourceDir, "emoji_map.c.in" )
+    dirSourceFiles( sourceDir )
+    filesIn( fullfile( sourceDir, "*.h" ) )
+    fullfile( prj, "buildfile.m" ) ];
 mexInputs = mexInputs(isfile(mexInputs));
 plan("mex").Description = "Build the cmark-gfm and filesystem MEX files";
 plan("mex").Inputs = mexInputs;
@@ -143,7 +143,7 @@ mexArgs = { ...
     sourceFiles{:}, ...
     fullfile( genDir, "emoji_map.c" ), ...
     "-outdir", char(mexDir), ...
-    "-output", "cmarkmd2html" };
+    "-output", "cmarkmd2html" }; %#ok<*CCAT>
 mex( mexArgs{:} );
 
 sourceFiles = cellstr( dirSourceFiles( sourceDir ) );
