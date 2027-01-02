@@ -47,13 +47,13 @@ A fenced code block produces a `<pre>` element containing a `<code>` element. Fo
 <pre><code class="language-matlab">...</code></pre>
 ```
 
-With `Syntax="on"`, highlight.js reads the `language-...` class to determine how to highlight the code. With `Syntax="off"`, the code displays as plain text.
+With `Syntax="on"`, highlight.js runs in the browser and uses the `language-...` class to select a grammar and tokenize the code. A rendering script then maps the token classes to GitHub Markdown classes. With `Syntax="off"`, the code block uses the page’s plain code styling.
 
-Colors follow the page `Theme`. The `light` and `dark` themes use fixed color schemes, and `auto` follows the system theme.
+The bundled GitHub Markdown stylesheet colors the tokens according to the page `Theme`. The `light` and `dark` themes use fixed color schemes, and `auto` follows the system theme.
 
 Syntax colors may differ from those in the MATLAB Editor.
 
-Highlighting works offline because DocMaker copies the highlight.js scripts and stylesheets to the output `resources` folder.
+Highlighting works offline because the page loads the scripts and stylesheet from the output `resources` folder.
 
 ___
 
