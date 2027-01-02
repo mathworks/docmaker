@@ -624,6 +624,23 @@ classdef tdocconvert < matlab.unittest.TestCase
 
         end % tConversionProducesHTMLFile
 
+        function tPublishesFootnoteLinks( testCase )
+
+            markdownFile = fullfile( testCase.Folder, "Footnote.md" );
+            testCase.writeLines( ["See the note.[^note]"; ""; ...
+                "[^note]: See the [guide](guide.md)."], markdownFile )
+
+            output = docconvert( markdownFile, "Root", testCase.Folder );
+            html = fileread( output );
+
+            testCase.verifySubstring( html, ' href="#fn-1"' )
+            testCase.verifySubstring( html, ' id="fn-1"' )
+            testCase.verifySubstring( html, ' href="#fnref-1"' )
+            testCase.verifySubstring( html, ' id="fnref-1"' )
+            testCase.verifySubstring( html, ' href="guide.html"' )
+
+        end % tPublishesFootnoteLinks
+
         function tRewritesPercentEncodedMarkdownLink( testCase )
 
             markdownFile = fullfile( testCase.Folder, "EncodedLink.md" );
