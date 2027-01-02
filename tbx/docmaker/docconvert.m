@@ -113,21 +113,8 @@ pTem = fullfile( fileparts( mfilename( "fullpath" ) ), "resources" );
 pRez = fullfile( pRoot, "resources" );
 
 % Find stylesheets
-nGmdCss = "github-markdown.css";
-switch options.Theme
-    case "light"
-        nSynCss = "github.min.css";
-        mSynCss = "";
-    case "dark"
-        nSynCss = "github-dark.min.css";
-        mSynCss = "";
-    case "auto"
-        nSynCss = ["github.min.css"; "github-dark.min.css"];
-        mSynCss = [""; "(prefers-color-scheme: dark)"];
-end
-fBaseCss = fullfile( pTem, [nGmdCss; "docmaker.css"; "copycode.css"] );
+fBaseCss = fullfile( pTem, ["github-markdown.css"; "docmaker.css"; "copycode.css"] );
 fMathCss = fullfile( pTem, "katex.min.css" );
-fSynCss = fullfile( pTem, nSynCss );
 if isfield( options, "Stylesheets" )
     tUserCss = docmaker.dir( options.Stylesheets );
     ok = lower( tUserCss.extension ) == ".css" & ~tUserCss.isdir;
@@ -211,7 +198,6 @@ for ii = 1:height( tMd ) % loop over files
     end
 
     if hasCode && ~anyHasCode
-        copyfiles( fSynCss, pRez )
         copyfiles( fSynJs, pRez )
         copyfiles( fSynRights, pRez )
         anyHasCode = true;
@@ -219,25 +205,20 @@ for ii = 1:height( tMd ) % loop over files
 
     % Select resources for this page
     fCss = fBaseCss;
-    mCss = strings( size( fBaseCss ) );
     fJs = fBaseJs;
     if hasMath
         fCss = [fCss; fMathCss];
-        mCss = [mCss; strings( size( fMathCss ) )];
         fJs = [fJs; fMathJs];
     end
     if hasCode
-        fCss = [fCss; fSynCss];
-        mCss = [mCss; mSynCss];
         fJs = [fJs; fSynJs];
     end
     fCss = [fCss; fUserCss];
-    mCss = [mCss; strings( size( fUserCss ) )];
     fJs = [fJs; fUserJs];
 
     % Write XML to file
     rRez = relpath( tMd.folder(ii), pRez );
-    doc = convert( xml, rRez, fCss, mCss, fJs, options.Theme );
+    doc = convert( xml, rRez, fCss, fJs, options.Theme );
     if xHtml(ii) && isfile( fHtml(ii) )
         delete( fHtml(ii) )
         assert( ~isfile( fHtml(ii) ), "docmaker:OperationFailed", ...
@@ -306,14 +287,13 @@ end
 
 end % containsCode
 
-function doc = convert( xml, rRez, fCss, mCss, fJs, t )
+function doc = convert( xml, rRez, fCss, fJs, t )
 %convert  Convert Markdown document to HTML with stylesheets and scripts
 %
-%   doc = convert(xml,res,css,m,js,t) assembles an HTML document from xml.
+%   doc = convert(xml,res,css,js,t) assembles an HTML document from xml.
 %   css and js are source paths to the resources copied to res, the path to
-%   the resources folder relative to the Markdown document. m contains the
-%   CSS media queries, with empty strings for stylesheets without a query.
-%   t selects the page theme.
+%   the resources folder relative to the Markdown document. t selects the
+%   page theme.
 
 % Replace Markdown links
 docmaker.replacelinks( xml, ".md", ".html" )
@@ -358,9 +338,6 @@ for ii = 1:numel( fCss )
     link = createElement( doc, "link" );
     link.setAttribute( "rel", "stylesheet" );
     link.setAttribute( "href", rCss );
-    if mCss(ii) ~= ""
-        link.setAttribute( "media", mCss(ii) );
-    end
     appendChild( head, link );
 end
 

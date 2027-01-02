@@ -19,28 +19,78 @@ function readScript(filename) {
 
 function codeBlock(language, textContent, innerHTML) {
     const className = language ? `language-${language}` : '';
-    return {className, textContent, innerHTML, children: []};
+    let parts;
+    return {
+        className,
+        children: [],
+        get textContent() { return parts ? sourceText(this.innerHTML) : textContent; },
+        get innerHTML() {
+            return parts ? parts.map(part => typeof part === 'string' ? part :
+                `<span class="${part.classes.join(' ')}">`).join('') : innerHTML;
+        },
+        set innerHTML(value) { innerHTML = value; parts = undefined; },
+        querySelectorAll(selector) {
+            assert.equal(selector, 'span[class]');
+            const spans = [];
+            let parent;
+            // Model the nested spans emitted by highlight.js.
+            parts = innerHTML.split(/(<span class="[^"]+">|<\/span>)/).map(part => {
+                if (part === '</span>') {
+                    parent = parent.parent;
+                    return part;
+                }
+                const opening = /^<span class="([^"]+)">$/.exec(part);
+                if (!opening) return part;
+                const classes = opening[1].split(' ');
+                const span = {
+                    classes,
+                    parent,
+                    classList: {
+                        [Symbol.iterator]() { return classes.values(); },
+                        replace(from, to) { classes[classes.indexOf(from)] = to; },
+                    },
+                    matches(selector) {
+                        if (selector === ':not(.language_)') return !classes.includes('language_');
+                        assert.equal(selector, '.hljs-tag *');
+                        for (let ancestor = this.parent; ancestor; ancestor = ancestor.parent) {
+                            if (ancestor.classes.includes('hljs-tag')) return true;
+                        }
+                        return false;
+                    },
+                };
+                spans.push(span);
+                parent = span;
+                return span;
+            });
+            return spans;
+        },
+    };
 }
 
 function render(codes, scripts = [runtime, grammar]) {
-    const context = vm.createContext({document: {querySelectorAll(selector) {
-        assert.equal(selector, 'main pre > code[class]');
-        return codes;
-    }}});
+    const context = vm.createContext({document: {
+        querySelectorAll(selector) {
+            assert.equal(selector, 'main pre > code[class]');
+            return codes;
+        },
+    }});
     for (const script of [...scripts, adapter]) {
         script.runInContext(context);
     }
 }
 
+function sourceText(html) {
+    const entities = {amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'"};
+    return html.replace(/<\/?span\b[^>]*>/g, '')
+        .replace(/&(amp|lt|gt|quot|#x27);/g, (_, entity) => entities[entity]);
+}
+
 function assertHighlighted(code, source, tokens) {
     for (const token of tokens) {
-        assert.ok(code.innerHTML.includes(`class="hljs-${token}"`), token);
+        assert.ok(code.innerHTML.includes(`class="${token}"`), token);
     }
     assert.doesNotMatch(code.innerHTML, /<tag>/);
-    const entities = {amp: '&', lt: '<', gt: '>', quot: '"', '#x27': "'"};
-    const text = code.innerHTML.replace(/<\/?span\b[^>]*>/g, '')
-        .replace(/&(amp|lt|gt|quot|#x27);/g, (_, entity) => entities[entity]);
-    assert.equal(text, source);
+    assert.equal(code.textContent, source);
 }
 
 test('MATLAB tokens preserve the source text and escape HTML', () => {
@@ -48,27 +98,58 @@ test('MATLAB tokens preserve the source text and escape HTML', () => {
     const code = codeBlock('matlab', source);
     render([code]);
 
-    assertHighlighted(code, source, ['keyword', 'comment', 'string', 'number']);
+    assertHighlighted(code, source, ['pl-k', 'pl-c', 'pl-s', 'pl-c1', 'hljs-built_in']);
+    assert.ok(code.innerHTML.includes('<span class="hljs-built_in">disp</span>'));
+    assert.equal(code.className, 'language-matlab');
 });
 
 for (const tag of ['markdown', 'md']) {
     test(`${tag} tokens render with the base runtime and preserve the source text`, () => {
-        const source = '\n# Heading\n\n**bold** and *italic*  \n\n[link](https://example.com)\n\n<tag> & text\n';
+        const source = '\n# Heading\n\n**bold** and *italic*  \n\n- [link](https://example.com)\n\n<tag> & text\n';
         const code = codeBlock(tag, source);
         const matlab = codeBlock('matlab', 'if x > 1', 'if x &gt; 1');
         render([matlab, code], [runtime]);
 
-        assertHighlighted(code, source, ['section', 'strong', 'emphasis', 'link']);
+        assertHighlighted(code, source, ['pl-mh', 'pl-mb', 'pl-mi', 'pl-ml', 'pl-corl']);
         assert.equal(matlab.innerHTML, 'if x &gt; 1');
     });
 }
 
 test('CSS tokens render with the base runtime and preserve the source text', () => {
-    const source = '\n/* comment */\n.callout {\n  color: #123456;\n  content: "<tag> & text";\n}\n';
+    const source = '\n/* comment */\na.callout {\n  color: #123456;\n  content: "<tag> & text";\n}\n';
     const code = codeBlock('css', source);
     render([code], [runtime]);
 
-    assertHighlighted(code, source, ['comment', 'selector-class', 'attribute', 'number', 'string']);
+    assertHighlighted(code, source, ['pl-c', 'pl-ent', 'hljs-selector-class', 'hljs-attribute', 'pl-c1', 'pl-s']);
+});
+
+test('HTML tag and attribute names are translated inside the outer tag span', () => {
+    const source = '<a href="https://example.com/?x=1&y=2">tag</a>';
+    const code = codeBlock('html', source);
+    render([code], [runtime]);
+
+    assertHighlighted(code, source, ['hljs-tag', 'pl-ent', 'pl-e', 'pl-s']);
+    assert.match(code.innerHTML, /<span class="hljs-tag">&lt;<span class="pl-ent">a<\/span> <span class="pl-e">href<\/span>/);
+    assert.doesNotMatch(code.innerHTML, /hljs-name|hljs-attr/);
+});
+
+test('JavaScript title modifiers and scopes outside selector rules are preserved', () => {
+    const source = 'class Child extends Parent { greet() { return this.value; } }\n' +
+        'const match = /word+/g;\nconst node = {href: true};';
+    const code = codeBlock('javascript', source);
+    render([code], [runtime]);
+
+    assertHighlighted(code, source, ['pl-en class_', 'pl-en class_ inherited__',
+        'pl-en function_', 'hljs-variable language_', 'hljs-attr', 'pl-c1', 'pl-sr']);
+    assert.doesNotMatch(code.innerHTML, /hljs-title|pl-v|pl-e">/);
+});
+
+test('ordinary variables are translated while language variables keep their scope', () => {
+    const source = '<?php $variable = true; $this->method(); ?>';
+    const code = codeBlock('php', source);
+    render([code], [runtime]);
+
+    assertHighlighted(code, source, ['pl-v', 'hljs-variable language_', 'pl-en function_ invoke__']);
 });
 
 test('registered aliases highlight alongside plain untagged and unknown code', () => {
@@ -78,7 +159,7 @@ test('registered aliases highlight alongside plain untagged and unknown code', (
     const unknown = codeBlock('not-a-language', source, source);
     render([python, untagged, unknown], [runtime]);
 
-    assertHighlighted(python, source, ['keyword', 'string']);
+    assertHighlighted(python, source, ['pl-k', 'pl-s']);
     assert.equal(untagged.innerHTML, source);
     assert.equal(unknown.innerHTML, source);
 });
@@ -97,7 +178,8 @@ test('code stays readable when highlighting scripts are unavailable', () => {
     assert.equal(code.innerHTML, 'if x &gt; 1');
 });
 
-function copyFixture(clipboard, fallback, selectText = () => {}) {
+function copyFixture(clipboard, fallback, selectText = () => {},
+    sourceText = '\n  x = 1   \n    disp(x) \n') {
     function element(tagName) {
         const classes = new Set();
         return {
@@ -112,7 +194,7 @@ function copyFixture(clipboard, fallback, selectText = () => {}) {
         };
     }
     const source = element('CODE');
-    source.textContent = '\n  x = 1   \n    disp(x) \n';
+    source.textContent = sourceText;
     const children = [source];
     const pre = Object.assign(element('PRE'), {
         firstElementChild: source,
@@ -170,6 +252,19 @@ function copyFixture(clipboard, fallback, selectText = () => {}) {
         hasTemporaryTextarea() { return selected !== undefined; },
     };
 }
+
+test('copying highlighted code preserves source characters and existing whitespace handling', async () => {
+    const source = '\n  if x > 1  \n    disp("<tag> & text")\n  end\n';
+    const code = codeBlock('matlab', source);
+    render([code]);
+
+    const {button, status} = copyFixture(undefined, text => {
+        assert.equal(text, 'if x > 1\n    disp("<tag> & text")\n  end');
+        return true;
+    }, undefined, code.textContent);
+    await button.onclick();
+    assert.equal(status.textContent, 'Copied!');
+});
 
 test('copy success waits for the clipboard, then announces and restores the icon', async () => {
     let resolveWrite;
