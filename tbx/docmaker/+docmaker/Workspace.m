@@ -242,7 +242,7 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
 
             % Quote arguments and keep command form
             args = "'" + replace( string( [args{:}] ), "'", "''" ) + "'";
-            expr = strjoin( ["save", args], " " );
+            expr = "save " + strjoin( args, " " );
 
             % Evaluate
             try
@@ -275,7 +275,7 @@ classdef Workspace < handle & matlab.mixin.CustomDisplay
 
             % Quote arguments and keep command form
             args = "'" + replace( string( [args{:}] ), "'", "''" ) + "'";
-            expr = strjoin( ["load", args], " " );
+            expr = "load " + strjoin( args, " " );
 
             % Evaluate
             try
