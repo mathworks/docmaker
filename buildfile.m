@@ -38,10 +38,8 @@ rightsFiles = [ ...
 genFiles = [ ...
     fullfile( genDir, "cmark-gfm_version.h" )
     fullfile( genDir, "emoji_map.c" ) ];
-mexSourceFiles = cmarkSourceFiles( cmarkDir, sourceDir, genDir );
-genEmojiMap = fullfile( genDir, "emoji_map.c" );
 mexInputs = [ ...
-    mexSourceFiles(mexSourceFiles ~= genEmojiMap)
+    cmarkSourceFiles( cmarkDir, sourceDir )
     dirSourceFiles( sourceDir )
     filesIn( fullfile( cmarkDir, "src", "*.h" ) )
     filesIn( fullfile( cmarkDir, "extensions", "*.h" ) )
@@ -135,7 +133,7 @@ mexDir = fullfile( root, "tbx", tbxname(), "+docmaker" );
 
 generateSources( root );
 
-sourceFiles = cellstr( cmarkSourceFiles( cmarkDir, sourceDir, genDir ) );
+sourceFiles = cellstr( cmarkSourceFiles( cmarkDir, sourceDir ) );
 mexArgs = { ...
     "-R2018a", ...
     "-I" + sourceDir, ...
@@ -143,6 +141,7 @@ mexArgs = { ...
     "-I" + fullfile( cmarkDir, "src" ), ...
     "-I" + fullfile( cmarkDir, "extensions" ), ...
     sourceFiles{:}, ...
+    fullfile( genDir, "emoji_map.c" ), ...
     "-outdir", char(mexDir), ...
     "-output", "cmarkmd2html" };
 mex( mexArgs{:} );
@@ -232,12 +231,11 @@ end
 
 end % packageTask
 
-function files = cmarkSourceFiles( cmarkDir, sourceDir, genDir )
-%cmarkSourceFiles  List cmark-gfm files for MEX compilation
+function files = cmarkSourceFiles( cmarkDir, sourceDir )
+%cmarkSourceFiles  List cmark-gfm MEX source files
 %
-%   files = cmarkSourceFiles(cmarkDir,sourceDir,genDir) returns the C
-%   source files used to compile the cmark-gfm MEX, including the
-%   generated emoji map in genDir.
+%   files = cmarkSourceFiles(cmarkDir,sourceDir) returns the paths of
+%   the C sources supplied by the cmark-gfm submodule and this toolbox.
 
 srcNames = [ ...
     "cmark.c"; "node.c"; "iterator.c"; "blocks.c"; "inlines.c"; ...
@@ -255,8 +253,7 @@ files = [ ...
     fullfile( cmarkDir, "extensions", extensionNames )
     fullfile( sourceDir, "emoji.c" )
     fullfile( sourceDir, "math.c" )
-    fullfile( sourceDir, "cmark-gfm_mex.c" )
-    fullfile( genDir, "emoji_map.c" ) ];
+    fullfile( sourceDir, "cmark-gfm_mex.c" ) ];
 
 end % cmarkSourceFiles
 
