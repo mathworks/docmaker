@@ -7,7 +7,7 @@ function replacelinks( doc, old, new )
 %   For example, replace Markdown links with HTML links using:
 %      docmaker.replacelinks(doc,".md",".html")
 
-%   Copyright 2024-2026 The MathWorks, Inc.
+%   Copyright 2024-2027 The MathWorks, Inc.
 
 arguments
     doc (1,1) matlab.io.xml.dom.Document

@@ -2,13 +2,7 @@
 
 Private workspace for assigning variables and evaluating expressions
 
-## Properties
-
-`docmaker.Workspace` has no public properties.
-
-## Methods
-
-### Creation
+## Creation
 
 `w = docmaker.Workspace()` creates a new, empty workspace `w`.
 
@@ -18,7 +12,8 @@ Private workspace for assigning variables and evaluating expressions
 | :-: | --- | :-: | :-: |
 | `n`:arrow_right: | variable name(s) | string(s) | |
 | `v`:arrow_right: | variable value(s) | any | |
-| :arrow_right:`w` | workspace | `docmaker.Workspace` | |
+
+## Methods
 
 ### Assignment
 
@@ -142,4 +137,4 @@ w2
 
 ___
 
-[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [math](math.md) :1234: | [syntax](syntax.md) :art: | [build](automation.md) :factory: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | [convert](docconvert.md) :arrow_right: | [run](docrun.md) :runner: | [index](docindex.md) :scroll: | [delete](docdelete.md) :recycle: | [math](math.md) :1234: | [syntax](syntax.md) :art: | [build](automation.md) :factory: | [about](about.md) :hatching_chick: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2027

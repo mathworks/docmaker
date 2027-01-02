@@ -158,9 +158,9 @@ jobs:
           name: mexa64
           path: artifacts/linux
 
-      - name: Stage the Linux MEX
+      - name: Stage the Linux MEX files
         shell: bash
-        run: cp artifacts/linux/cmarkmd2html.mexa64 tbx/docmaker/+docmaker/
+        run: cp artifacts/linux/{cmarkmd2html,dirutils}.mexa64 tbx/docmaker/+docmaker/
 
       - name: Set up MATLAB
         uses: matlab-actions/setup-matlab@v3
@@ -271,9 +271,9 @@ jobs:
       - name: Stage the non-Linux MEX files
         shell: bash
         run: |
-          cp artifacts/platforms/cmarkmd2html.mexw64 tbx/docmaker/+docmaker/
-          cp artifacts/platforms/cmarkmd2html.mexmaci64 tbx/docmaker/+docmaker/
-          cp artifacts/platforms/cmarkmd2html.mexmaca64 tbx/docmaker/+docmaker/
+          for name in cmarkmd2html dirutils; do
+            cp artifacts/platforms/"$name".{mexw64,mexmaci64,mexmaca64} tbx/docmaker/+docmaker/
+          done
 
       - name: Set up MATLAB
         uses: matlab-actions/setup-matlab@v3
@@ -296,11 +296,15 @@ jobs:
         run: |
           toolbox="releases/$RELEASE_ASSET"
           test -f "$toolbox"
-          for mex in cmarkmd2html.mexw64 cmarkmd2html.mexa64 cmarkmd2html.mexmaca64 cmarkmd2html.mexmaci64; do
-            if ! unzip -Z1 "$toolbox" | awk -F/ -v file="$mex" '$NF == file { found = 1 } END { exit !found }'; then
-              echo "Missing $mex in $toolbox"
-              exit 1
-            fi
+          entries=$(unzip -Z1 "$toolbox")
+          for name in cmarkmd2html dirutils; do
+            for extension in mexw64 mexa64 mexmaca64 mexmaci64; do
+              mex="$name.$extension"
+              if ! awk -F/ -v file="$mex" '$NF == file { found = 1 } END { exit !found }' <<< "$entries"; then
+                echo "Missing $mex in $toolbox"
+                exit 1
+              fi
+            done
           done
 
       - name: Upload the toolbox artifact

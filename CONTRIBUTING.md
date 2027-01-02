@@ -42,13 +42,13 @@ mex -setup C
 Run `buildtool` tasks in MATLAB from the repository root.
 
 * `check` checks code issues and project configuration.
-* `mex` generates cmark-gfm version and emoji sources, then builds the MEX file for the current MATLAB platform.
+* `mex` generates cmark-gfm version and emoji sources, then builds the converter and filesystem MEX files for the current MATLAB platform.
 * `test` runs the toolbox unit tests after `check` and `mex`.
 * `doc` generates DocMaker's own documentation and exercises the toolbox.
 * `package` runs `test` and `doc`, then builds the `.mltbx` package.
 * `clean` removes generated build artifacts.
 
-Run `buildtool mex` to build just the converter. The task generates `build/cmark-gfm/cmark-gfm_version.h` and `build/cmark-gfm/emoji_map.c`, then compiles the bundled cmark-gfm sources into `tbx/docmaker/+docmaker/cmarkmd2html.<mexext>`.
+Run `buildtool mex` to build the native binaries. The task generates `build/cmark-gfm/cmark-gfm_version.h` and `build/cmark-gfm/emoji_map.c`, then builds `cmarkmd2html.<mexext>` and `dirutils.<mexext>` in `tbx/docmaker/+docmaker`.
 
 Run `buildtool test` for the local MATLAB checks and unit tests. For a clean rebuild, run these commands in order.
 

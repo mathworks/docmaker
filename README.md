@@ -39,4 +39,4 @@ DocMaker uses [cmark-gfm](https://github.com/github/cmark-gfm) for Markdown conv
 
 ___
 
-:copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+:copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2027

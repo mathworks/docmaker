@@ -1,5 +1,5 @@
 // Exercise the bundled KaTeX with options supplied by the real span adapter.
-// Copyright 2026 The MathWorks, Inc.
+// Copyright 2026-2027 The MathWorks, Inc.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

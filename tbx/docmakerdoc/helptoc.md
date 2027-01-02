@@ -10,7 +10,7 @@
     * [DocMakerTask](DocMakerTask.md)
     * [docmaker.Workspace](workspace.md)
   * [User guide](guide.md)
-    * [Example](example.md)
+    * [A complete example](example.md)
     * [Emoji support](emoji.md)
     * [Math support](math.md)
     * [Syntax highlighting](syntax.md)
@@ -20,4 +20,4 @@
 
 ___
 
-[home](index.md) :house: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2026
+[home](index.md) :house: | :copyright: [MathWorks](https://www.mathworks.com/services/consulting.html) 2024-2027
