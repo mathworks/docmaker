@@ -10,7 +10,7 @@
 * Updated `docrun` to recognize code blocks and group output
   * :warning: Regenerate older HTML from the original Markdown with `docconvert` before running `docrun`
   * :warning: Update custom CSS or scripts to use `pre > code.language-matlab` for source and `.docmaker-output` for output
-* :bug: Fixed `docrun` batching at `Level=7` so each MATLAB code block runs in a separate workspace
+* Fixed `docrun` batching at `Level=7` so each MATLAB code block runs in a separate workspace :bug:
 * Added a [complete example](example.md) :page_with_curl:
 
 ## Version 0.9.0
@@ -26,7 +26,7 @@
   * :warning: Check existing formulas against [KaTeX's supported functions](https://katex.org/docs/supported.html)
 * Added guides for [math](math.md) and [emoji](emoji.md)
 * Added `Force="on"` to `docdelete` to delete all HTML files, including orphaned and separately authored files
-* :bug: Fixed `DocMakerTask` incremental builds and cleanup with an explicit `Root`
+* Fixed `DocMakerTask` incremental builds and cleanup with an explicit `Root` :bug:
 * Use file and folder names as stored *on the file system*, unlike `dir` and `fileattrib` :face_exhaling:
 * Updated bundled [GitHub Markdown CSS](https://github.com/sindresorhus/github-markdown-css) to 5.9.0
 
