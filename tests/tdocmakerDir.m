@@ -63,7 +63,7 @@ classdef tdocmakerDir < matlab.unittest.TestCase
             t = docmaker.dir( alias, md, fullfile( folder, "*.MD" ) );
 
             testCase.verifyEqual( t.file, md )
-            testCase.verifyEqual( t.ok, true )
+            testCase.verifyEqual( t.verified, true )
             testCase.verifyEqual( t.folder, folder )
             testCase.verifyEqual( t.name, "Guide" )
             testCase.verifyEqual( t.extension, ".MD" )
@@ -123,7 +123,7 @@ classdef tdocmakerDir < matlab.unittest.TestCase
 
             t = docmaker.dir( fullfile( link, "*.md" ) );
             testCase.verifyEqual( t.file, fullfile( link, "Guide.md" ) )
-            testCase.verifyEqual( t.ok, true )
+            testCase.verifyEqual( t.verified, true )
             testCase.verifyEqual( docmaker.superfolder( links, t.folder ), links )
             testCase.verifyEqual( docmaker.dirutils( "path", link ), link )
         end % tLinkedFolderKeepsHierarchy
@@ -180,7 +180,7 @@ classdef tdocmakerDir < matlab.unittest.TestCase
                 ["z.archive"; "a"; "README"], [".md"; ".md"; ""], ...
                 string( {s.date}.' ), [s.bytes].', [false; true; false], ...
                 true(3,1), 'VariableNames', ["file", "folder", "name", ...
-                "extension", "date", "bytes", "isdir", "ok"] );
+                "extension", "date", "bytes", "isdir", "verified"] );
 
             tActual = docmaker.dir( [first, query], third );
 
@@ -199,7 +199,7 @@ classdef tdocmakerDir < matlab.unittest.TestCase
                 ["string", "string", "string", "string", ...
                 "string", "double", "logical", "logical"], 'VariableNames', ...
                 ["file", "folder", "name", "extension", "date", "bytes", ...
-                "isdir", "ok"] );
+                "isdir", "verified"] );
 
             testCase.verifyEqual( docmaker.dir(), tExpected )
             testCase.verifyEqual( docmaker.dir( strings( 1, 0 ) ), tExpected )

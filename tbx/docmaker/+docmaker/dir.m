@@ -3,9 +3,9 @@ function out = dir( q, options )
 %
 %   t = docmaker.dir(q) lists files and folders matching the absolute or
 %   relative path(s) q. The output t is a table with variables file,
-%   folder, name, extension, date, bytes, isdir, and ok. The file
-%   variable contains the full path. The ok variable is true for
-%   an entry when both its basename and folder spelling are verified.
+%   folder, name, extension, date, bytes, isdir, and verified. file
+%   contains the full path, and verified is true when both the folder
+%   and basename match their stored spelling.
 %
 %   t = docmaker.dir(q1,q2,...) combines the results for multiple inputs.
 %
@@ -24,7 +24,7 @@ function out = dir( q, options )
 %   behavior differs from built-in dir and fileattrib, which preserve the
 %   query spelling for literal path components.
 %
-%   See also: dir, fileparts
+%   See also: dir, fileparts, fullfile, docmaker.abspath
 
 %   Copyright 2024-2026 The MathWorks, Inc.
 
@@ -80,7 +80,8 @@ switch options.OutputType
         d = reshape( logical( [s.isdir] ), [], 1 ); % folder
         % Create table
         out = table( f, p, n, e, m, b, d, v, 'VariableNames', ...
-            ["file", "folder", "name", "extension", "date", "bytes", "isdir", "ok"] );
+            ["file", "folder", "name", "extension", "date", "bytes", ...
+                "isdir", "verified"] );
 end
 
 end % dir

@@ -53,10 +53,10 @@ end
 
 % Check documents
 tHtml = docmaker.dir( html{:} );
-if any( ~tHtml.ok )
+if any( ~tHtml.verified )
     warning( "docmaker:UnverifiedPath", ...
         "Cannot verify stored path(s):\n    %s", ...
-        strjoin( tHtml.file(~tHtml.ok), newline + "    " ) )
+        strjoin( tHtml.file(~tHtml.verified), newline + "    " ) )
 end
 ok = tHtml.extension == ".html" & ~tHtml.isdir;
 if any( ~ok )

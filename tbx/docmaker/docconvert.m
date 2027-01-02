@@ -55,10 +55,10 @@ end
 
 % Check documents
 tMd = docmaker.dir( md{:} );
-if any( ~tMd.ok )
+if any( ~tMd.verified )
     warning( "docmaker:UnverifiedPath", ...
         "Cannot verify stored path(s):\n    %s", ...
-        strjoin( tMd.file(~tMd.ok), newline + "    " ) )
+        strjoin( tMd.file(~tMd.verified), newline + "    " ) )
 end
 ok = tMd.extension == ".md" & ~tMd.isdir;
 if any( ~ok )

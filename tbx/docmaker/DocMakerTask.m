@@ -135,10 +135,10 @@ classdef DocMakerTask < matlab.buildtool.Task
 
             % Check inputs
             tMd = docmaker.dir( md );
-            if any( ~tMd.ok )
+            if any( ~tMd.verified )
                 warning( "docmaker:UnverifiedPath", ...
                     "Cannot verify stored path(s):\n    %s", ...
-                    strjoin( tMd.file(~tMd.ok), newline + "    " ) )
+                    strjoin( tMd.file(~tMd.verified), newline + "    " ) )
             end
             ok = tMd.extension == ".md" & isfile( tMd.file );
             if any( ~ok )

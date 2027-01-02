@@ -156,7 +156,7 @@ classdef tdocrun < tDocMaker
             pattern = fullfile( child, "*.html" );
             matched = docmaker.dir( pattern );
             testCase.verifyEqual( matched.file, html )
-            testCase.verifyFalse( matched.ok )
+            testCase.verifyFalse( matched.verified )
 
             output = testCase.verifyWarning( @() docrun( pattern ), ...
                 "docmaker:UnverifiedPath" );
