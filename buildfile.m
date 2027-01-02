@@ -65,7 +65,6 @@ plan("test").Inputs = [api test];
 plan("test").Dependencies = ["check", "mex"];
 
 % Documentation task
-% Declare outputs without needing the MEX files.
 mdQuery = fullfile( pDoc, "**", "*.md" );
 [p, n] = fileparts( filesIn( mdQuery ) );
 fHtml = fullfile( p, n + ".html" );
@@ -74,6 +73,8 @@ plan("doc").Inputs = mdQuery;
 plan("doc").Outputs = [fHtml; fullfile( pDoc, ...
     ["resources"; "info.xml"; "helptoc.xml"; "helpsearch-v*"] )];
 plan("doc").Dependencies = "mex";
+% Cannot use DocMakerTask here because it needs dirutils before the
+% plan can build it.
 
 % Package task
 plan("package").Description = "Package the toolbox as an MLTBX";
