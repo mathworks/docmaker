@@ -11,6 +11,7 @@ const resources = path.join(__dirname, '../tbx/docmaker/resources');
 const runtime = readScript('highlight.min.js');
 const grammar = readScript('matlab.min.js');
 const adapter = readScript('highlight-render.js');
+const copyCode = readScript('copycode.js');
 
 function readScript(filename) {
     return new vm.Script(fs.readFileSync(path.join(resources, filename), 'utf8'), {filename});
@@ -94,4 +95,203 @@ test('code stays readable when highlighting scripts are unavailable', () => {
     const code = codeBlock('matlab', 'if x > 1', 'if x &gt; 1');
     render([code], []);
     assert.equal(code.innerHTML, 'if x &gt; 1');
+});
+
+function copyFixture(clipboard, fallback, selectText = () => {}) {
+    function element(tagName) {
+        const classes = new Set();
+        return {
+            tagName, attributes: {}, listeners: {}, style: {}, textContent: '', title: '',
+            classList: {
+                add(name) { classes.add(name); },
+                toggle(name, enabled) { enabled ? classes.add(name) : classes.delete(name); },
+                contains(name) { return classes.has(name); },
+            },
+            addEventListener(name, listener) { this.listeners[name] = listener; },
+            setAttribute(name, value) { this.attributes[name] = value; },
+        };
+    }
+    const source = element('CODE');
+    source.textContent = '\n  x = 1   \n    disp(x) \n';
+    const children = [source];
+    const pre = Object.assign(element('PRE'), {
+        firstElementChild: source,
+        childNodes: children,
+        closest() { return null; },
+        appendChild(child) { children.push(child); },
+    });
+    let selected;
+    let focused = false;
+    const activeElement = {focus() { focused = true; }};
+    const document = {
+        activeElement,
+        body: {
+            appendChild(textarea) { selected = textarea; },
+            removeChild(textarea) { assert.equal(textarea, selected); selected = undefined; },
+        },
+        querySelectorAll() { return [pre]; },
+        addEventListener() {},
+        createElement(tag) {
+            return {
+                ...element(tag),
+                select() {
+                    assert.equal(this, selected);
+                    selectText();
+                },
+            };
+        },
+        execCommand(command) {
+            assert.equal(command, 'copy');
+            return fallback(selected.value);
+        },
+    };
+    const timers = new Map();
+    let nextTimer = 0;
+    copyCode.runInNewContext({
+        document, navigator: {clipboard}, console: {log() {}, error() {}},
+        setTimeout(callback, delay) {
+            const id = ++nextTimer;
+            timers.set(id, {callback, delay});
+            return id;
+        },
+        clearTimeout(id) { timers.delete(id); },
+    });
+    const [, button, tooltip, status] = children;
+    return {
+        button, tooltip, status, timers,
+        restore() {
+            assert.equal(timers.size, 1);
+            const [[id, {callback, delay}]] = timers;
+            assert.equal(delay, 2000);
+            timers.delete(id);
+            callback();
+        },
+        focusRestored() { return focused; },
+        hasTemporaryTextarea() { return selected !== undefined; },
+    };
+}
+
+test('copy success waits for the clipboard, then announces and restores the icon', async () => {
+    let resolveWrite;
+    const fixture = copyFixture({writeText(text) {
+        assert.equal(text, 'x = 1\n    disp(x)');
+        return new Promise(resolve => { resolveWrite = resolve; });
+    }});
+    const {button, tooltip, status} = fixture;
+    const copyIcon = button.innerHTML;
+    const pending = button.onclick();
+    assert.equal(button.title, '');
+    assert.equal(tooltip.textContent, 'Copy code');
+    assert.equal(tooltip.attributes['aria-hidden'], 'true');
+    assert.equal(status.attributes.role, 'status');
+    assert.equal(status.textContent, '');
+
+    resolveWrite();
+    await pending;
+    assert.equal(button.title, '');
+    assert.equal(tooltip.textContent, 'Copied!');
+    assert.equal(tooltip.hidden, false);
+    assert.equal(status.textContent, 'Copied!');
+    assert.equal(button.attributes['aria-label'], 'Copy code to clipboard');
+    assert.ok(button.classList.contains('is-copied'));
+    assert.match(button.innerHTML, /M13\.78 4\.22/);
+    fixture.restore();
+    assert.equal(button.innerHTML, copyIcon);
+    assert.equal(tooltip.textContent, 'Copy code');
+    assert.equal(tooltip.hidden, true);
+    assert.equal(status.textContent, '');
+
+    button.listeners.mouseenter();
+    assert.equal(tooltip.hidden, false);
+});
+
+test('repeat copies keep feedback pending and restart the timer on success', async () => {
+    const writes = [];
+    const fixture = copyFixture({writeText(text) {
+        assert.equal(text, 'x = 1\n    disp(x)');
+        return new Promise(resolve => { writes.push(resolve); });
+    }});
+    const {button, tooltip, status, timers} = fixture;
+    const first = button.onclick();
+    writes[0]();
+    await first;
+    const [initialTimer] = timers.keys();
+
+    const second = button.onclick();
+    assert.ok(button.classList.contains('is-copied'));
+    assert.deepEqual([...timers.keys()], [initialTimer]);
+    writes[1]();
+    await second;
+    assert.equal(status.textContent, 'Copied!');
+    assert.ok(!timers.has(initialTimer));
+
+    const third = button.onclick();
+    fixture.restore();
+    assert.equal(tooltip.hidden, true);
+    assert.equal(status.textContent, '');
+    writes[2]();
+    await third;
+    assert.equal(tooltip.hidden, false);
+    assert.equal(status.textContent, 'Copied!');
+    fixture.restore();
+});
+
+test('a superseded write cannot replace the latest failure feedback', async () => {
+    const writes = [];
+    const {button, status, timers} = copyFixture({writeText() {
+        return new Promise((resolve, reject) => { writes.push({resolve, reject}); });
+    }}, () => false);
+    const first = button.onclick();
+    const second = button.onclick();
+    writes[1].reject(new Error('Clipboard write denied'));
+    await second;
+    const [failureTimer] = timers.keys();
+
+    writes[0].resolve();
+    await first;
+    assert.equal(status.textContent, 'Copy failed');
+    assert.ok(!button.classList.contains('is-copied'));
+    assert.deepEqual([...timers.keys()], [failureTimer]);
+});
+
+for (const copied of [true, false]) {
+    test(`offline clipboard fallback reports ${copied ? 'success' : 'failure'} and restores focus`, async () => {
+        const fixture = copyFixture(undefined, text => {
+            assert.equal(text, 'x = 1\n    disp(x)');
+            return copied;
+        });
+        await fixture.button.onclick();
+        assert.equal(fixture.button.classList.contains('is-copied'), copied);
+        assert.equal(fixture.button.title, '');
+        assert.equal(fixture.tooltip.textContent, copied ? 'Copied!' : 'Copy failed');
+        assert.equal(fixture.status.textContent, copied ? 'Copied!' : 'Copy failed');
+        assert.ok(fixture.focusRestored());
+    });
+}
+
+test('a denied clipboard write can succeed using the fallback', async () => {
+    const fixture = copyFixture({async writeText() {
+        throw new Error('Clipboard write denied');
+    }}, text => {
+        assert.equal(text, 'x = 1\n    disp(x)');
+        return true;
+    });
+
+    await fixture.button.onclick();
+    assert.equal(fixture.status.textContent, 'Copied!');
+    assert.ok(fixture.focusRestored());
+    assert.equal(fixture.hasTemporaryTextarea(), false);
+});
+
+test('a fallback selection error reports failure and cleans up', async () => {
+    const fixture = copyFixture({async writeText() {
+        throw new Error('Clipboard write denied');
+    }}, undefined, () => {
+        throw new Error('Unable to select the textarea');
+    });
+
+    await fixture.button.onclick();
+    assert.equal(fixture.status.textContent, 'Copy failed');
+    assert.ok(fixture.focusRestored());
+    assert.equal(fixture.hasTemporaryTextarea(), false);
 });

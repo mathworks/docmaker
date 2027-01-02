@@ -1,26 +1,95 @@
-pre {
+.markdown-body pre.copy-code {
     position: relative;
+    overflow: visible;
+    padding-right: 48px;
+}
+
+.markdown-body pre.copy-code > .copy-code-scroll {
+    display: block;
+    overflow-x: auto;
 }
 
 .copy-button {
     display: inline-flex;
     align-items: center;
-    padding: 4px;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    padding: 0;
     border: none;
+    border-radius: 6px;
     background-color: transparent;
+    color: inherit;
     cursor: pointer;
     position: absolute;
     top: 8px;
     right: 8px;
-    transition: opacity 0.3s;
-    font-size: 16px;
 }
 
-.copy-button:hover {
-    opacity: 0.7;
+.copy-code.is-scrolling > .copy-button:not(:focus),
+.copy-code.has-source-selection > .copy-button:not(:focus),
+.copy-code.is-scrolling > .copy-button:not(:focus) + .copy-tooltip,
+.copy-code.has-source-selection > .copy-button:not(:focus) + .copy-tooltip {
+    opacity: 0;
+    pointer-events: none;
 }
 
-.copy-button-icon {
-    width: 16px;
-    height: 16px;
+.markdown-body pre.copy-code > .copy-button.is-copied {
+    color: var(--fgColor-success, #238636);
+    box-shadow: 0 0 0 3px rgba(52, 208, 88, 0.4);
+}
+
+.copy-button.is-copied:focus-visible {
+    outline: 2px solid currentColor;
+}
+
+.copy-button.copy-failed {
+    color: var(--fgColor-danger, #c93c37);
+}
+
+.copy-button:hover:not(.is-copied) {
+    background-color: var(--bgColor-neutral-muted, rgba(127, 127, 127, 0.18));
+}
+
+.copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+.copy-tooltip {
+    display: none;
+    position: absolute;
+    top: 24px;
+    right: 46px;
+    transform: translateY(-50%);
+    padding: 4px 8px;
+    border-radius: 6px;
+    background-color: var(--bgColor-emphasis, #24292f);
+    color: var(--fgColor-onEmphasis, #fff);
+    font: 12px/1.5 sans-serif;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.copy-button:hover + .copy-tooltip:not([hidden]),
+.copy-button:focus + .copy-tooltip:not([hidden]),
+.copy-button.is-copied + .copy-tooltip:not([hidden]),
+.copy-button.copy-failed + .copy-tooltip:not([hidden]) {
+    display: block;
+}
+
+.copy-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    transform: translateY(-50%);
+    border: 5px solid transparent;
+    border-left-color: var(--bgColor-emphasis, #24292f);
 }
