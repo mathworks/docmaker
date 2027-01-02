@@ -39,6 +39,8 @@ Use `evalinc` to capture Command Window output from a workspace object, just as 
 
 `[c,o1,o2,...] = evalinc(w,s)` evaluates the statement `s` in the workspace `w` and returns the Command Window output `c` and the evaluated outputs `o1`, `o2`, etc. To return the evaluated outputs, `s` must contain a single statement other than an assignment.
 
+:warning: Requesting any output from `evalin` or more than one output from `evalinc` requires MATLAB R2022a or later. Capturing Command Window output with a single output from `evalinc` works on earlier supported releases.
+
 | Name | Description | Type | Required |
 | :-: | --- | :-: | :-: |
 | `w`:arrow_right: | workspace | `docmaker.Workspace` | yes |
