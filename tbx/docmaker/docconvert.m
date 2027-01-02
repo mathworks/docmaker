@@ -321,12 +321,11 @@ charset.setAttribute( "charset", "utf-8" );
 appendChild( head, charset );
 
 % Add title
-h1 = xml.getElementsByTagName( "h1" );
-if h1.Length > 0
+[heading, found] = docmaker.headingtext( xml );
+if found
     title = doc.createElement( "title" );
     head.appendChild( title );
-    heading = h1.node( 1 );
-    titleText = doc.createTextNode( docmaker.removeemojis( heading.TextContent ) );
+    titleText = doc.createTextNode( heading );
     title.appendChild( titleText );
 end
 

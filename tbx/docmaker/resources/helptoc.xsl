@@ -19,6 +19,7 @@
             <xsl:apply-templates/>
         </tocitem>
     </xsl:template>
+    <xsl:template match="section[@data-footnotes]"/>
     <xsl:template match="text()"/>
     <xsl:strip-space elements="*"/>
 </xsl:stylesheet>

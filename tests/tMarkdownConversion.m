@@ -431,6 +431,45 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
             testCase.verifyEqual( string( inlineCode.TextContent ), "[^literal]" )
         end
 
+        function tFootnotesKeepLinkLabelsAndImageAltText( testCase )
+            markdown = join( [ ...
+                "![Diagram[^hidden]](diagram.png)"; ""
+                "[Read[^first] the *guide*[^second]](guide.md) and [missing[^missing]](guide.md)."; ""
+                "[^hidden]: Hidden note."; ""
+                "[^second]: Second note."; ""
+                "[^first]: First note." ], newline() );
+            doc = docmaker.md2xml( markdown );
+
+            image = doc.getElementsByTagName( "img" ).item( 0 );
+            testCase.verifyEqual( string( image.getAttribute( "alt" ) ), "Diagram[^hidden]" )
+            anchors = doc.getElementsByTagName( "a" );
+            testCase.verifyEqual( string( anchors.item( 0 ).TextContent ), "Read the guide" )
+            testCase.verifyEqual( anchors.item( 0 ).getElementsByTagName( "a" ).Length, 0 )
+            testCase.verifyEqual( string( anchors.item( 1 ).getAttribute( "id" ) ), "fnref-1" )
+            testCase.verifyEqual( string( anchors.item( 2 ).getAttribute( "id" ) ), "fnref-2" )
+            testCase.verifyEqual( string( anchors.item( 3 ).TextContent ), "missing[^missing]" )
+            testCase.verifyEqual( doc.getElementsByTagName( "li" ).Length, 2 )
+            testCase.verifyFootnoteTargets( doc )
+        end
+
+        function tFootnotesFollowOnlyReachableDefinitions( testCase )
+            markdown = join( [ ...
+                "[^unused]: See the orphan[^orphan]."; ""
+                "[^first]: First note cites a nested note[^nested] and itself[^first]."; ""
+                "Body[^first], then a second reference[^body]."; ""
+                "[^nested]: Nested note cites the first[^first]."; ""
+                "[^orphan]: Orphan note."; ""
+                "[^body]: Body-only note." ], newline() );
+            doc = docmaker.md2xml( markdown );
+
+            notes = doc.getElementsByTagName( "li" );
+            testCase.assertEqual( notes.Length, 3 )
+            testCase.verifySubstring( string( notes.item( 0 ).TextContent ), "First note" )
+            testCase.verifySubstring( string( notes.item( 1 ).TextContent ), "Body-only note" )
+            testCase.verifySubstring( string( notes.item( 2 ).TextContent ), "Nested note" )
+            testCase.verifyFootnoteTargets( doc )
+        end
+
         function tFootnoteContentAcrossMathModes( testCase, mathMode )
             markdown = join( [ ...
                 "See the note[^measurement]."
@@ -516,6 +555,19 @@ classdef tMarkdownConversion < matlab.unittest.TestCase
     end % methods ( Test )
 
     methods ( Access = private )
+
+        function verifyFootnoteTargets( testCase, doc )
+            anchors = docmaker.list2array( doc.getElementsByTagName( "a" ) );
+            notes = docmaker.list2array( doc.getElementsByTagName( "li" ) );
+            getID = @(node) string( node.getAttribute( "id" ) );
+            targets = [arrayfun( getID, anchors ); arrayfun( getID, notes )];
+            targets(targets == "") = [];
+
+            links = arrayfun( @(anchor) string( anchor.getAttribute( "href" ) ), anchors );
+            fragments = extractAfter( links(startsWith( links, "#fn" )), "#" );
+            testCase.verifyEqual( numel( unique( targets ) ), numel( targets ) )
+            testCase.verifyEqual( sort( unique( fragments ) ), sort( targets ) )
+        end
 
         function doc = parseTestXml( ~, html )
 

@@ -84,7 +84,7 @@ This calculation assumes constant temperature.[^temperature]
 
 [^temperature]: Valid over the measured range of 20–25 °C.
 
-DocMaker numbers notes in order of first reference. Each reference links to the note at the bottom of the page, and each note links back to its references. Reuse the same label to refer to a note more than once.
+DocMaker numbers notes in order of first reference in the document body, then follows references within those notes. Each reference links to the note at the bottom of the page, and each note links back to its references. Reuse the same label to refer to a note more than once. A reference in a link label appears after the link. Footnote syntax in image alt text stays literal.
 
 ## Generated HTML
 

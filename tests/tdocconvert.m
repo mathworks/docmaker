@@ -607,7 +607,8 @@ classdef tdocconvert < matlab.unittest.TestCase
         function tPublishesFootnoteLinks( testCase )
 
             markdownFile = fullfile( testCase.Folder, "Footnote.md" );
-            testCase.writeLines( ["See the note.[^note]"; ""; ...
+            testCase.writeLines( ["# Calibration[^note]"; ""; ...
+                "[Read[^note] the guide](guide.md)."; ""; ...
                 "[^note]: See the [guide](guide.md)."], markdownFile )
 
             output = docconvert( markdownFile, "Root", testCase.Folder );
@@ -617,9 +618,27 @@ classdef tdocconvert < matlab.unittest.TestCase
             testCase.verifySubstring( html, ' id="fn-1"' )
             testCase.verifySubstring( html, ' href="#fnref-1"' )
             testCase.verifySubstring( html, ' id="fnref-1"' )
-            testCase.verifySubstring( html, ' href="guide.html"' )
+            testCase.verifySubstring( html, '<h1>Calibration<sup class="footnote-ref">' )
+            testCase.verifySubstring( html, '<title>Calibration</title>' )
+            testCase.verifySubstring( html, ...
+                '<a href="guide.html">Read the guide</a><sup class="footnote-ref">' )
+            testCase.verifySubstring( html, '<a href="guide.html">guide</a>' )
 
         end % tPublishesFootnoteLinks
+
+        function tIgnoresFootnoteHeadingWhenNamingPage( testCase )
+
+            markdownFile = fullfile( testCase.Folder, "FootnoteHeading.md" );
+            testCase.writeLines( ["See the note.[^note]"; ""; ...
+                "[^note]:"; "    # Note heading"], markdownFile )
+
+            output = docconvert( markdownFile, "Root", testCase.Folder );
+            html = fileread( output );
+
+            testCase.verifySubstring( html, '<h1>Note heading</h1>' )
+            testCase.verifyFalse( contains( html, '<title>' ) )
+
+        end % tIgnoresFootnoteHeadingWhenNamingPage
 
         function tRewritesPercentEncodedMarkdownLink( testCase )
 

@@ -38,11 +38,9 @@ xToc = docmaker.md2xml( mToc ); % convert
 docmaker.replacelinks( xToc, ".md", ".html" ) % replace links
 
 % Extract name
-h1 = xToc.getElementsByTagName( "h1" ); % headings
-if h1.Length == 0
+[name, found] = docmaker.headingtext( xToc );
+if ~found
     name = "Unknown Toolbox"; % unknown
-else
-    name = docmaker.removeemojis( h1.node( 1 ).TextContent ); % first heading
 end
 
 % Write info.xml

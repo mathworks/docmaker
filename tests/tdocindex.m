@@ -41,6 +41,35 @@ classdef tdocindex < tDocMaker
 
         end % tIndexCreatesExpectedFiles
 
+        function tExcludesFootnotesFromHelpMetadata( testCase )
+            [fileID, msg] = fopen( testCase.HelpTOCFile, "w" );
+            testCase.assertNotEqual( fileID, -1, msg )
+            closer = onCleanup( @() fclose( fileID ) );
+            fprintf( fileID, '# Example Toolbox[^source]\n\n- [Guide](guide.md)\n\n[^source]: Source note.\n' );
+            clear closer
+
+            stub = fullfile( testCase.Folder, "stub" );
+            mkdir( stub )
+            [fileID, msg] = fopen( fullfile( stub, "builddocsearchdb.m" ), "w" );
+            testCase.assertNotEqual( fileID, -1, msg )
+            closer = onCleanup( @() fclose( fileID ) );
+            fprintf( fileID, 'function builddocsearchdb(root)\nmkdir(root, ''helpsearch-v4_en'');\nend\n' );
+            clear closer
+            testCase.applyFixture( matlab.unittest.fixtures.PathFixture( stub ) );
+
+            [files, ~] = docindex( testCase.Folder );
+
+            parser = matlab.io.xml.dom.Parser();
+            info = parser.parseFile( files(1) );
+            name = info.getElementsByTagName( "name" ).node( 1 );
+            testCase.verifyEqual( string( name.TextContent ), "Example" )
+            toc = parser.parseFile( files(2) );
+            entries = toc.getElementsByTagName( "tocitem" );
+            testCase.assertEqual( entries.Length, 1 )
+            testCase.verifyEqual( string( entries.node( 1 ).getAttribute( "target" ) ), "guide.html" )
+            testCase.verifyEqual( string( entries.node( 1 ).TextContent ), "Guide" )
+        end % tExcludesFootnotesFromHelpMetadata
+
         function tMissingTableOfContents( testCase )
             root = fullfile( testCase.Folder, "missing-toc" );
             mkdir( root )
